@@ -1,0 +1,21 @@
+name: Propozycja
+description: Nowa funkcja, taryfa albo usprawnienie.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Czego potrzebujesz
+      description: Opisz sytuację i problem, który ta zmiana by rozwiązała.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Jak to widzisz
+      description: Proponowane rozwiązanie albo przykład.
+  - type: textarea
+    id: tariff
+    attributes:
+      label: Taryfa (jeśli dotyczy)
+      description: Operator, sprzedawca, nazwa taryfy i link do oficjalnego cennika lub taryfy OSD.

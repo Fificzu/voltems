@@ -1,0 +1,69 @@
+# ── macOS ───────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# ── JetBrains (PhpStorm) ────────────────────────
+# IDE: local, never in the repo (PhpStorm run configurations too)
+.idea/
+*.iml
+
+# ── Secrets and local configuration ─────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Local tool settings (may hold secrets, e.g. env)
+.claude/settings.local.json
+
+# ── Python ──────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.python-version
+build/
+dist/
+
+# Tools
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+coverage/
+
+# ── Node / frontend ─────────────────────────────
+node_modules/
+frontend/dist/
+.vite/
+npm-debug.log*
+*.tsbuildinfo
+
+# Built panel bundle (CI builds it into the release ZIP)
+custom_components/voltems/frontend/*.js
+custom_components/voltems/frontend/*.js.map
+
+# ── Deploy / HA ─────────────────────────────────
+.deploy-manifest.json
+# Local HA configuration for tests
+.ha-config/
+*.log
+home-assistant_v2.db*
+
+inspirations/*
+# ── Internal (private planning repo, never in this repo) ──
+# docs/ is its own private git repository; CLAUDE.md links to docs/CLAUDE.md.
+docs/
+CLAUDE.md
+
+# Simulator Python (npm run site:assets)
+site/public/pyodide/

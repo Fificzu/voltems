@@ -1,0 +1,330 @@
+{
+    "day": "2026-11-05",
+    "battery_kwh": 15,
+    "pv_kwp": 10,
+    "tariff": "Enea G12w",
+    "soc_start": 30.0,
+    "cost_pln": 0.46,
+    "hours": [
+        {
+            "hour": 0,
+            "action": "grid_charge",
+            "soc_end": 45.0,
+            "buy": 0.586,
+            "sell": 1.126,
+            "pv": 0.0,
+            "load": 0.5,
+            "reason": "grid_charge",
+            "reason_params": {
+                "buy": 0.585849,
+                "later": 1.193715
+            }
+        },
+        {
+            "hour": 1,
+            "action": "self_use",
+            "soc_end": 41.5,
+            "buy": 0.586,
+            "sell": 1.074,
+            "pv": 0.0,
+            "load": 0.5,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 0.585849
+            }
+        },
+        {
+            "hour": 2,
+            "action": "self_use",
+            "soc_end": 38.0,
+            "buy": 0.586,
+            "sell": 0.986,
+            "pv": 0.0,
+            "load": 0.5,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 0.585849
+            }
+        },
+        {
+            "hour": 3,
+            "action": "grid_charge",
+            "soc_end": 68.0,
+            "buy": 0.586,
+            "sell": 0.977,
+            "pv": 0.0,
+            "load": 0.5,
+            "reason": "grid_charge",
+            "reason_params": {
+                "buy": 0.585849,
+                "later": 1.193715
+            }
+        },
+        {
+            "hour": 4,
+            "action": "grid_charge",
+            "soc_end": 98.0,
+            "buy": 0.586,
+            "sell": 0.997,
+            "pv": 0.0,
+            "load": 0.5,
+            "reason": "grid_charge",
+            "reason_params": {
+                "buy": 0.585849,
+                "later": 1.193715
+            }
+        },
+        {
+            "hour": 5,
+            "action": "grid_charge",
+            "soc_end": 100.0,
+            "buy": 0.586,
+            "sell": 1.138,
+            "pv": 0.0,
+            "load": 0.5,
+            "reason": "grid_charge",
+            "reason_params": {
+                "buy": 0.585849,
+                "later": 1.193715
+            }
+        },
+        {
+            "hour": 6,
+            "action": "self_use",
+            "soc_end": 91.6,
+            "buy": 1.194,
+            "sell": 1.685,
+            "pv": 0.0,
+            "load": 1.2,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 1.193715
+            }
+        },
+        {
+            "hour": 7,
+            "action": "battery_sell",
+            "soc_end": 59.3,
+            "buy": 1.194,
+            "sell": 1.829,
+            "pv": 0.0,
+            "load": 1.6,
+            "reason": "battery_sell",
+            "reason_params": {
+                "sell": 1.8286348499999998,
+                "min": 1.1
+            }
+        },
+        {
+            "hour": 8,
+            "action": "self_use",
+            "soc_end": 55.1,
+            "buy": 1.194,
+            "sell": 1.595,
+            "pv": 0.3,
+            "load": 0.9,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 1.193715
+            }
+        },
+        {
+            "hour": 9,
+            "action": "self_use",
+            "soc_end": 57.5,
+            "buy": 1.194,
+            "sell": 1.062,
+            "pv": 1.1,
+            "load": 0.7,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 1.193715
+            }
+        },
+        {
+            "hour": 10,
+            "action": "self_use",
+            "soc_end": 65.3,
+            "buy": 1.194,
+            "sell": 0.698,
+            "pv": 2.0,
+            "load": 0.7,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 1.193715
+            }
+        },
+        {
+            "hour": 11,
+            "action": "self_use",
+            "soc_end": 76.1,
+            "buy": 1.194,
+            "sell": 0.568,
+            "pv": 2.6,
+            "load": 0.8,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 1.193715
+            }
+        },
+        {
+            "hour": 12,
+            "action": "self_use",
+            "soc_end": 86.9,
+            "buy": 1.194,
+            "sell": 0.577,
+            "pv": 2.7,
+            "load": 0.9,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 1.193715
+            }
+        },
+        {
+            "hour": 13,
+            "action": "self_use",
+            "soc_end": 95.3,
+            "buy": 1.194,
+            "sell": 0.813,
+            "pv": 2.2,
+            "load": 0.8,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 1.193715
+            }
+        },
+        {
+            "hour": 14,
+            "action": "self_use",
+            "soc_end": 97.7,
+            "buy": 1.194,
+            "sell": 1.392,
+            "pv": 1.3,
+            "load": 0.9,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 1.193715
+            }
+        },
+        {
+            "hour": 15,
+            "action": "battery_sell",
+            "soc_end": 55.6,
+            "buy": 1.194,
+            "sell": 2.105,
+            "pv": 0.4,
+            "load": 1.1,
+            "reason": "battery_sell",
+            "reason_params": {
+                "sell": 2.104748325,
+                "min": 1.1
+            }
+        },
+        {
+            "hour": 16,
+            "action": "battery_sell",
+            "soc_end": 27.2,
+            "buy": 1.194,
+            "sell": 2.07,
+            "pv": 0.0,
+            "load": 2.0,
+            "reason": "battery_sell",
+            "reason_params": {
+                "sell": 2.069736375,
+                "min": 1.1
+            }
+        },
+        {
+            "hour": 17,
+            "action": "self_use",
+            "soc_end": 20.0,
+            "buy": 1.194,
+            "sell": 1.959,
+            "pv": 0.0,
+            "load": 2.4,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 1.193715
+            }
+        },
+        {
+            "hour": 18,
+            "action": "self_use",
+            "soc_end": 20.0,
+            "buy": 1.194,
+            "sell": 1.889,
+            "pv": 0.0,
+            "load": 2.3,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 1.193715
+            }
+        },
+        {
+            "hour": 19,
+            "action": "self_use",
+            "soc_end": 20.0,
+            "buy": 1.194,
+            "sell": 1.956,
+            "pv": 0.0,
+            "load": 1.9,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 1.193715
+            }
+        },
+        {
+            "hour": 20,
+            "action": "self_use",
+            "soc_end": 20.0,
+            "buy": 1.194,
+            "sell": 1.87,
+            "pv": 0.0,
+            "load": 1.4,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 1.193715
+            }
+        },
+        {
+            "hour": 21,
+            "action": "self_use",
+            "soc_end": 20.0,
+            "buy": 0.586,
+            "sell": 1.602,
+            "pv": 0.0,
+            "load": 0.9,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 0.585849
+            }
+        },
+        {
+            "hour": 22,
+            "action": "self_use",
+            "soc_end": 20.0,
+            "buy": 0.586,
+            "sell": 1.365,
+            "pv": 0.0,
+            "load": 0.6,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 0.585849
+            }
+        },
+        {
+            "hour": 23,
+            "action": "self_use",
+            "soc_end": 20.0,
+            "buy": 0.586,
+            "sell": 1.1,
+            "pv": 0.0,
+            "load": 0.5,
+            "reason": "self_use",
+            "reason_params": {
+                "buy": 0.585849
+            }
+        }
+    ],
+    "generated": "2026-12-09"
+}

@@ -1,0 +1,116 @@
+# Zmiany
+
+Wszystkie istotne zmiany w VoltEMS. Format według [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/),
+wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami próbnymi.
+
+## [Nieopublikowane]
+
+## [1.0.0] - 2026-12-12
+
+Pierwsze wydanie stabilne. VoltEMS **steruje falownikiem**: w trybie Manual wysyła Twój
+harmonogram, a w trybie AUTO swój plan. Sterowanie jest domyślnie wyłączone i włączasz je
+świadomie, po liście kontrolnej.
+
+### Dodano
+
+- **Sterowanie falownikiem:** wysyłka programu Time of Use i nastaw godzinowych przez jeden
+  moduł z kontrolami, odczyt kontrolny po zapisie, naprawa rozbieżności tylko w różniących się
+  polach, limit dobowy zapisów, profil bezpieczny przy wyłączaniu.
+- **AUTO steruje:** przy włączonym sterowaniu AUTO wysyła przyjęty plan. Nowy plan przy
+  umiarkowanym odchyleniu SOC jest przyjmowany tylko wtedy, gdy się opłaca.
+- **Podgląd AUTO w trybie Manual:** linia AUTO w szacunku, szczegóły różnic, ścieżka SOC
+  i wczytanie planu AUTO do szkicu.
+- **Szacunek szkicu Manual** na najbliższe 24 h.
+- **Prognoza zużycia v3:** kształt dnia z 14 dni, suma dnia z temperatury zewnętrznej
+  (czujnik w HA albo Open-Meteo, opcjonalnie), ogrzewanie elektryczne, **rytm dnia** (dni
+  "rano w domu" i "wieczorem w domu"; domyślnie wyłączony).
+- **Model baterii i depozyt prosumencki:** zmierzona sprawność ładowania, minimalny zysk na kWh
+  sprzedanej z baterii, wartość depozytu (lato i zima).
+- **Statystyki:** autokonsumpcja i samowystarczalność godzina po godzinie, nowe kafelki.
+- **Ceny:** najlepsze godziny w najbliższych 24 h, odczyt wykresu z linią pomocniczą.
+- **Dziennik:** każda godzina sprzedaży z ceną i progami, wysyłki AUTO.
+- **Panel na komputerze:** okna jako szuflada lub okno dialogowe, układy dwukolumnowe.
+- **Pierwsza konfiguracja w panelu:** przypięty pasek postępu (procent i kroki, kliknięcie
+  przewija do kroku), po ostatnim wymaganym kroku ekran zostaje, żeby dało się dodać prognozę
+  PV, i przechodzi do panelu przyciskiem.
+- **Wynik zapisu przy przycisku „Zapisz”** w konfiguracji i w Ustawieniach (zapisywanie,
+  zapisano, nie zapisano) zamiast komunikatu na górze ekranu.
+- **Zanik sieci:** przy pracy wyspowej (albo nieznanym stanie sieci) VoltEMS wstrzymuje wszystkie
+  zapisy do falownika i wznawia je po powrocie sieci; wpis w dzienniku i powiadomienie.
+- **Encje do automatyzacji:** `binary_sensor.voltems_cheap_hour` (najtańsze godziny w ciągu
+  24 h) i `binary_sensor.voltems_pv_surplus` (nadwyżka PV przy pełnej baterii).
+- **Rezerwa na burzę lub blackout** w AUTO: gdy wybrana encja on/off jest włączona, każda
+  godzina trzyma zadany poziom baterii.
+- **Wybór motywu** w Ustawieniach → Wygląd: jak w Home Assistant (domyślnie), ciemny albo jasny;
+  zapamiętywany w przeglądarce.
+
+### Zmieniono
+
+- Wymagany Home Assistant 2026.11 lub nowszy.
+- Taryfa TAURON Dystrybucja G13 zweryfikowana z taryfą na 2026 rok.
+- Lista kontrolna przed włączeniem sterowania nie sprawdza już przełączników innych
+  integracji. Zmiany ustawień falownika spoza VoltEMS nadal blokują włączenie przez 15 minut.
+- Pełny limit eksportu w godzinach sprzedaży; ilość energii wyznacza SOC zatrzymania.
+
+### Poprawiono
+
+- AUTO odnawia przyjęty plan, zanim się skończy. Przy stabilnych cenach i prognozie plan sprzed
+  dwóch dni zostawał bez godzin: historia planu miała luki, a kontrola odchylenia SOC nie działała.
+- Odchylenie SOC liczone względem harmonogramu, który wykonuje falownik, i w trakcie godziny.
+  Koniec niepotrzebnych zmian planu z powodem "bateria odbiegła od planu" po połączeniu godzin
+  nocnego ładowania w jeden program.
+- Nastawy godzinowe stosowane o XX:00:01, a nie z opóźnieniem do minuty.
+- Prąd ładowania z sieci ustawiany od razu przy wysyłce.
+- Wysyłka ToU zatrzymuje się, gdy dodatek falownika nie udostępnia czasu startu programu.
+- Daty i liczby w panelu po polsku także wtedy, gdy Home Assistant ma inny język (np. angielski).
+  Jawnie wybrany w profilu HA format liczb jest respektowany.
+- Zapis ustawień nie przenosi już na pulpit Home Assistant ani na górę strony: panel zostaje
+  na miejscu, gdy VoltEMS przeładowuje się z nowymi ustawieniami.
+- Rezerwa na burzę lub blackout: lista encji mieści się w oknie i nie zawiera encji samego VoltEMS.
+- Liczne poprawki układu panelu na telefonie.
+
+## [0.9.0] - 2026-11-10
+
+Pierwsze wydanie próbne. VoltEMS pracuje w **trybie podglądu**: odczytuje falownik, liczy plan
+i podaje instrukcję, co ustawić ręcznie. Zapis do falownika jest w tej wersji zablokowany.
+
+### Dodano
+
+- **Panel w Home Assistant** (mobile first, motyw jasny i ciemny): Start, Ceny, Prognoza,
+  Harmonogram, Statystyki, Dziennik i Ustawienia.
+- **Start:** przepływ energii PV, sieć, bateria i dom, stan baterii z czasem do pełna lub do
+  rezerwy, bieżąca i następna akcja.
+- **Ceny:** RCE z PSE, katalog taryf polskich OSD i sprzedawców (Enea, PGE, Tauron, Energa,
+  Stoen) albo sensor cen dynamicznych; cena zakupu i sprzedaży godzina po godzinie, dziś
+  i jutro.
+- **Prognoza:** produkcja PV z Solcast (opcjonalnie) i zużycie domu z historii Home Assistant,
+  z trafnością prognoz.
+- **Harmonogram Manual:** plan 24 h w trybach Normalna praca / Ładowanie / Sprzedaż,
+  kompilowany do 6 programów Time of Use, z walidacją, różnicami względem falownika
+  i instrukcją ręczną.
+- **Planer AUTO** (tryb podglądu): strategie Bezpieczeństwo, Zrównoważona i Maksymalny zysk,
+  arbitraż (jedno okno albo pełny), rezerwa na dni tanie, uzasadnienie każdej godziny,
+  powiadomienie o zmianie planu.
+- **Realizacja AUTO:** plan a pomiar z ostatnich 7 dni i przegląd tygodnia (stabilność planów,
+  co AUTO planowało, trafność prognoz).
+- **Falownik:** odczyt fizycznego programu ToU i nastaw, status zgodności, dziennik zmian
+  spoza VoltEMS (np. innego sterownika), kopie ustawień falownika.
+- **Sterowanie falownikiem, przygotowane i zablokowane:** lista kontrolna przed włączeniem
+  (dane, cisza 15 min, sterowanie innego systemu wyłączone, kopia z 24 h, potwierdzenia
+  ręczne), podgląd zapisów z dokładnymi wywołaniami usług, zapis testowy jednego pola
+  z odczytem kontrolnym i przywróceniem, profil bezpieczny przy wyłączaniu.
+- **Statystyki:** sprzedaż, zakup i bilans w zł i kWh za dzień, tydzień, miesiąc i rok,
+  rozliczane godzinowo, także wstecz z historii Home Assistant.
+- **Dziennik i powiadomienia:** dziennik zdarzeń z 30 dni, powiadomienia na wybrane
+  urządzenie według kategorii, podsumowanie dnia.
+- **Kopie i przenoszenie:** kopia przed każdą zmianą ustawień, eksport i import konfiguracji
+  z podglądem zmian, diagnostyka z ukrytymi sekretami.
+- Licencja GPL-3.0, sekcja "O VoltEMS" w ustawieniach.
+
+### Bezpieczeństwo
+
+- Każdy zapis do falownika przechodzi przez jeden moduł z kontrolami (zakres, opcje,
+  dostępność, limit dobowy, tylko encje zmapowanego falownika). W tej wersji zapis jest
+  zablokowany w kodzie.
+- Brak danych albo dane nieaktualne oznaczają brak zapisu (fail-closed).
+- VoltEMS łączy się tylko z PSE i Solcast. Nie ma serwera ani telemetrii.

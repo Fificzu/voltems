@@ -1,0 +1,9 @@
+{
+    "extends": "../frontend/tsconfig.json",
+    "compilerOptions": {
+        "types": ["node", "vite/client"],
+        "allowImportingTsExtensions": true,
+        "noEmit": true
+    },
+    "include": ["src", "scripts", "vite.config.ts", "../frontend/src/globals.d.ts"]
+}

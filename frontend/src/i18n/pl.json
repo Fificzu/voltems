@@ -1,0 +1,1364 @@
+{
+    "panel": {
+        "menu": "Otwórz menu",
+        "dev_mode": "Tryb deweloperski",
+        "reload_needed": "Odśwież stronę",
+        "demo": "Symulator"
+    },
+    "nav": {
+        "label": "Nawigacja VoltEMS",
+        "status": "Start",
+        "prices": "Ceny",
+        "forecast": "Prognoza",
+        "schedule": "Harmonogram",
+        "stats": "Statystyki",
+        "log": "Dziennik",
+        "settings": "Ustawienia",
+        "more": "Więcej"
+    },
+    "nav_short": {
+        "schedule": "Plan"
+    },
+    "header": {
+        "connecting": "Łączenie...",
+        "not_configured": "Nieskonfigurowany",
+        "mode": {
+            "manual": "Manual",
+            "auto": "AUTO"
+        },
+        "control": {
+            "on": "Sterowanie: wł.",
+            "off": "Sterowanie: wył."
+        }
+    },
+    "status": {
+        "connecting": "Łączenie z VoltEMS...",
+        "data": {
+            "ok": "Dane OK",
+            "stale": "Dane nieaktualne",
+            "data_unavailable": "Brak danych",
+            "mapping_error": "Błąd mapowania"
+        },
+        "not_configured": {
+            "title": "Dokończ konfigurację",
+            "body": "VoltEMS nie zna jeszcze falownika ani baterii. Zmapuj falownik (Ustawienia → Urządzenia i usługi → VoltEMS → Konfiguruj), a baterię i taryfę ustaw w panelu: Ustawienia."
+        },
+        "banner": {
+            "stale": "Falownik od dłuższej chwili nie przysłał nowych danych. Wartości mogą być nieaktualne.",
+            "data_unavailable": "Część danych z falownika jest niedostępna. Tuż po restarcie HA to normalne: dodatek publikuje SOC i liczniki co 5 minut.",
+            "mapping_error": "Mapowanie encji wymaga poprawy. Dotknij \"Błąd mapowania\" u góry, żeby zobaczyć szczegóły, i popraw je w konfiguracji VoltEMS."
+        }
+    },
+    "flow": {
+        "pv": "PV",
+        "grid": "Sieć",
+        "home": "Dom",
+        "battery": "Bateria",
+        "aria": "Przepływ energii: PV {pv}, sieć {grid}, bateria {battery}, dom {home}.",
+        "aria_no_data": "Przepływ energii: brak danych.",
+        "caption": {
+            "import": "pobór",
+            "export": "oddawanie"
+        }
+    },
+    "battery": {
+        "title": "Bateria",
+        "soc_aria": "Stan naładowania {soc}",
+        "power": "Moc",
+        "activity": {
+            "charging": "Ładowanie",
+            "discharging": "Rozładowanie",
+            "idle": "Bezczynna"
+        },
+        "to_full": "Do pełna",
+        "to_reserve": "Do rezerwy",
+        "estimate": "Szacowany czas",
+        "reserve": "Rezerwa"
+    },
+    "time": {
+        "hours_minutes": "{h} h {m} min"
+    },
+    "now": {
+        "title": "Teraz",
+        "mode_label": "Tryb",
+        "mode_short": {
+            "manual": "Manual",
+            "auto": "AUTO"
+        },
+        "control_label": "Sterowanie",
+        "control_short": {
+            "on": "włączone",
+            "off": "wyłączone"
+        },
+        "no_prices": "Brak cen na tę godzinę.",
+        "gauge_aria": "Na tle dzisiejszych cen od {min} do {max} zł/kWh"
+    },
+    "today": {
+        "title": "Dziś",
+        "pv": "Produkcja PV",
+        "load": "Zużycie",
+        "grid_import": "Pobór z sieci",
+        "grid_export": "Oddanie do sieci",
+        "battery_charge": "Ładowanie baterii",
+        "battery_discharge": "Rozładowanie baterii",
+        "note": {
+            "inverter": "Z liczników dziennych falownika.",
+            "statistics": "Ze statystyk Home Assistant, odświeżane co 5 minut.",
+            "mixed": "Z liczników dziennych falownika; brakujące wartości ze statystyk Home Assistant."
+        },
+        "unavailable": "Brak danych o dzisiejszej energii.",
+        "money": {
+            "title": "Dziś w złotówkach",
+            "bought": "Zakup",
+            "sold": "Sprzedaż",
+            "balance": "Bilans",
+            "note": "Kwoty przybliżone: saldo każdej godziny × cena tej godziny (dokładne rozliczenie w Statystykach).",
+            "incomplete": "Kwoty przybliżone i niepełne: część godzin nie ma jeszcze ceny."
+        }
+    },
+    "temps": {
+        "title": "Temperatury",
+        "battery": "Bateria",
+        "inverter_dc": "Falownik (DC)",
+        "inverter_ac": "Falownik (AC)",
+        "fault": "Błąd falownika: {fault}"
+    },
+    "issues": {
+        "title": "Stan danych",
+        "none": "Wszystkie dane z falownika są aktualne.",
+        "field_status": "{field}: {status}",
+        "stale": "Brak nowych danych z falownika od ponad 2 minut.",
+        "not_numeric": "{field}: wartość nie jest liczbą.",
+        "out_of_range": "{field}: wartość poza zakresem."
+    },
+    "field": {
+        "battery_soc": "SOC baterii",
+        "battery_power": "Moc baterii",
+        "pv_power": "Moc PV",
+        "grid_power": "Moc sieci",
+        "load_power": "Moc odbiorów",
+        "pv_energy": "Licznik energii PV",
+        "load_energy": "Licznik energii zużytej",
+        "grid_import_energy": "Licznik importu",
+        "grid_export_energy": "Licznik eksportu",
+        "battery_charge_energy": "Licznik ładowania baterii",
+        "battery_discharge_energy": "Licznik rozładowania baterii"
+    },
+    "field_status": {
+        "ok": "OK",
+        "missing": "brak encji",
+        "unavailable": "encja niedostępna",
+        "wrong_unit": "zła jednostka",
+        "unknown_options": "nieznane wartości wyboru",
+        "wrong_domain": "zły typ encji",
+        "missing_polarity": "nie wybrano znaku"
+    },
+    "prices": {
+        "day": {
+            "label": "Dzień",
+            "today": "Dziś",
+            "tomorrow": "Jutro"
+        },
+        "unverified": "niezweryfikowane",
+        "loading": "Ładuję ceny...",
+        "error": "Nie udało się pobrać cen. Spróbuję ponownie przy następnej aktualizacji.",
+        "rce_pending": "Ceny sprzedaży na jutro PSE publikuje około 14:00. Ceny zakupu są już znane.",
+        "rce_incomplete": "Brakuje części cen RCE na dziś; godziny bez ceny sprzedaży są oznaczone \"—\".",
+        "no_tariff": {
+            "title": "Brak taryfy.",
+            "body": "Wybierz taryfę (Ustawienia → Taryfa), żeby zobaczyć cenę zakupu."
+        },
+        "tiles": {
+            "now_buy": "Zakup teraz",
+            "now_sell": "Sprzedaż teraz",
+            "best_sell": "Najwyżej o {hour}",
+            "avg_sell": "Średnia sprzedaż",
+            "buy_min": "Najtaniej o {hour}",
+            "buy_max": "Najdrożej o {hour}",
+            "best_sell_label": "Najlepsza sprzedaż",
+            "buy_min_label": "Najtańszy zakup",
+            "buy_max_label": "Najdroższy zakup"
+        },
+        "zone": {
+            "peak": "szczyt",
+            "offpeak": "poza szczytem",
+            "day": "dzień",
+            "night": "noc",
+            "all": "całodobowa",
+            "all_day": "całodobowa",
+            "morning_peak": "szczyt przedpołudniowy",
+            "afternoon_peak": "szczyt popołudniowy",
+            "recommended": "zalecany pobór",
+            "normal": "pozostałe godziny",
+            "restriction": "zalecane ograniczanie"
+        },
+        "chart": {
+            "title": "Ceny godzinowe",
+            "aria": "Wykres cen zakupu i sprzedaży w kolejnych godzinach"
+        },
+        "legend": {
+            "buy": "Zakup",
+            "sell": "Sprzedaż",
+            "cheap": "Tańsza strefa"
+        },
+        "readout": {
+            "hint": "Najedź na wykres albo przesuń po nim palcem, aby zobaczyć ceny godziny."
+        },
+        "best": {
+            "title": "Najlepsze godziny",
+            "from_now": "Od teraz do końca dnia",
+            "whole_day": "Cały dzień",
+            "next_24h": "Najbliższe 24 h",
+            "tomorrow": "jutro",
+            "sell": "Najdroższa sprzedaż",
+            "buy": "Najtańszy zakup",
+            "avg_buy": "Średni zakup",
+            "spread": "Rozpiętość sprzedaży",
+            "none": "Brak cen."
+        },
+        "table": {
+            "title": "Godziny",
+            "hour": "Godz.",
+            "zone": "Strefa",
+            "buy": "Zakup",
+            "sell": "Sprzedaż"
+        },
+        "component": {
+            "energy": "Energia (sprzedawca)",
+            "excise": "Akcyza",
+            "network": "Opłata sieciowa zmienna",
+            "quality": "Opłata jakościowa",
+            "oze": "Opłata OZE",
+            "cogeneration": "Opłata kogeneracyjna",
+            "dynamic_all_in": "Cena dynamiczna (końcowa)",
+            "dynamic_energy": "Energia (cena dynamiczna)"
+        },
+        "breakdown": {
+            "title": "Szczegóły ceny",
+            "buy": "Zakup (za 1 kWh)",
+            "sell": "Sprzedaż (za 1 kWh)",
+            "net": "Razem netto",
+            "vat": "VAT {rate} %",
+            "gross": "Cena zakupu brutto",
+            "rce": "RCE (PSE), netto",
+            "multiplier": "Współczynnik",
+            "value": "Wartość sprzedaży",
+            "negative_zero": "Ujemna cena RCE nie obniża depozytu, liczymy ją jako zero.",
+            "buy_unknown": "Brak ceny zakupu dla tej godziny w katalogu taryf.",
+            "note": "Ceny dotyczą salda godziny: pobór i oddanie w tej samej godzinie się bilansują."
+        },
+        "view": {
+            "label": "Widok godzin",
+            "chart": "Wykres",
+            "list": "Lista"
+        },
+        "dynamic": "cena dynamiczna"
+    },
+    "forecast": {
+        "loading": "Ładuję prognozę...",
+        "error": "Nie udało się pobrać prognozy. Spróbuję ponownie przy następnej aktualizacji.",
+        "no_solcast": {
+            "title": "Brak prognozy PV.",
+            "body": "Dodaj klucz Solcast (Ustawienia → Prognoza PV). Prognoza zużycia działa bez niego."
+        },
+        "status": {
+            "waiting": "Czekam na pierwszą prognozę z Solcast.",
+            "auth_error": "Solcast odrzucił klucz API. Sprawdź go w ustawieniach VoltEMS.",
+            "rate_limited": "Wyczerpany dzienny limit zapytań Solcast. Kolejna aktualizacja po północy UTC.",
+            "busy": "Solcast jest chwilowo przeciążony. Pokazuję zapisaną prognozę, spróbuję ponownie za kilka minut.",
+            "error": "Ostatnia aktualizacja z Solcast się nie udała; pokazuję zapisaną prognozę."
+        },
+        "learning": "Uczę się zużycia ({days} dni danych). Prognoza zużycia będzie dokładniejsza po tygodniu.",
+        "tiles": {
+            "today": "Prognoza na dziś",
+            "produced": "Wyprodukowano",
+            "remaining": "Pozostało",
+            "realization": "Realizacja do teraz",
+            "tomorrow": "Prognoza na jutro",
+            "range": "Zakres (p10-p90)",
+            "load": "Prognoza zużycia",
+            "balance": "Bilans PV - zużycie",
+            "realization_of": "{produced} z {expected}",
+            "too_early": "za wcześnie: {produced} z {expected}",
+            "remaining_hint": "prognoza od teraz"
+        },
+        "chart": {
+            "title": "Produkcja PV i zużycie (kWh na godzinę)",
+            "aria": "Wykres prognozy produkcji PV z zakresem niepewności, rzeczywistej produkcji i prognozy zużycia"
+        },
+        "readout": {
+            "hint": "Najedź na wykres albo przesuń po nim palcem, aby zobaczyć wartości godziny.",
+            "load": "Zużycie",
+            "forecast": "(prognoza)"
+        },
+        "legend": {
+            "p50": "Prognoza",
+            "band": "Zakres p10-p90",
+            "actual": "Produkcja",
+            "load": "Zużycie (prognoza)"
+        },
+        "source": {
+            "title": "Źródło prognozy",
+            "sites": "Instalacje Solcast",
+            "requests": "Zapytania dziś",
+            "last_fetch": "Ostatnia aktualizacja",
+            "next_update": "Następna aktualizacja",
+            "accuracy": "Trafność (7 dni)",
+            "consumption": "Prognoza zużycia",
+            "learning": "uczę się ({days} dni)",
+            "history": "z {days} dni historii",
+            "history_temperature": "z temperaturą, {days} dni historii",
+            "temperature": "Temperatura",
+            "temperature_days": "uczona z {days} dni pomiaru",
+            "temperature_learning": "uczę się ({days} z {needed} dni pomiaru)",
+            "consumption_accuracy": "Trafność zużycia (7 dni)",
+            "adaptation": "Pełna adaptacja prognozy zużycia: {full} dni historii. Przy ogrzewaniu elektrycznym prognoza zaczyna brać temperaturę po {needed} dniach pomiaru. Zdarzeń jednorazowych (goście, święta) nie przewiduje, ale nie psują jej na kolejne dni.",
+            "open_meteo": "Dane pogodowe: Open-Meteo.com (CC BY 4.0).",
+            "tomorrow_at": "jutro {time}",
+            "yesterday_at": "wczoraj {time}",
+            "accuracy_note": "Trafność: rzeczywista produkcja jako procent prognozy z ostatnich pełnych dni."
+        },
+        "partial": "niepełna",
+        "partial_note": "\"Niepełna\": prognoza obejmuje tylko godziny pobrane z Solcast od chwili konfiguracji."
+    },
+    "schedule": {
+        "loading": "Ładuję harmonogram...",
+        "error": "Nie udało się wykonać operacji. Spróbuj ponownie.",
+        "tabs": {
+            "label": "Widok harmonogramu",
+            "plan": "Plan",
+            "actual": "Realizacja",
+            "inverter": "Falownik"
+        },
+        "actual": {
+            "title": "Plan a realizacja",
+            "intro": "Plan AUTO obowiązujący w każdej godzinie w porównaniu z tym, co było naprawdę (Statystyki). W trybie podglądu falownikiem steruje kto inny, więc widać, co AUTO zrobiłoby inaczej.",
+            "today": "Dziś",
+            "prev": "Poprzedni dzień",
+            "next": "Następny dzień",
+            "plan": "Plan",
+            "reality": "Było",
+            "difference": "Różnica",
+            "hours": "Porównane godziny: {hours}. Kwoty to bilans z siecią (bez zużycia baterii); minus oznacza zarobek.",
+            "empty": "Brak godzin do porównania (plan zapisuje się od włączenia AUTO, maks. 7 dni).",
+            "legend": "Kwota: było / plan. Sieć: + zakup, - sprzedaż.",
+            "no_plan": "bez planu",
+            "grid": "Sieć: było {actual} / plan {plan} kWh",
+            "soc": "SOC na start: było {actual} % / plan {plan} %"
+        },
+        "dry_run": "Tryb podglądu: VoltEMS niczego nie zapisuje do falownika. Zmiany ustawiasz ręcznie według instrukcji.",
+        "mode": {
+            "normal": "Normalna praca",
+            "charge": "Ładowanie",
+            "sell": "Sprzedaż"
+        },
+        "mode_short": {
+            "normal": "Normalna",
+            "charge": "Ładowanie",
+            "sell": "Sprzedaż",
+            "pv_export": "Eksport PV"
+        },
+        "mode_hint": {
+            "normal": "Dom zasilany z PV i baterii; bateria nie schodzi poniżej SOC ToU.",
+            "charge": "Ładuje baterię do docelowego SOC (z sieci, jeśli włączono).",
+            "sell": "Sprzedaż z baterii do sieci, gdy cena jest wystarczająca."
+        },
+        "summary": {
+            "title": "Szkic",
+            "ranges": "{count}/{max} zakresów",
+            "ranges_ok": "Mieści się w falowniku",
+            "ranges_too_many": "Za dużo zakresów: połącz sąsiednie godziny",
+            "applied_at": "Ustawiony ręcznie {time}",
+            "applied_differs": "Szkic różni się od ustawionego",
+            "applied_none": "Żaden harmonogram nie jest jeszcze oznaczony jako ustawiony",
+            "writes": "Zmian w falowniku: {count}",
+            "writes_none": "Falownik ma już ten program"
+        },
+        "sync": {
+            "in_sync": "Falownik zgodny",
+            "out_of_sync": "Falownik niezgodny",
+            "no_expected": "Brak wzorca",
+            "unreadable": "Brak odczytu ToU"
+        },
+        "actions": {
+            "profiles": "Profile trybów",
+            "reset_applied": "Odrzuć szkic",
+            "reset_inverter": "Wczytaj z falownika",
+            "confirm": "Zatwierdź szkic",
+            "confirm_short": "Zatwierdź",
+            "select_all": "Zaznacz wszystko",
+            "clear_selection": "Odznacz",
+            "edit_selected": "Edytuj ({count})"
+        },
+        "list": {
+            "title": "Godziny",
+            "hint": "Dotknij godziny, aby ją edytować, albo zaznacz kilka do edycji zbiorczej.",
+            "hour": "Godz.",
+            "mode": "Tryb",
+            "soc": "SOC",
+            "power": "Moc",
+            "price": "Cena min.",
+            "select_hour": "Zaznacz {hour}",
+            "range": "Zakres {n}",
+            "selected": "Zaznaczonych: {count}"
+        },
+        "issue": {
+            "too_many_ranges": "Za dużo zakresów ({count}, maks. {max}). Falownik ma tylko {max} programów.",
+            "soc_out_of_range": "SOC poza zakresem {min}-{max} %",
+            "charge_current_out_of_range": "Prąd ładowania ponad maksimum falownika",
+            "discharge_current_out_of_range": "Prąd rozładowania ponad maksimum falownika",
+            "export_limit_out_of_range": "Moc eksportu poza zakresem falownika",
+            "min_sell_price_negative": "Cena minimalna nie może być ujemna",
+            "grid_charge_current_missing": "Brak prądu ładowania z sieci",
+            "grid_charge_current_out_of_range": "Prąd ładowania z sieci ponad maksimum falownika",
+            "sell_stop_soc_out_of_range": "\"Zatrzymaj przy SOC\" poza zakresem",
+            "sell_stop_soc_below_floor": "\"Zatrzymaj przy SOC\" niżej niż SOC ToU",
+            "normal_variant_missing": "Ustaw podłączenie odbiorów domu w Ustawieniach → Profile trybów",
+            "slot_power_unknown": "Nieznana moc programów ToU: ustaw ją w Ustawieniach → Profile trybów",
+            "cannot_fill_slots": "Harmonogram nie mieści się w 6 programach ToU",
+            "hours": "Godziny: {hours}"
+        },
+        "editor": {
+            "hour_title": "Godzina {range}",
+            "bulk_title": "Zaznaczone godziny ({count})",
+            "mode": "Tryb",
+            "draft_note": "Zmiana trafia tylko do szkicu. Falownik zmieni się dopiero po zatwierdzeniu.",
+            "load_profile": "Wczytaj profil domyślny",
+            "cancel": "Anuluj",
+            "apply": "Zastosuj w szkicu",
+            "advanced": "Zaawansowane",
+            "tou_soc_normal": "SOC ToU (dolna granica)",
+            "tou_soc_charge": "Docelowy SOC",
+            "tou_soc_sell": "SOC ToU (rezerwa)",
+            "tou_soc_sell_hint": "Bateria nie zejdzie poniżej tej wartości, wtedy dom pobierze prąd z sieci.",
+            "pv_export": "Eksport nadwyżki PV",
+            "pv_export_option": {
+                "by_price": "Wg ceny",
+                "always": "Zawsze",
+                "never": "Nigdy"
+            },
+            "min_price_export": "Eksportuj od ceny",
+            "min_price_sell": "Sprzedawaj od ceny",
+            "grid_charge": "Ładowanie z sieci",
+            "grid_charge_current": "Prąd ładowania z sieci",
+            "sell_stop_soc": "Zatrzymaj sprzedaż przy SOC",
+            "export_limit": "Maks. moc eksportu",
+            "charge_current": "Prąd ładowania baterii",
+            "discharge_current": "Prąd rozładowania baterii",
+            "spread": {
+                "title": "Rozłóż ładowanie równo",
+                "from_soc": "SOC na początku",
+                "result": "{amps} A przez {hours} h",
+                "nothing": "Nie ma czego ładować",
+                "apply": "Ustaw prąd z sieci",
+                "from_now": "Bieżący SOC baterii: ładowanie zaczyna się teraz.",
+                "from_reserve": "Zakładam rezerwę na starcie ładowania (do tego czasu bateria się rozładuje). Popraw, jeśli wiesz lepiej."
+            },
+            "yes": "Tak",
+            "no": "Nie"
+        },
+        "profiles": {
+            "title": "Profile trybów",
+            "intro": "Profil to szablon kopiowany do godziny w chwili wyboru trybu. Późniejsze zmiany profilu nie nadpisują istniejących godzin.",
+            "defaults_note": "To wartości domyślne z bieżących nastaw falownika. Zapisz, żeby je zapamiętać.",
+            "installation": "Instalacja",
+            "variant": "Podłączenie odbiorów domu",
+            "variant_option": {
+                "zero_export_load": "Wszystko na LOAD",
+                "zero_export_ct": "Także po stronie sieci (CT)"
+            },
+            "variant_hint": {
+                "zero_export_load": "Falownik zasila tylko port LOAD (Zero Export to Load / Essentials).",
+                "zero_export_ct": "Falownik pokrywa zużycie całego domu według CT na przyłączu (Zero Export to CT)."
+            },
+            "slot_power": "Moc programów ToU",
+            "slot_power_hint": "Wpisywana do wszystkich 6 programów. Puste = jak teraz w falowniku ({power}).",
+            "save": "Zapisz wszystkie profile",
+            "saved": "Zapisano"
+        },
+        "instruction": {
+            "title": "Instrukcja ręczna",
+            "intro": "Ustaw w falowniku (Time of Use) dokładnie te wartości. Zmienione pola są wyróżnione.",
+            "program": "Nr",
+            "start": "Start",
+            "soc": "SOC",
+            "power": "Moc",
+            "charge": "Ładowanie",
+            "charge_value": {
+                "none": "—",
+                "grid": "Z sieci",
+                "gen": "Z generatora",
+                "grid_gen": "Z sieci i gen."
+            },
+            "set_once": "Ustaw raz",
+            "differs": "teraz: {value}",
+            "initial": "O północy",
+            "changes": "Zmiany o godzinach",
+            "changes_none": "Brak: parametry są stałe przez całą dobę.",
+            "changes_note": "Tych zmian nie da się zapisać w ToU. Dopóki VoltEMS nie steruje falownikiem, przełączasz je ręcznie.",
+            "at_hour": "{hour}:00",
+            "sell_stop": "{hour}:00 - zatrzymaj sprzedaż przy SOC {soc} %",
+            "price_blocked": "{hour}:00 - sprzedaż zablokowana: cena {price} poniżej progu",
+            "price_unknown": "{hours} - brak ceny sprzedaży: eksport i sprzedaż wyłączone",
+            "prices_note": "Eksport i sprzedaż liczone z cen najbliższego wystąpienia każdej godziny (godziny, które dziś minęły: ceny z jutra).",
+            "mark_applied": "Oznacz jako ustawione",
+            "mark_applied_hint": "Oznacza ten szkic jako ustawiony. Od tej chwili VoltEMS porównuje go z falownikiem.",
+            "invalid": "Popraw szkic, zanim go zatwierdzisz.",
+            "changes_note_control": "Tych zmian nie da się zapisać w ToU. VoltEMS steruje falownikiem, więc wprowadza je sam o pełnych godzinach (po pierwszej wysyłce)."
+        },
+        "control": {
+            "work_mode": "Tryb pracy",
+            "solar_export": "Eksport PV (Solar Sell)",
+            "export_limit_power": "Limit eksportu",
+            "battery_max_charge_current": "Prąd ładowania",
+            "battery_max_discharge_current": "Prąd rozładowania",
+            "grid_charge_enabled": "Ładowanie z sieci",
+            "grid_charge_battery_current": "Prąd ładowania z sieci",
+            "use_timer": "Time of Use",
+            "priority_load": "Priorytet odbiorów"
+        },
+        "work_mode": {
+            "selling_first": "Selling First",
+            "zero_export_load": "Zero Export to Load",
+            "zero_export_ct": "Zero Export to CT"
+        },
+        "snapshots": {
+            "title": "Kopie ustawień falownika",
+            "intro": "Zapisuje program ToU i nastawy globalne tak, jak są teraz w falowniku (tylko odczyt). Zrób kopię przed przejęciem sterowania od innego systemu, żeby móc wrócić do jego ustawień.",
+            "label": "Opis (opcjonalnie), np. \"przed zmianą sterownika\"",
+            "save": "Zapisz kopię",
+            "none": "Brak zapisanych kopii.",
+            "complete": "pełna",
+            "partial": "niepełna (część pól nieczytelna)"
+        },
+        "physical": {
+            "title": "Program w falowniku",
+            "read": "Odczytane",
+            "expected": "Oczekiwane",
+            "status": "Status",
+            "no_expected_hint": "Oznacz szkic przyciskiem \"Oznacz jako ustawione\", żeby VoltEMS sprawdzał zgodność.",
+            "unreadable": "Nie da się odczytać programu: {fields}",
+            "controls": "Nastawy globalne",
+            "episodes": "Zmiany zewnętrzne",
+            "episodes_hint": "Zmiany zrobione poza VoltEMS (np. przez inny sterownik). Zmiany w odstępie do 2 min są łączone.",
+            "episodes_none": "Brak zmian od uruchomienia.",
+            "episode_open": "Trwa: zbieram zmiany...",
+            "transitions": "Przełączenia: {count}",
+            "field_change": "{field}: {before} → {after}"
+        },
+        "value": {
+            "on": "Wł.",
+            "off": "Wył.",
+            "none": "—"
+        },
+        "tou": {
+            "program": "Nr",
+            "grid": "Sieć",
+            "time": "Od - do",
+            "power": "Moc W",
+            "soc": "SOC",
+            "was": "teraz",
+            "expected": "oczek."
+        },
+        "mode_switch": {
+            "label": "Tryb",
+            "manual": "Manual",
+            "auto": "AUTO"
+        },
+        "auto": {
+            "shadow": "Tryb podglądu: sterowanie jest wyłączone, więc AUTO tylko planuje i pokazuje, co by zrobiło. Zmiany możesz ustawić ręcznie według instrukcji.",
+            "control_on": "AUTO steruje falownikiem. Nowy plan trafia do falownika sam, gdy zmiana dotyczy bieżącej godziny albo dwóch następnych (najwyżej co 30 min). Każda wysyłka jest w Dzienniku.",
+            "title": "Plan AUTO",
+            "loading": "Liczę plan...",
+            "strategy": "Strategia: {strategy}",
+            "arbitrage_on": "arbitraż: {mode}",
+            "cost": "Szacowany koszt do końca jutra: {cost} zł",
+            "updated": "Plan z {time}",
+            "merges": "Połączono zakresy {count}×, strata ok. {loss} zł",
+            "instruction": "Instrukcja z planu",
+            "hours": "Godziny planu",
+            "settings_link": "Strategię zmienisz w: Ustawienia → AUTO.",
+            "error": {
+                "soc_unknown": "Brak odczytu SOC baterii.",
+                "no_prices": "Brak cen zakupu: ustaw taryfę.",
+                "no_consumption": "Brak prognozy zużycia.",
+                "cannot_fit": "Planu nie da się zmieścić w 6 programach.",
+                "normal_variant_missing": "Ustaw podłączenie odbiorów w Ustawieniach → Profile trybów.",
+                "slot_power_unknown": "Ustaw moc programów ToU w Ustawieniach → Profile trybów.",
+                "invalid_settings": "Ustawienia AUTO są nieprawidłowe."
+            },
+            "reason_adopt": {
+                "first": "pierwszy plan",
+                "settings": "zmiana ustawień",
+                "soc_drift": "bateria odbiegła od planu",
+                "grid_sale": "stary plan sprzedawałby energię z sieci",
+                "better": "lepszy o {gain} zł",
+                "storm_reserve": "rezerwa burzowa włączona albo wyłączona",
+                "horizon": "plan sięga dalej (nowy dzień albo nowe ceny)"
+            },
+            "note": {
+                "horizon_truncated": "Plan krótszy: brakuje cen lub prognozy na dalsze godziny.",
+                "pv_missing": "Brak prognozy PV dla części godzin (liczone jako 0).",
+                "sell_estimated": "Część cen sprzedaży jest szacowana (mediana z 7 dni).",
+                "sell_unknown": "Brak ceny sprzedaży dla części godzin (bez eksportu).",
+                "reserve_incomplete": "Rezerwa na dzień tani nie zdąży się naładować w całości (za mało tanich godzin albo mocy ładowania).",
+                "zone_unknown": "Dla części godzin nie znam strefy taryfy. Arbitraż w trybie Jedno okno nie ładuje wtedy z sieci.",
+                "storm_reserve": "Alarm burzowy: każda godzina trzyma rezerwę na wypadek braku prądu."
+            }
+        },
+        "topup": {
+            "aria": "Ładowanie tylko do poziomu rezerwy",
+            "footnote": "Ładowanie do {soc} % to tylko podtrzymanie rezerwy z sieci: falownik ładuje dopiero, gdy bateria zejdzie poniżej {soc} %. Zwykle nic się nie dzieje.",
+            "editor": "Cel nie przekracza rezerwy ({soc} %): to podtrzymanie rezerwy z sieci, falownik ładuje tylko, gdy bateria zejdzie poniżej. Zwykle nic się nie dzieje."
+        },
+        "review": {
+            "title": "Przegląd 7 dni",
+            "intro": "Jak pracował AUTO: zmiany planu, co planował i jak trafne były prognozy, z których liczy plan. Bez porównania z innym sterownikiem.",
+            "changes": "Zmiany planu: {count}",
+            "failures": "Błędy planu: {count}",
+            "planned": "Plan: sprzedaż {sell_kwh} kWh ({sell_pln} zł), ładowanie z sieci {charge_kwh} kWh",
+            "accuracy": "Trafność prognoz: PV {pv}, zużycie {load}",
+            "no_data": "brak danych",
+            "day_plans": "Plany: {plans}",
+            "day_time": "liczenie śr. {avg} ms, maks. {max} ms",
+            "day_planned": "Plan: sprzedaż {sell_kwh} kWh ({sell_pln} zł), ładowanie {charge_kwh} kWh, \"Trzymaj\" {hold} h",
+            "day_forecast": "PV {pv_plan} / {pv_real} kWh ({pv}), zużycie {load_plan} / {load_real} kWh ({load})",
+            "forecast_legend": "Prognoza: plan / zmierzone.",
+            "reason": {
+                "first": "pierwszy",
+                "settings": "ustawienia",
+                "soc_drift": "SOC",
+                "better": "lepszy",
+                "grid_sale": "sieć",
+                "storm_reserve": "burza",
+                "horizon": "horyzont"
+            }
+        },
+        "columns": {
+            "soc": "SOC",
+            "buy": "Zakup",
+            "sell": "Sprzedaż",
+            "soc_short": "SOC",
+            "buy_short": "Kup.",
+            "sell_short": "Sprz.",
+            "unit": "Ceny w zł/kWh.",
+            "estimated": "≈ cena sprzedaży szacowana (RCE jeszcze nieopublikowane).",
+            "next_day": "Kursywą: ceny z jutra (te godziny dziś już minęły, więc wykonają się jutro)."
+        },
+        "preview": {
+            "title": "Podgląd AUTO",
+            "intro": "Co zaplanowałoby teraz AUTO, obok Twojego szkicu. Tylko podgląd: AUTO niczym nie steruje, falownik wykonuje szkic Manual.",
+            "toggle": "Podgląd AUTO",
+            "loading": "AUTO: liczę plan...",
+            "details": "Szczegóły",
+            "line": "AUTO: {gain}",
+            "line_more": "(o {amount} więcej niż szkic)",
+            "line_less": "(o {amount} mniej niż szkic)",
+            "line_same": "(tyle samo co szkic)",
+            "line_is_auto": "Szkic to aktualny plan AUTO",
+            "line_no_better": "AUTO: brak lepszego planu (różnica poniżej {threshold})",
+            "merged": "Plan dopasowano do 6 programów falownika: {count} scaleń zakresów, koszt ok. {loss}. Kolumna \"Planer\" pokazuje, co planer chciał przed scaleniem.",
+            "col_planner": "Planer",
+            "load": "Wczytaj do szkicu",
+            "load_confirm": "Godziny planu AUTO zastąpią obecny szkic. Szkic powtarza się codziennie, a plan AUTO jest liczony na najbliższe 24 h z obecnych cen i prognoz: jutro nie przeliczy się sam. Przed wysyłką możesz go poprawić; do następnej zmiany szkicu możesz też cofnąć wczytanie.",
+            "load_yes": "Tak, wczytaj",
+            "load_cancel": "Anuluj",
+            "undo": "Cofnij wczytanie AUTO",
+            "error": "AUTO nie ułożyło planu: {reason}",
+            "auto_gain": "AUTO ({strategy})",
+            "draft_gain": "Twój szkic",
+            "difference": "Różnica (AUTO - szkic)",
+            "gain_hint": "Zysk względem normalnej pracy w najbliższych 24 h, tym samym modelem co szacunek szkicu.",
+            "draft": "Szkic",
+            "auto": "AUTO ({count}/6)",
+            "same": "AUTO ustawiłoby godziny tak samo jak szkic.",
+            "reaches": "→ ok. {soc} %",
+            "hours": "Godziny AUTO od teraz",
+            "col_hour": "Godz.",
+            "col_slot": "Program",
+            "col_soc": "SOC (szacunek)",
+            "hours_hint": "Przy ładowaniu SOC programu to górna granica: ile energii wejdzie, ustala prąd z sieci. Kolumna SOC to szacunek na początek i koniec godziny; bieżąca godzina liczy się tylko w części, która została. Zaznaczone godziny różnią się od szkicu."
+        },
+        "estimate": {
+            "title": "Szacunek szkicu (24 h)",
+            "gain": "względem normalnej pracy przez całą dobę",
+            "grid": "Z sieci / do sieci",
+            "grid_value": "{imported} / {exported}",
+            "sold": "Sprzedaż z baterii",
+            "soc_end": "SOC za 24 h",
+            "hint": "Zysk = bilans szkicu − bilans normalnej pracy + różnica energii w baterii na koniec (po najtańszej cenie zakupu). Z prognozy PV i zużycia na najbliższe 24 h od teraz, według szkicu (także niewysłanego). Bez kosztu zużycia baterii.",
+            "estimated": "≈ Część cen sprzedaży to szacunek (RCE jeszcze nieopublikowane).",
+            "deposit": "Sprzedaż i energia w zakupie liczone po wartości depozytu {value}.",
+            "none": "Brak szacunku: brakuje cen, prognozy zużycia albo odczytu SOC.",
+            "revenue": "Szkic: sprzedaż",
+            "purchase": "Szkic: zakup",
+            "balance": "Szkic: bilans",
+            "baseline": "Normalna praca: bilans",
+            "end_energy": "Energia w baterii na koniec (różnica)",
+            "gain_row": "Zysk szkicu"
+        }
+    },
+    "log": {
+        "loading": "Ładuję dziennik...",
+        "empty": "Brak zdarzeń w tej kategorii.",
+        "filters": {
+            "label": "Filtr",
+            "all": "Wszystko",
+            "external": "Falownik",
+            "auto": "AUTO",
+            "config": "Ustawienia",
+            "problems": "Problemy"
+        },
+        "details": "Szczegóły zdarzenia",
+        "event": {
+            "tou_change_external": "Zmiana w falowniku spoza VoltEMS (pola: {fields}, przełączenia: {transitions})",
+            "schedule_marked_applied": "Harmonogram oznaczony jako ustawiony (zakresy: {ranges})",
+            "auto_plan_adopted": "AUTO przyjęło plan, szacowany koszt {cost} zł",
+            "auto_shadow_write": "Podgląd AUTO: zmiany do zapisu w falowniku: {writes}",
+            "auto_plan_failed": "AUTO nie przygotowało planu ({code})",
+            "mode_changed": "Tryb zmieniony na {mode}",
+            "arbitrage_changed": "Arbitraż: {mode}",
+            "inverter_snapshot_saved": "Zapisano kopię ustawień falownika",
+            "config_restored": "Przywrócono kopię konfiguracji (sekcje: {sections})",
+            "config_imported": "Zaimportowano konfigurację (sekcje: {sections})",
+            "config_settings": "Zmieniono ustawienia w panelu (sekcje: {sections})",
+            "auto_sent": "AUTO wysłało plan do falownika (zmienione godziny: {hours}, zapisy: {written})",
+            "auto_send_failed": "AUTO nie wysłało planu ({status})",
+            "auto_send_paused": "AUTO wstrzymało wysyłanie planu po kolejnych nieudanych próbach",
+            "auto_send_budget": "AUTO wstrzymało wysyłanie planu do końca dnia (zapisy dziś: {writes})",
+            "sale_hour_started": "Sprzedaż od {hour}:00: cena {price} zł/kWh, próg slotu {min} zł, próg opłacalności {floor} zł, stop {stop} %, SOC {soc} %",
+            "sale_hour_blocked": "Sprzedaż o {hour}:00 zablokowana: cena {price} zł/kWh poniżej progu (slot {min} zł, opłacalność {floor} zł), SOC {soc} %",
+            "sale_hour_price_unknown": "Sprzedaż o {hour}:00 wstrzymana: nieznana cena (próg slotu {min} zł), SOC {soc} %",
+            "sale_hour_floor_unknown": "Sprzedaż o {hour}:00 wstrzymana: brak progu opłacalności (brak prognozy), cena {price} zł/kWh, SOC {soc} %",
+            "sale_hour_at_stop": "Sprzedaż o {hour}:00 nie rusza: SOC {soc} % na stopie {stop} % (cena {price} zł/kWh)",
+            "rhythm_enabled": "Rytm dnia włączony w prognozie zużycia",
+            "rhythm_disabled": "Rytm dnia wyłączony w prognozie zużycia",
+            "rhythm_day_morning": "Rytm dnia {day}: rano w domu",
+            "rhythm_day_evening": "Rytm dnia {day}: po południu w domu",
+            "rhythm_day_none": "Rytm dnia {day}: bez wskazania (rozpoznaje automat)",
+            "inverter_data_stale": "Dane z falownika nieaktualne ({status})",
+            "inverter_data_ok": "Dane z falownika znów aktualne",
+            "inverter_write": "Zapis do falownika: {field} ({outcome})",
+            "control_repair_paused": "Naprawa wstrzymana po kolejnych próbach ({status})",
+            "txn_committed": "Zapis do falownika ({kind}): wykonano, pól: {written}",
+            "txn_nothing_to_do": "Zapis do falownika ({kind}): bez zmian",
+            "txn_applied": "Nastawy globalne ({kind}): ustawione, pól: {written}",
+            "txn_rejected": "Zapis do falownika ({kind}) odrzucony: {reason}",
+            "txn_rolled_back": "Zapis do falownika ({kind}) nieudany, wycofany: {reason}",
+            "txn_failed": "Zapis do falownika ({kind}) nieudany, wycofanie niepełne: {reason}",
+            "control_enabled": "Sterowanie VoltEMS włączone",
+            "control_disabled": "Sterowanie VoltEMS wyłączone (ustawienia bez zmian)",
+            "control_disabled_safe": "Sterowanie VoltEMS wyłączone, wgrany profil bezpieczny",
+            "write_limit": "Przekroczony dzienny limit zapisów ({limit})",
+            "control_other_controller": "Inny sterownik ma włączone sterowanie ({entity_id}): zapisy wstrzymane",
+            "probe_restored": "Zapis testowy {field}: {value}, potwierdzony i przywrócony do {before}",
+            "probe_holding": "Zapis testowy {field}: {value} na obserwację (potem {before})",
+            "probe_rejected": "Zapis testowy {field} odrzucony ({reason}), bez zmian",
+            "probe_rolled_back": "Zapis testowy {field} bez potwierdzenia, przywrócono {before} ({reason})",
+            "probe_failed": "Zapis testowy {field}: przywrócenie {before} nieudane ({reason}). Sprawdź falownik!",
+            "probe_not_restored": "Restart w trakcie zapisu testowego {field}: mogło zostać {value} zamiast {before}",
+            "control_restored": "Sterowanie VoltEMS przywrócone po restarcie lub przeładowaniu",
+            "control_off_grid": "Zanik sieci: zapisy do falownika wstrzymane",
+            "control_grid_unknown": "Nieznany stan połączenia z siecią: zapisy wstrzymane",
+            "control_grid_back": "Sieć wróciła: sterowanie wznowione"
+        },
+        "severity": {
+            "info": "Info",
+            "warning": "Ostrzeżenie",
+            "error": "Błąd"
+        }
+    },
+    "settings": {
+        "save": "Zapisz",
+        "cancel": "Anuluj",
+        "auto": {
+            "title": "Strategia planera AUTO",
+            "intro": "AUTO liczy plan na resztę dnia i całe jutro. Przy wyłączonym sterowaniu działa w trybie podglądu: pokazuje plan i instrukcję, niczego nie zapisuje.",
+            "strategy": {
+                "safety": "Bezpieczeństwo",
+                "balanced": "Zrównoważona",
+                "max_profit": "Maksymalny zysk"
+            },
+            "strategy_hint": {
+                "safety": "Pesymistyczna prognoza PV (p10) i rezerwa większa o 20 pkt. Nie sprzedaje z baterii.",
+                "balanced": "Ładuje z sieci, gdy się opłaca, rezerwa +5 pkt. Nie sprzedaje z baterii.",
+                "max_profit": "Sprzedaje energię z PV z baterii w drogich godzinach i tanio ładuje z sieci na drogie godziny. Energia z sieci nie trafia do sprzedaży."
+            },
+            "arbitrage": "Arbitraż",
+            "arbitrage_hint": "Sprzedaż także energii pobranej z sieci. Tylko w strategii Maksymalny zysk.",
+            "arbitrage_mode": {
+                "off": "Wyłączony",
+                "single": "Jedno okno",
+                "full": "Pełny"
+            },
+            "arbitrage_mode_hint": {
+                "off": "Sprzedaje tylko energię z PV. Energia z sieci zasila dom.",
+                "single": "Raz dziennie sprzedaje w najlepszym oknie cenowym to, co zgromadziła bateria: energię z PV i z sieci. Z sieci ładuje tylko w taniej strefie.",
+                "full": "Ładuje z sieci nawet w drogiej strefie i sprzedaje kilka razy dziennie, gdy różnica cen pokrywa straty i zużycie baterii. Najwięcej cykli baterii."
+            },
+            "arbitrage_confirm_title": "Włączyć arbitraż?",
+            "arbitrage_confirm": "Sprzedaż energii pobranej z sieci może być niezgodna z Twoją umową, taryfą lub przepisami. Odpowiedzialność za to ponosisz Ty. Włączenie zostanie zapisane w dzienniku.",
+            "arbitrage_enable": "Rozumiem, włącz",
+            "hysteresis": "Próg zmiany planu",
+            "hysteresis_hint": "Nowy plan zastępuje obecny, gdy jest lepszy co najmniej o tyle (albo bateria odbiegła od planu).",
+            "reserve": "Rezerwa na dni tanie",
+            "reserve_hint": "W dni całe w taniej strefie (weekendy i święta w G12w) bateria trzyma ten poziom na wypadek braku prądu, a dom bierze z sieci. Ładowanie do progu w tanich godzinach przed takim dniem.",
+            "reserve_soc": "Poziom rezerwy",
+            "reserve_ready": "Gotowa od",
+            "reserve_ready_hint": "Od północy: zawsze ładuje w nocy. Później: dobije tyle, ile nie dostarczy PV do tej godziny.",
+            "reserve_midnight": "Od północy",
+            "storm": "Rezerwa na burzę lub blackout",
+            "storm_hint": "Gdy wybrana encja jest włączona (np. ostrzeżenie IMGW albo Twój przełącznik), AUTO trzyma w baterii co najmniej poniższy poziom i w razie potrzeby ją doładuje.",
+            "storm_off": "Wyłączona",
+            "storm_soc": "Rezerwa w czasie alarmu",
+            "storm_now_on": "alarm trwa: rezerwa działa",
+            "storm_now_off": "teraz alarmu nie ma"
+        },
+        "notify": {
+            "title": "Powiadomienia",
+            "target": "Urządzenie",
+            "target_none": "Brak (nie wysyłaj)",
+            "target_hint": "Usługa notify.* z Home Assistant, np. aplikacja na telefonie.",
+            "persistent": "Także w powiadomieniach HA",
+            "categories": "Wysyłaj",
+            "category": {
+                "errors": "Błędy zapisu do falownika",
+                "plan_change": "Zmiana planu AUTO",
+                "control_change": "Zmiana trybu Manual/AUTO",
+                "stale_data": "Brak lub nieaktualne dane",
+                "write_limit": "Przekroczony limit zapisów",
+                "daily_summary": "Podsumowanie dnia"
+            },
+            "summary_hour": "Godzina podsumowania",
+            "test": "Wyślij test",
+            "test_sent": "Wysłano powiadomienie testowe",
+            "summary_now": "Wyślij podsumowanie",
+            "summary_sent": "Wysłano podsumowanie za wczoraj",
+            "summary_empty": "Brak rozliczonych danych za wczoraj, nic nie wysłano"
+        },
+        "backups": {
+            "title": "Kopie konfiguracji",
+            "intro": "Kopia powstaje automatycznie przed każdą zmianą ustawień. Trzymamy 20 ostatnich.",
+            "empty": "Jeszcze nie ma kopii.",
+            "restore": "Przywróć",
+            "restore_confirm_title": "Przywrócić kopię?",
+            "restore_confirm": "Zmienią się sekcje: {sections}. Obecny stan zostanie najpierw zapisany jako kopia.",
+            "no_changes": "brak różnic",
+            "reason": {
+                "options_flow": "Konfiguracja HA",
+                "panel_settings": "Ustawienia w panelu",
+                "schedule_settings": "Profile trybów",
+                "schedule_applied": "Oznaczono jako ustawione",
+                "auto_settings": "Ustawienia AUTO",
+                "notify": "Powiadomienia",
+                "before_restored": "Przed przywróceniem",
+                "before_imported": "Przed importem"
+            },
+            "export": "Eksportuj do pliku",
+            "export_secrets": "Dołącz klucz Solcast",
+            "import": "Importuj z pliku",
+            "import_preview": "Import zmieni sekcje: {sections}.",
+            "import_none": "Plik nie zmienia konfiguracji.",
+            "import_apply": "Zastosuj import",
+            "import_error": "Nie można zaimportować pliku ({code}).",
+            "applied": "Zastosowano. VoltEMS przeładuje się za chwilę."
+        },
+        "battery": {
+            "title": "Bateria",
+            "intro": "Pojemność i rezerwa są podstawą planu, a koszt zużycia mówi planerowi, ile kosztuje przepuszczenie 1 kWh przez baterię.",
+            "capacity_kwh": "Pojemność użytkowa",
+            "capacity_kwh_hint": "Energia między 0 a 100 % SOC.",
+            "reserve_soc": "Rezerwa SOC",
+            "reserve_soc_hint": "Poniżej tej wartości VoltEMS nie rozładowuje baterii.",
+            "wear": "Koszt zużycia",
+            "wear_hint": "Z ceny magazynu i liczby cykli albo wpisany ręcznie.",
+            "wear_mode": {
+                "price": "Z ceny",
+                "manual": "Ręcznie"
+            },
+            "price_pln": "Cena magazynu",
+            "price_pln_hint": "Cena zakupu baterii (bez falownika).",
+            "cycles": "Liczba cykli",
+            "cycles_hint": "Z karty katalogowej, np. 6000.",
+            "wear_cost_pln_kwh": "Koszt zużycia",
+            "wear_cost_pln_kwh_hint": "Złotych na każdą kWh oddaną z baterii.",
+            "wear_computed": "Koszt zużycia: {value} zł/kWh",
+            "sell_margin_pln_kwh": "Minimalny zysk ze sprzedaży z baterii",
+            "sell_margin_pln_kwh_hint": "Sprzedaż z baterii tylko wtedy, gdy po kosztach (zakup na ładowanie, straty, zużycie) zostaje co najmniej tyle na każdej kWh. Dotyczy AUTO i godzin Sprzedaży w Manual.",
+            "deposit": "Wartość depozytu prosumenckiego",
+            "deposit_hint": "Ile w praktyce jest wart 1 zł w depozycie. Depozyt płaci tylko za energię, a dystrybucję płacisz zawsze. Nadwyżka niewykorzystana w 12 miesięcy wraca najwyżej w 20 %. Planer liczy sprzedaż i energię w zakupie po tej wartości.",
+            "deposit_auto": "Automatycznie: zima (listopad-luty) 0,8, lato (marzec-październik) 0,6",
+            "deposit_value": "Wartość depozytu (0-1)",
+            "deposit_value_hint": "1 = każdy zł z depozytu wykorzystasz, 0,2 = nadwyżka przepada."
+        },
+        "rhythm": {
+            "title": "Rytm dnia",
+            "intro": "Zużycie w dzień zależy od tego, kiedy ktoś jest w domu. VoltEMS dzieli dni na dwa rytmy i uczy się kształtu każdego z nich.",
+            "enabled": "Dostosuj algorytm do rytmu dnia",
+            "weeks": {
+                "previous": "Poprzedni tydzień",
+                "current": "Ten tydzień",
+                "next": "Następny tydzień"
+            },
+            "weekday": {
+                "0": "Pn",
+                "1": "Wt",
+                "2": "Śr",
+                "3": "Cz",
+                "4": "Pt",
+                "5": "So",
+                "6": "Nd"
+            },
+            "kind": {
+                "none": "Automat",
+                "morning": "Rano w domu",
+                "evening": "Po południu w domu"
+            },
+            "legend": {
+                "none": "VoltEMS sam rozpoznaje rytm z dzisiejszego zużycia, od 11:00. Wcześniej prognoza jest średnią z ostatnich tygodni.",
+                "morning": "Gotowanie, pranie i suszenie przed południem, po południu spokojniej.",
+                "evening": "Do 15-16 dom zużywa niewiele, gotowanie i pranie dopiero później."
+            },
+            "note": "Kliknięcie dnia zmienia kolor po kolei: szary, pomarańczowy, fioletowy. Wskazany dzień ma pierwszeństwo przed automatem, także w planie na noc i przy trzymaniu baterii od rana. Zmiana zapisuje się od razu. Dni z przeszłości uczą VoltEMS kształtu obu rytmów.",
+            "today_manual": "Dziś: {kind} (wskazane ręcznie)",
+            "today_recognized": "Dziś: {kind} (rozpoznane z porannego zużycia, pewność {certainty} %)",
+            "today_none": "Dziś: automat rozpozna rytm po 11:00.",
+            "learning": "Za mało dni do nauki: rano w domu {morning}, po południu {evening} z ostatnich 28 (potrzeba po {needed}). Oznacz kilka minionych dni.",
+            "day_label": "{date}: {kind}. Kliknij, aby zmienić.",
+            "error": "Nie udało się zapisać rytmu dnia."
+        },
+        "heating": {
+            "title": "Ogrzewanie i temperatura",
+            "intro": "Gdy dom grzeje prądem (pompa ciepła, klimatyzatory, kable grzejne), zużycie zależy od temperatury na zewnątrz. VoltEMS zapisuje ją co godzinę i uczy się tej zależności do prognozy zużycia.",
+            "electric": "Ogrzewanie zależy od prądu",
+            "measure": "Temperatura zewnętrzna (pomiar)",
+            "measure_hint": "Czujnik na zewnątrz albo encja pogody. Czujnik ze statystykami daje od razu historię z wielu miesięcy.",
+            "forecast": "Prognoza temperatury",
+            "forecast_hint": "Encja pogody z prognozą godzinową (np. Met.no, domyślna w HA).",
+            "open_meteo": "Open-Meteo (internet, lokalizacja z HA zaokrąglona do ok. 10 km)",
+            "open_meteo_note": "Open-Meteo to jedyne połączenie spoza HA w tej sekcji: wysyłamy tylko przybliżoną lokalizację, bez klucza i bez danych o zużyciu. Dane pogodowe: Open-Meteo.com (CC BY 4.0).",
+            "none": "— brak —"
+        },
+        "pick": "Wybierz sekcję z listy.",
+        "tariff": {
+            "title": "Taryfa",
+            "intro": "Taryfa wyznacza cenę zakupu, a reguła sprzedaży cenę oddanej energii.",
+            "osd": "Operator sieci (OSD)",
+            "product": "Sprzedawca i taryfa",
+            "product_hint": "Grupa taryfowa wynika z wybranej taryfy.",
+            "choose": "Wybierz taryfę",
+            "loading": "Wczytuję taryfy...",
+            "unverified": "niezweryfikowana",
+            "meter_clock": "Zegar licznika",
+            "meter_clock_hint": "Według jakiego czasu licznik przełącza strefy.",
+            "clock": {
+                "local": "Przestawia się na czas letni",
+                "winter": "Zawsze czas zimowy"
+            },
+            "advanced": "Zaawansowane: reguła sprzedaży",
+            "multiplier": "Współczynnik RCE",
+            "multiplier_hint": "Cena sprzedaży = RCE × mnożnik (net-billing: 1,23).",
+            "negative_as_zero": "Ujemne RCE jako 0",
+            "negative_as_zero_hint": "Sprzedaż przy ujemnej cenie liczona po 0 zł.",
+            "buy_mode": "Cena zakupu",
+            "buy_mode_catalog": "Cennik sprzedawcy",
+            "buy_mode_dynamic": "Cena dynamiczna",
+            "distribution": "Taryfa dystrybucyjna",
+            "distribution_hint": "Z niej biorą się strefy i opłaty dystrybucyjne. Przy cenie dynamicznej sprzedawca nie ma znaczenia.",
+            "dynamic": "Encja z cenami godzinowymi",
+            "dynamic_choose": "Wybierz encję",
+            "dynamic_hint": "Sensor integracji sprzedawcy z cenami zakupu na dziś i jutro w atrybutach. Pstryk: sensor.pstryk_json_buy.",
+            "dynamic_sell": "cena sprzedaży, nie do zakupu",
+            "dynamic_empty": "Nie znaleziono w HA encji z cenami godzinowymi. Zainstaluj integrację sprzedawcy i wróć tutaj. Pstryk: włącz w ustawieniach integracji opcję \"Włącz sensory JSON z cenami\" i wybierz sensor.pstryk_json_buy.",
+            "role": "Co zawiera cena dynamiczna",
+            "roles": {
+                "all_in": "Cenę końcową (z dystrybucją i VAT)",
+                "energy_only": "Tylko energię (dystrybucję doliczy VoltEMS)"
+            }
+        },
+        "forecast": {
+            "title": "Prognoza PV",
+            "intro": "Prognoza Solcast jest opcjonalna. Bez niej planer zakłada brak produkcji PV.",
+            "configured": "Solcast skonfigurowany. Instalacje: {sites}.",
+            "not_configured": "Solcast nie jest skonfigurowany.",
+            "api_key": "Klucz API Solcast",
+            "api_key_keep": "Zostaw puste, aby zachować obecny",
+            "api_key_hint": "Nowy klucz sprawdzamy w Solcast i wykrywamy instalacje. Po zapisie klucz nie jest wyświetlany.",
+            "budget": "Limit zapytań",
+            "budget_hint": "Na dobę dla wszystkich instalacji, maks. {max}.",
+            "per_day": "/ dobę",
+            "disable": "Wyłącz prognozę"
+        },
+        "errors": {
+            "invalid_capacity": "Podaj pojemność większą od zera.",
+            "reserve_below_min": "Rezerwa SOC jest poniżej minimum falownika.",
+            "invalid_cycles": "Liczba cykli musi wynosić co najmniej 100.",
+            "invalid_sell_margin": "Minimalny zysk musi być między 0 a 5 zł/kWh.",
+            "invalid_deposit_value": "Wartość depozytu musi być między 0 a 1.",
+            "temperature_source_required": "Wybierz źródło temperatury zewnętrznej.",
+            "temperature_source_invalid": "Tej encji nie ma już w HA. Wybierz ją ponownie.",
+            "wear_required": "Podaj cenę magazynu albo koszt zużycia ręcznie.",
+            "invalid_number": "Sprawdź wpisane liczby.",
+            "no_products": "Dla tego operatora nie ma jeszcze cenników w katalogu VoltEMS.",
+            "tariff_invalid": "Wybrana taryfa nie pasuje do katalogu. Wybierz ją ponownie.",
+            "dynamic_invalid": "Ten sensor nie podaje cen godzinowych.",
+            "solcast_invalid_auth": "Solcast odrzucił klucz API.",
+            "solcast_cannot_connect": "Nie udało się połączyć z Solcast. Spróbuj później.",
+            "solcast_no_sites": "Na tym koncie Solcast nie ma żadnej instalacji.",
+            "solcast_invalid_budget": "Limit zapytań jest poza dozwolonym zakresem."
+        },
+        "save_status": {
+            "saving": "Zapisuję...",
+            "saved": "Zapisano",
+            "error": "Nie zapisano"
+        },
+        "groups": {
+            "installation": "Instalacja",
+            "operation": "Działanie",
+            "data": "Dane"
+        },
+        "sections": {
+            "inverter": "Falownik",
+            "battery": "Bateria",
+            "tariff": "Taryfa",
+            "forecast": "Prognoza PV",
+            "heating": "Prognoza zużycia",
+            "auto": "AUTO",
+            "notify": "Powiadomienia",
+            "appearance": "Wygląd",
+            "backups": "Kopie i eksport",
+            "profiles": "Profile trybów",
+            "about": "O VoltEMS"
+        },
+        "summary": {
+            "inverter": "{preset} · pola: {fields}",
+            "battery": "{capacity} kWh · rezerwa {reserve} %",
+            "heating_on": "Ogrzewanie elektryczne · {source}",
+            "heating_off": "Ogrzewanie nie z prądu",
+            "missing": "Nie ustawiono",
+            "forecast": "Solcast · {sites}",
+            "forecast_off": "Wyłączona",
+            "notify_off": "Wyłączone",
+            "backups": "Kopii: {count}",
+            "profiles_missing": "Ustaw podłączenie odbiorów",
+            "about": "Wersja {version} · GPL-3.0"
+        },
+        "about": {
+            "title": "O VoltEMS",
+            "version": "Wersja",
+            "license": "Licencja",
+            "repo": "Kod źródłowy",
+            "warranty": "VoltEMS jest wolnym oprogramowaniem na licencji GPL-3.0, bez opłat i bez gwarancji. Sterowanie falownikiem odbywa się na Twoją odpowiedzialność; domyślnie VoltEMS działa w trybie podglądu.",
+            "support": "Jeśli VoltEMS Ci się przydaje, możesz wesprzeć projekt:",
+            "support_link": "wesprzyj"
+        },
+        "inverter": {
+            "intro": "Mapowanie encji falownika ustawiasz w kreatorze integracji w Home Assistant. Robi się to raz, przy instalacji.",
+            "mapped": "Preset {preset}, zmapowanych pól: {fields}.",
+            "open_ha": "Otwórz konfigurację w HA",
+            "presets": {
+                "sunsynk_kellerza": "Sunsynk (kellerza)",
+                "custom": "Własne mapowanie",
+                "simulator": "Symulator voltems.pl"
+            },
+            "demo": "W symulatorze falownik jest wirtualny: jego moc i prądy ustawiasz w pasku nad panelem."
+        },
+        "appearance": {
+            "title": "Wygląd",
+            "theme": "Motyw panelu",
+            "choice": {
+                "auto": "Jak HA",
+                "dark": "Ciemny",
+                "light": "Jasny"
+            },
+            "hint": "Domyślnie panel ma motyw Home Assistant. Wybór dotyczy tej przeglądarki: telefon i komputer mogą mieć różne.",
+            "summary": {
+                "auto": "Jak w Home Assistant",
+                "dark": "Ciemny",
+                "light": "Jasny"
+            }
+        }
+    },
+    "plan": {
+        "action": {
+            "self_use": "Normalna",
+            "hold": "Trzymaj",
+            "grid_charge": "Ładowanie",
+            "battery_sell": "Sprzedaż",
+            "pv_export": "Eksport PV"
+        },
+        "reason": {
+            "grid_charge": "Ładuję z sieci po {buy} zł/kWh, bo później prąd kosztuje do {later} zł/kWh.",
+            "battery_sell": "Sprzedaję z baterii po {sell} zł/kWh (próg {min} zł).",
+            "pv_export": "Bateria jest na progu. Nadwyżka PV idzie do sieci po {sell} zł/kWh zamiast do baterii, bo to się bardziej opłaca niż zużycie jej później.",
+            "hold": "Trzymam energię w baterii: teraz prąd kosztuje {buy} zł/kWh, później do {later} zł/kWh.",
+            "hold_for_sale": "Trzymam energię w baterii na sprzedaż o {at} po {sell} zł/kWh.",
+            "hold_wear": "Trzymam energię w baterii: przy {buy} zł/kWh zasilanie domu z baterii się nie opłaca (straty i zużycie: {wear} zł/kWh).",
+            "self_use_export": "Dom zasilany z PV i baterii, nadwyżka PV idzie do sieci po {sell} zł/kWh.",
+            "export_blocked": "Nadwyżka PV ładuje baterię: cena sprzedaży {sell} zł/kWh jest poniżej progu {min} zł.",
+            "self_use": "Normalna praca: dom zasilany z PV i baterii (prąd z sieci kosztuje {buy} zł/kWh).",
+            "reserve_hold": "Trzymam rezerwę {soc} % (tani dzień, dom zasilany z sieci).",
+            "reserve_charge": "Ładuję do rezerwy na dzień tani: {soc} %."
+        },
+        "detail": {
+            "soc": "SOC {from} % → {to} %",
+            "prices": "Zakup {buy} · sprzedaż {sell}",
+            "estimated": "(szacowana)",
+            "energy": "PV {pv} kWh · zużycie {load} kWh",
+            "grid": "Pobór {imp} kWh · oddanie {exp} kWh",
+            "cost": "Koszt godziny {cost} zł"
+        }
+    },
+    "stats": {
+        "period": {
+            "label": "Zakres",
+            "day": "Dzień",
+            "week": "Tydzień",
+            "month": "Miesiąc",
+            "year": "Rok"
+        },
+        "nav": {
+            "prev": "Poprzedni",
+            "next": "Następny",
+            "current": {
+                "day": "Dziś",
+                "week": "Ten tydzień",
+                "month": "Ten miesiąc",
+                "year": "Ten rok"
+            }
+        },
+        "loading": "Wczytuję statystyki...",
+        "error": "Nie udało się wczytać statystyk.",
+        "missing": "Brak danych albo ceny dla {hours} h: te godziny są pominięte w sumach.",
+        "backfill": {
+            "running": "Uzupełniam historię z danych HA i cen PSE: {done}/{total} dni."
+        },
+        "backfilled": "Część dni rozliczono wstecz według obecnej taryfy i reguły sprzedaży; wtedy mogły obowiązywać inne.",
+        "readout": {
+            "hint": "Najedź na wykres albo przesuń po nim palcem, aby zobaczyć wartości."
+        },
+        "tiles": {
+            "sold": "Sprzedaż",
+            "bought": "Zakup",
+            "balance": "Bilans",
+            "balance_hint": "sprzedaż - zakup, bez opłat stałych",
+            "self_consumption": "Autokonsumpcja",
+            "pv": "PV {pv}",
+            "self_sufficiency": "Autarkia",
+            "self_sufficiency_hint": "z PV i baterii",
+            "charge": "Ładowanie",
+            "discharge": "Rozładowanie",
+            "efficiency": "sprawność {eff}"
+        },
+        "chart": {
+            "title": "Sprzedaż i zakup",
+            "aria": "Wykres sprzedaży (w górę) i zakupu energii (w dół)"
+        },
+        "legend": {
+            "sold": "Sprzedaż",
+            "bought": "Zakup",
+            "drill": "Dotknij słupka, aby zobaczyć szczegóły"
+        },
+        "unit": {
+            "label": "Jednostka",
+            "pln": "zł",
+            "kwh": "kWh"
+        },
+        "table": {
+            "when": {
+                "day": "Godzina",
+                "week": "Dzień",
+                "month": "Dzień",
+                "year": "Miesiąc"
+            },
+            "sold": "Sprzedaż",
+            "bought": "Zakup",
+            "balance": "Bilans zł"
+        },
+        "hour": {
+            "sold": "Sprzedaż: {pln} ({kwh})",
+            "bought": "Zakup: {pln} ({kwh})",
+            "energy": "PV {pv} · zużycie {load}",
+            "battery": "Bateria: ładowanie {chg} · rozładowanie {dis}",
+            "missing": "Brak danych albo ceny: godzina pominięta w sumach."
+        }
+    },
+    "setup": {
+        "title": "Konfiguracja VoltEMS",
+        "intro": "Zanim VoltEMS zacznie działać, potrzebuje czterech rzeczy. Po każdym zapisie przeładowuje się na kilka sekund.",
+        "inverter": "Najpierw zmapuj falownik w kreatorze integracji: Ustawienia → Urządzenia i usługi → VoltEMS → Konfiguruj.",
+        "optional": "opcjonalnie",
+        "installation": {
+            "title": "Podłączenie odbiorów domu",
+            "intro": "Od tego zależy, co falownik zasila w normalnej pracy. Zmienisz to później w Ustawieniach → Profile trybów."
+        },
+        "progress": {
+            "title": "Konfiguracja: {percent}%",
+            "count": "{done} z {total} kroków"
+        },
+        "chips": {
+            "inverter": "Falownik",
+            "battery": "Bateria",
+            "tariff": "Taryfa",
+            "installation": "Odbiory",
+            "forecast": "Prognoza PV · opcjonalnie"
+        },
+        "done": {
+            "title": "Gotowe",
+            "body": "Wymagane ustawienia są zapisane. Prognozę PV możesz dodać teraz albo później w Ustawieniach → Prognoza.",
+            "open": "Przejdź do VoltEMS"
+        }
+    },
+    "control": {
+        "title": "Sterowanie falownikiem",
+        "intro": "Gdy sterowanie jest włączone, VoltEMS sam zapisuje harmonogram i nastawy do falownika (przez jeden moduł z kontrolami).",
+        "state_on": "Włączone",
+        "state_off": "Wyłączone",
+        "enable": "Włącz sterowanie",
+        "enable_refused": "Nie można włączyć sterowania:",
+        "blocked": {
+            "writes_locked": "Zapis do falownika jest zablokowany w tej wersji (tryb podglądu).",
+            "control_off": "Sterowanie VoltEMS jest wyłączone.",
+            "data_not_ok": "Dane z falownika nie są aktualne.",
+            "external_changes": "W ostatnich 15 min ktoś inny zmieniał ustawienia falownika (np. inny sterownik). Wyłącz jego sterowanie i odczekaj.",
+            "readback_incomplete": "Nie da się odczytać programu w falowniku.",
+            "tou_not_mapped": "Pola programu ToU nie są zmapowane.",
+            "schedule_invalid": "Harmonogram ma błędy albo brakuje ustawień instalacji.",
+            "no_recent_snapshot": "Brak pełnej kopii ustawień falownika z ostatnich 24 h.",
+            "proxmox_not_confirmed": "Nie potwierdzono kopii zapasowej Home Assistant.",
+            "presence_not_confirmed": "Nie potwierdzono obecności przy falowniku i HA.",
+            "probe_active": "Trwa zapis testowy.",
+            "off_grid": "Falownik pracuje bez sieci (zanik zasilania): zapisy wstrzymane do powrotu sieci.",
+            "grid_unknown": "Nie da się odczytać połączenia z siecią: zapisy wstrzymane."
+        },
+        "disable": {
+            "button": "Wyłącz sterowanie",
+            "title": "Wyłączyć sterowanie?",
+            "safe": "Wgraj profil bezpieczny",
+            "safe_hint": "Normalna praca przez całą dobę, SOC nie niżej niż rezerwa, bez ładowania z sieci i bez sprzedaży z baterii.",
+            "keep": "Zostaw obecne ustawienia",
+            "keep_hint": "Falownik zostaje z tym, co ma teraz (np. gdy sterowanie przejmuje inny system, który i tak je nadpisze).",
+            "confirm": "Wyłącz"
+        },
+        "send": {
+            "title": "Wysyłka do falownika",
+            "summary": "Zmiany do zapisania: {count} (program ToU: {tou}, nastawy: {runtime}).",
+            "button": "Wyślij do falownika",
+            "show_preview": "Podgląd zapisów (zaawansowane)",
+            "hide_preview": "Ukryj podgląd zapisów",
+            "progress": "Wysyłam do falownika... Każdy zapis jest potwierdzany odczytem z falownika, więc może to potrwać do kilku minut. Nie zamykaj okna.",
+            "result_tou": "Program ToU: {status}",
+            "result_runtime": "Nastawy globalne: {status}",
+            "result_blocked": "Nie wysłano: {reasons}",
+            "hint": {
+                "time_window_stale": "Dodatek falownika w ciągu 30 s nie podał nowego zakresu godzin startu, więc VoltEMS nie zapisał tej godziny i wycofał zmiany. Najczęstsza przyczyna: dodatek Sunsynk po swoim restarcie nie dostał od HA statusu \"online\". Uruchom ponownie dodatek Sunsynk i wyślij jeszcze raz. Na stałe: w integracji MQTT włącz Retain dla wiadomości birth i will."
+            },
+            "first_send": "To będzie pierwsza wysyłka od włączenia sterowania. Po niej VoltEMS zacznie sam zmieniać nastawy o pełnych godzinach i naprawiać program."
+        },
+        "preview": {
+            "tou": "Program ToU",
+            "runtime": "Nastawy globalne (godzina {hour})",
+            "none": "Bez zmian.",
+            "error": "Nie da się przygotować: {error}",
+            "note": "Dokładnie te wywołania usług HA, w tej kolejności, wykona VoltEMS. Po każdym zapisie czeka, aż HA pokaże nową wartość. To potwierdza, że dodatek falownika przyjął polecenie. Wartość odczytaną z falownika dodatek publikuje przy zmianie albo co 5 min, a niezgodność wykryje kontrola co minutę. Błąd wycofuje zapisane pola w odwrotnej kolejności. Godzinę startu programu zapisujemy dopiero, gdy dodatek ją oferuje."
+        },
+        "status": {
+            "committed": "zapisano (pól: {written})",
+            "applied": "ustawiono (pól: {written})",
+            "nothing_to_do": "bez zmian",
+            "rejected": "odrzucono ({reason})",
+            "rolled_back": "nieudane, wycofano zapisane pola ({reason})",
+            "failed": "nieudane, wycofanie niepełne ({reason}). Sprawdź falownik!"
+        },
+        "enable_locked": "zablokowane w tej wersji",
+        "enable_not_ready": "Włączysz, gdy wszystkie punkty listy będą spełnione.",
+        "checklist": {
+            "title": "Przed włączeniem sterowania",
+            "item": {
+                "writes_unlocked": "Zapis do falownika odblokowany w tej wersji",
+                "data_ok": "Dane z falownika aktualne",
+                "tou_readable": "Program ToU w falowniku czytelny",
+                "quiet": "{quiet} min bez zmian spoza VoltEMS",
+                "recent_snapshot": "Kopia ustawień falownika z ostatnich 24 h",
+                "preview": "Zapisów w podglądzie wysyłki: {writes}",
+                "proxmox_snapshot": "Zrobiłem kopię zapasową Home Assistant (lub snapshot maszyny wirtualnej)",
+                "present": "Jestem przy falowniku i HA"
+            },
+            "detail": {
+                "locked": "Odblokowanie to świadoma zmiana w kodzie w dniu pierwszego zapisu.",
+                "quiet_left": "jeszcze {min} min",
+                "quiet_in_progress": "zmiana trwa; odliczanie ruszy, gdy się skończy",
+                "snapshot_at": "pełna kopia z {time}",
+                "snapshot_old": "ostatnia pełna kopia z {time}; zrób nową poniżej",
+                "snapshot_none": "brak; zrób kopię poniżej"
+            },
+            "mark": {
+                "ok": "spełnione",
+                "bad": "niespełnione",
+                "info": "informacja"
+            },
+            "manual_hint": "Potwierdzenia są ważne do końca dnia.",
+            "ready": "Wszystko gotowe: można włączyć sterowanie.",
+            "progress": "Spełnione: {done} z {total}",
+            "group_auto": "Sprawdza VoltEMS",
+            "group_manual": "Potwierdzasz Ty"
+        },
+        "probe": {
+            "title": "Zapis testowy jednego pola",
+            "intro": "Pierwszy realny zapis krok po kroku: jedno pole, potwierdzenie odczytem i przywrócenie poprzedniej wartości.",
+            "open": "Zapis testowy...",
+            "how": "Wybierz pole i wartość. VoltEMS zapisze ją przez moduł z kontrolami, poczeka na odczyt z falownika i przywróci poprzednią wartość (też z odczytem). Działa tylko przy włączonym sterowaniu.",
+            "field": "Pole",
+            "value": "Nowa wartość",
+            "restore": "Przywróć poprzednią wartość",
+            "at_once": "od razu (zalecane)",
+            "after": "po {min} min obserwacji",
+            "now": "Teraz: {entity} = {state}",
+            "on": "włącz",
+            "off": "wyłącz",
+            "slot_field": "Program {n}: {part}",
+            "part": {
+                "time": "start",
+                "capacity": "SOC",
+                "power": "moc",
+                "charge": "ładowanie z sieci"
+            },
+            "role": {
+                "write": "Zapis: {value}",
+                "restore": "Przywrócenie: {value}"
+            },
+            "confirm": "Zapisz i przywróć",
+            "confirm_hold": "Zapisz na obserwację",
+            "progress": "Zapisuję i czekam na odczyt z falownika (do 30 s na każdy krok)...",
+            "holding": "Obserwacja: {field} = {value}. Po {min} min VoltEMS przywróci {before}. Do tego czasu wysyłka i sprawdzenia co minutę czekają.",
+            "release": "Przywróć teraz",
+            "error": {
+                "unknown_field": "Tego pola nie da się zapisać.",
+                "unreadable": "Nie da się odczytać obecnej wartości, więc nie byłoby czego przywrócić.",
+                "wrong_type": "Zły rodzaj wartości dla tego pola.",
+                "same_value": "To jest obecna wartość: wybierz inną.",
+                "bad_hold": "Nieobsługiwany czas obserwacji.",
+                "below_reserve": "Przy obserwacji SOC programu nie może być niższe niż rezerwa."
+            },
+            "result": {
+                "restored": "{field}: zapisano {value}, falownik potwierdził, przywrócono {before}.",
+                "holding": "{field}: zapisano {value}, falownik potwierdził. Trwa obserwacja.",
+                "rejected": "{field}: nie zapisano ({reason}). Falownik bez zmian.",
+                "rolled_back": "{field}: falownik nie potwierdził {value} ({reason}); przywrócono {before}.",
+                "failed": "{field}: nie udało się przywrócić {before} ({reason}). W falowniku może być {value}: ustaw {before} ręcznie i sprawdź falownik!",
+                "blocked": "Nie zapisano: {reasons}",
+                "error": "Nie zapisano: {error}"
+            }
+        },
+        "armed_hint": "Po włączeniu VoltEMS sam niczego nie zapisuje, dopóki nie wyślesz programu (okno instrukcji → \"Wyślij do falownika\"). Dopiero potem zmienia nastawy o pełnych godzinach i naprawia program.",
+        "advanced": {
+            "title": "Zaawansowane",
+            "note": "Podgląd zapisów pokazuje dokładnie te wywołania usług HA, w tej kolejności, które wykona \"Wyślij do falownika\": encję, wartość przed i po oraz dane usługi. Przydaje się do sprawdzenia przed pierwszą wysyłką albo przy nietypowych zmianach.",
+            "show": "Pokaż podgląd zapisów",
+            "hide": "Ukryj podgląd zapisów"
+        }
+    },
+    "overlay": {
+        "close": "Zamknij"
+    }
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pl" data-theme="dark">
+<head>
+    <!-- @include head -->
+    <title>Symulator VoltEMS: plan baterii dla Twojego domu</title>
+    <meta name="description" content="Prawdziwy panel i planer VoltEMS w przeglądarce, bez instalowania Home Assistant. Wybierz dom podobny do swojego i zobacz plan baterii na dziś i jutro." />
+    <link rel="canonical" href="https://voltems.pl/symulator/" />
+    <meta property="og:title" content="Symulator VoltEMS" />
+    <meta property="og:description" content="Plan baterii dla Twojego domu: prawdziwy planer VoltEMS na dzisiejszych cenach i pogodzie." />
+    <meta property="og:url" content="https://voltems.pl/symulator/" />
+</head>
+<body class="sim-page">
+    <!-- @include header -->
+    <main id="tresc" class="sim">
+        <details class="sim-bar" open>
+            <summary>Ustawienia symulacji</summary>
+            <vem-sim-bar></vem-sim-bar>
+            <p class="sim-share"><button type="button" class="button" id="sim-share">Kopiuj link do tej symulacji</button></p>
+        </details>
+        <section class="sim-stage" data-device="desktop" aria-label="Panel VoltEMS">
+            <div class="sim-toolbar">
+                <p id="sim-status" class="sim-status" role="status" aria-live="polite">Uruchamiam planer w przeglądarce…</p>
+                <fieldset class="tabs">
+                    <legend class="visually-hidden">Widok</legend>
+                    <button type="button" data-device="desktop" aria-pressed="true">Komputer</button>
+                    <button type="button" data-device="phone" aria-pressed="false">Telefon</button>
+                </fieldset>
+            </div>
+            <div class="sim-time" id="sim-time">
+                <button type="button" class="chip-button" id="sim-live" aria-pressed="true"></button>
+                <button type="button" class="chip-button" id="sim-back"></button>
+                <button type="button" class="chip-button" id="sim-back-half"></button>
+                <input type="range" id="sim-hour" min="0" max="95" step="1" value="0" />
+                <button type="button" class="chip-button" id="sim-forward-half"></button>
+                <button type="button" class="chip-button" id="sim-forward"></button>
+                <button type="button" class="chip-button" id="sim-play" aria-pressed="false"></button>
+                <output id="sim-clock" for="sim-hour"></output>
+            </div>
+            <div class="sim-screen">
+                <iframe id="sim-frame" title="Panel VoltEMS w symulatorze"></iframe>
+            </div>
+            <p class="sim-note">Symulator liczy prawdziwym planerem VoltEMS na dzisiejszych cenach RCE i pogodzie z Open-Meteo. Falownik jest wirtualny: nic nie jest nigdzie wysyłane.</p>
+        </section>
+    </main>
+    <script type="module" src="/src/sim/page.ts"></script>
+</body>
+</html>

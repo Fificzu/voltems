@@ -1,0 +1,204 @@
+{
+ "inverters": [
+  {
+   "id": "sun-5k-sg04lp1",
+   "name": "SUN-5K-SG04LP1",
+   "phases": 1,
+   "rated_w": 5000,
+   "battery_current_a": 120
+  },
+  {
+   "id": "sun-6k-sg04lp1",
+   "name": "SUN-6K-SG04LP1",
+   "phases": 1,
+   "rated_w": 6000,
+   "battery_current_a": 135
+  },
+  {
+   "id": "sun-8k-sg01lp1",
+   "name": "SUN-8K-SG01LP1",
+   "phases": 1,
+   "rated_w": 8000,
+   "battery_current_a": 190
+  },
+  {
+   "id": "sun-6k-sg04lp3",
+   "name": "SUN-6K-SG04LP3",
+   "phases": 3,
+   "rated_w": 6000,
+   "battery_current_a": 150
+  },
+  {
+   "id": "sun-8k-sg04lp3",
+   "name": "SUN-8K-SG04LP3",
+   "phases": 3,
+   "rated_w": 8000,
+   "battery_current_a": 190
+  },
+  {
+   "id": "sun-10k-sg04lp3",
+   "name": "SUN-10K-SG04LP3",
+   "phases": 3,
+   "rated_w": 10000,
+   "battery_current_a": 210
+  },
+  {
+   "id": "sun-12k-sg04lp3",
+   "name": "SUN-12K-SG04LP3",
+   "phases": 3,
+   "rated_w": 12000,
+   "battery_current_a": 240
+  }
+ ],
+ "houses": [
+  {
+   "id": "heat_pump_evening",
+   "city": "poznan",
+   "pv_kwp": 10.0,
+   "tilt": 35,
+   "azimuth": 0,
+   "inverter": "sun-10k-sg04lp3",
+   "battery_kwh": 15.0,
+   "annual_kwh": 3500,
+   "profile": "evening",
+   "addons": [
+    "heat_pump"
+   ],
+   "osd": "enea",
+   "product": "enea/enea_g12w_2026"
+  },
+  {
+   "id": "remote_work",
+   "city": "krakow",
+   "pv_kwp": 8.0,
+   "tilt": 30,
+   "azimuth": -45,
+   "inverter": "sun-8k-sg04lp3",
+   "battery_kwh": 10.0,
+   "annual_kwh": 3000,
+   "profile": "day",
+   "addons": [
+    "remote_work"
+   ],
+   "osd": "tauron",
+   "product": "tauron_sprzedaz/tauron_g11_2026"
+  },
+  {
+   "id": "family_ev",
+   "city": "warszawa",
+   "pv_kwp": 12.0,
+   "tilt": 35,
+   "azimuth": 0,
+   "inverter": "sun-12k-sg04lp3",
+   "battery_kwh": 20.0,
+   "annual_kwh": 4500,
+   "profile": "evening",
+   "addons": [
+    "boiler",
+    "ev_night"
+   ],
+   "osd": "pge",
+   "product": "pge_obrot/pge_g12w_2026"
+  },
+  {
+   "id": "small_home",
+   "city": "gdansk",
+   "pv_kwp": 5.0,
+   "tilt": 35,
+   "azimuth": 0,
+   "inverter": "sun-5k-sg04lp1",
+   "battery_kwh": 5.0,
+   "annual_kwh": 2200,
+   "profile": "flat",
+   "addons": [],
+   "osd": "energa",
+   "product": "energa_obrot/energa_g11_2026"
+  }
+ ],
+ "cities": {
+  "bialystok": [
+   53.1,
+   23.2
+  ],
+  "bydgoszcz": [
+   53.1,
+   18.0
+  ],
+  "gdansk": [
+   54.4,
+   18.6
+  ],
+  "gorzow": [
+   52.7,
+   15.2
+  ],
+  "katowice": [
+   50.3,
+   19.0
+  ],
+  "kielce": [
+   50.9,
+   20.6
+  ],
+  "krakow": [
+   50.1,
+   19.9
+  ],
+  "lublin": [
+   51.2,
+   22.6
+  ],
+  "lodz": [
+   51.8,
+   19.5
+  ],
+  "olsztyn": [
+   53.8,
+   20.5
+  ],
+  "opole": [
+   50.7,
+   17.9
+  ],
+  "poznan": [
+   52.4,
+   16.9
+  ],
+  "rzeszow": [
+   50.0,
+   22.0
+  ],
+  "szczecin": [
+   53.4,
+   14.6
+  ],
+  "torun": [
+   53.0,
+   18.6
+  ],
+  "warszawa": [
+   52.2,
+   21.0
+  ],
+  "wroclaw": [
+   51.1,
+   17.0
+  ],
+  "zielona_gora": [
+   51.9,
+   15.5
+  ]
+ },
+ "addons": [
+  "heat_pump",
+  "ev_night",
+  "remote_work",
+  "air_conditioning",
+  "boiler"
+ ],
+ "profiles": [
+  "evening",
+  "day",
+  "flat"
+ ]
+}

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Pytania i pomoc w konfiguracji (Discord)
+    url: https://discord.gg/BQ5uEN9hJ
+    about: Rozmowy o ustawieniach, taryfach i falownikach. Błędy zgłaszaj tutaj, w Issues.
+  - name: Luka bezpieczeństwa
+    url: https://github.com/Fificzu/voltems/security/advisories/new
+    about: Zgłoś prywatnie, nie w publicznym Issue (zobacz SECURITY.md).

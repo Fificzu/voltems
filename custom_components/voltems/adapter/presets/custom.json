@@ -1,0 +1,11 @@
+{
+    "id": "custom",
+    "source": {},
+    "capabilities": {
+        "tou_slots": 6,
+        "time_step_min": 15,
+        "time_window_constrained": true,
+        "soc_min": 0
+    },
+    "fields": {}
+}

@@ -1,0 +1,84 @@
+{
+    "id": "sunsynk_kellerza",
+    "source": {
+        "platform": "mqtt",
+        "unique_id": "{serial}_{key}"
+    },
+    "capabilities": {
+        "tou_slots": 6,
+        "time_step_min": 15,
+        "time_window_constrained": true,
+        "soc_min": 15
+    },
+    "fields": {
+        "battery_soc": { "key": "battery_soc" },
+        "battery_power": { "key": "battery_power", "polarity": "positive_is_discharge" },
+        "pv_power": { "key": "pv_power" },
+        "grid_power": { "key": "grid_ct_power", "polarity": "positive_is_import" },
+        "load_power": { "key": "load_power" },
+        "pv_energy": { "key": "total_pv_energy" },
+        "load_energy": { "key": "day_load_energy" },
+        "grid_import_energy": { "key": "total_grid_import" },
+        "grid_export_energy": { "key": "total_grid_export" },
+        "battery_charge_energy": { "key": "total_battery_charge" },
+        "battery_discharge_energy": { "key": "total_battery_discharge" },
+
+        "battery_temperature": { "key": "battery_temperature" },
+        "battery_voltage": { "key": "battery_voltage" },
+        "battery_current": { "key": "battery_current" },
+        "inverter_temperature_dc": { "key": "dc_transformer_temperature" },
+        "inverter_temperature_ac": { "key": "radiator_temperature" },
+        "pv1_power": { "key": "pv1_power" },
+        "pv2_power": { "key": "pv2_power" },
+        "pv3_power": { "key": "pv3_power" },
+        "pv4_power": { "key": "pv4_power" },
+        "grid_l1_power": { "key": "grid_l1_power", "polarity": "positive_is_import" },
+        "grid_l2_power": { "key": "grid_l2_power", "polarity": "positive_is_import" },
+        "grid_l3_power": { "key": "grid_l3_power", "polarity": "positive_is_import" },
+        "grid_l1_voltage": { "key": "grid_l1_voltage" },
+        "grid_l2_voltage": { "key": "grid_l2_voltage" },
+        "grid_l3_voltage": { "key": "grid_l3_voltage" },
+        "load_l1_power": { "key": "load_l1_power" },
+        "load_l2_power": { "key": "load_l2_power" },
+        "load_l3_power": { "key": "load_l3_power" },
+        "fault": { "key": "fault" },
+        "addon_state": { "key": "overall_state" },
+        "grid_connected": { "key": "grid_connected" },
+        "day_pv_energy": { "key": "day_pv_energy" },
+        "day_load_energy": { "key": "day_load_energy" },
+        "day_grid_import_energy": { "key": "day_grid_import" },
+        "day_grid_export_energy": { "key": "day_grid_export" },
+        "day_battery_charge_energy": { "key": "day_battery_charge" },
+        "day_battery_discharge_energy": { "key": "day_battery_discharge" },
+
+        "prog{n}_time": { "key": "prog{n}_time" },
+        "prog{n}_capacity": { "key": "prog{n}_capacity" },
+        "prog{n}_power": { "key": "prog{n}_power" },
+        "prog{n}_charge": {
+            "key": "prog{n}_charge",
+            "values": {
+                "none": "No Grid or Gen",
+                "grid": "Allow Grid",
+                "gen": "Allow Gen",
+                "grid_gen": "Allow Grid & Gen"
+            }
+        },
+        "use_timer": { "key": "use_timer" },
+
+        "work_mode": {
+            "key": "load_limit",
+            "values": {
+                "selling_first": "Allow Export",
+                "zero_export_load": "Essentials",
+                "zero_export_ct": "Zero Export"
+            }
+        },
+        "solar_export": { "key": "solar_export" },
+        "export_limit_power": { "key": "export_limit_power" },
+        "grid_charge_enabled": { "key": "grid_charge_enabled" },
+        "grid_charge_battery_current": { "key": "grid_charge_battery_current" },
+        "battery_max_charge_current": { "key": "battery_max_charge_current" },
+        "battery_max_discharge_current": { "key": "battery_max_discharge_current" },
+        "priority_load": { "key": "priority_load" }
+    }
+}

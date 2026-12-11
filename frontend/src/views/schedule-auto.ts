@@ -1,0 +1,330 @@
+import { css, html, LitElement, nothing } from "lit";
+import "../components/voltems-card";
+import "../components/voltems-overlay";
+import { defineOnce } from "../define";
+import { lookup, t, uiLocale } from "../i18n/i18n";
+import pl from "../i18n/pl.json";
+import { formatNumber } from "../lib/format";
+import { planActionKey } from "../lib/schedule";
+import { controls } from "../styles/controls";
+import type { AutoResponse, PlanAction, PlannedHour } from "../types/admin";
+import { headCell, priceCell, priceColumnStyles, priceLegend } from "./price-columns";
+
+const MODE_CLASS: Record<PlanAction, string> = {
+    self_use: "m-normal",
+    hold: "m-normal hold",
+    grid_charge: "m-charge",
+    battery_sell: "m-sell",
+};
+
+function num(value: number | null | undefined, digits = 2): string {
+    return formatNumber(value, digits);
+}
+
+/** Reason params holding a time (ISO), shown as a local time by the caller's formatter. */
+const TIME_PARAMS = new Set(["at"]);
+
+/** Reason sentence of a planned hour (i18n key + params). */
+export function reasonText(
+    hour: PlannedHour,
+    time: (iso: string) => string = (iso) => iso,
+): string {
+    const key = `plan.reason.${hour.reason}`;
+    if (lookup(pl, key) === undefined) return hour.reason;
+    const params: Record<string, string> = {};
+    for (const [name, value] of Object.entries(hour.reason_params)) {
+        if (typeof value === "number") params[name] = num(value);
+        else if (typeof value === "string" && TIME_PARAMS.has(name)) params[name] = time(value);
+        else params[name] = String(value ?? "—");
+    }
+    return t(key, params);
+}
+
+/**
+ * AUTO plan (D-073): status card with the shadow-mode banner, the hourly plan and a sheet with
+ * each hour's reason. Fires `instruction` to open the manual instruction of the plan (shadow mode
+ * only: with control on AUTO sends the plan itself, D-139).
+ */
+export class VoltemsScheduleAuto extends LitElement {
+    static override properties = {
+        auto: { attribute: false },
+        timeZone: {},
+        controlOn: { type: Boolean },
+        selected: { state: true },
+    };
+
+    declare auto: AutoResponse | undefined;
+    declare timeZone: string | undefined;
+    /** VoltEMS controls the inverter: AUTO sends its plan itself (D-139), no shadow mode. */
+    declare controlOn: boolean;
+    declare selected: PlannedHour | undefined;
+
+    constructor() {
+        super();
+        this.auto = undefined;
+        this.timeZone = undefined;
+        this.controlOn = false;
+        this.selected = undefined;
+    }
+
+    private sameDay(a: string, b: string): boolean {
+        const day = new Intl.DateTimeFormat(uiLocale(), {
+            timeZone: this.timeZone,
+            dateStyle: "short",
+        });
+        return day.format(new Date(a)) === day.format(new Date(b));
+    }
+
+    private time(iso: string, withDay = false): string {
+        return new Intl.DateTimeFormat(uiLocale(), {
+            timeZone: this.timeZone,
+            ...(withDay ? { weekday: "short", day: "2-digit", month: "2-digit" } : {}),
+            hour: "2-digit",
+            minute: "2-digit",
+        }).format(new Date(iso));
+    }
+
+    private dayOf(iso: string): string {
+        return new Intl.DateTimeFormat(uiLocale(), {
+            timeZone: this.timeZone,
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+        }).format(new Date(iso));
+    }
+
+    private renderSummary(auto: AutoResponse) {
+        const plan = auto.plan;
+        const adopt = plan
+            ? t(`schedule.auto.reason_adopt.${plan.reason}`, { gain: num(plan.gain_pln) })
+            : "";
+        return html`<voltems-card heading=${t("schedule.auto.title")}>
+            ${
+                this.controlOn
+                    ? html`<p class="note">${t("schedule.auto.control_on")}</p>`
+                    : html`<p class="note warn">${t("schedule.auto.shadow")}</p>`
+            }
+            ${
+                auto.error
+                    ? html`<p class="note error">
+                          ${
+                              lookup(pl, `schedule.auto.error.${auto.error}`) === undefined
+                                  ? auto.error
+                                  : t(`schedule.auto.error.${auto.error}`)
+                          }
+                      </p>`
+                    : nothing
+            }
+            ${
+                plan
+                    ? html`<p class="cost">${t("schedule.auto.cost", { cost: num(plan.cost) })}</p>
+                          <p class="meta">
+                              ${t("schedule.auto.strategy", { strategy: t(`settings.auto.strategy.${plan.strategy}`) })}${
+                                  plan.arbitrage && plan.arbitrage !== "off"
+                                      ? html` · ${t("schedule.auto.arbitrage_on", {
+                                            mode: t(
+                                                `settings.auto.arbitrage_mode.${plan.arbitrage === true ? "full" : plan.arbitrage}`,
+                                            ),
+                                        })}`
+                                      : nothing
+                              }
+                              · ${t("schedule.auto.updated", { time: this.time(plan.created, true) })} (${adopt})
+                          </p>
+                          ${
+                              plan.merges
+                                  ? html`<p class="meta">
+                                        ${t("schedule.auto.merges", { count: plan.merges, loss: num(plan.loss_pln) })}
+                                    </p>`
+                                  : nothing
+                          }
+                          ${plan.notes.map((n) => html`<p class="meta">• ${t(`schedule.auto.note.${n}`)}</p>`)}
+                          ${
+                              this.controlOn
+                                  ? nothing
+                                  : html`<button
+                              type="button"
+                              class="btn primary wide"
+                              ?disabled=${!auto.schedule?.instruction}
+                              @click=${() =>
+                                  this.dispatchEvent(
+                                      new CustomEvent("instruction", {
+                                          bubbles: true,
+                                          composed: true,
+                                      }),
+                                  )}
+                          >
+                              ${t("schedule.auto.instruction")}
+                          </button>`
+                          }`
+                    : html`<p class="meta">${t("schedule.auto.loading")}</p>`
+            }
+            <p class="meta">${t("schedule.auto.settings_link")}</p>
+        </voltems-card>`;
+    }
+
+    private renderHours(hours: PlannedHour[]) {
+        let lastDay = "";
+        return html`<voltems-card heading=${t("schedule.auto.hours")}>
+            <div class="hours">
+            <div class="row head" aria-hidden="true">
+                <span></span><span></span>
+                ${headCell("soc")} ${headCell("buy")}
+                ${headCell("sell")}
+            </div>
+            <div role="list">
+                ${hours.map((hour) => {
+                    const day = this.dayOf(hour.start);
+                    const header = day !== lastDay ? html`<p class="day">${day}</p>` : nothing;
+                    lastDay = day;
+                    return html`${header}<button
+                            type="button"
+                            role="listitem"
+                            class="row"
+                            @click=${() => {
+                                this.selected = hour;
+                            }}
+                        >
+                            <span class="hour">${this.time(hour.start)}</span>
+                            <span><span class="mode-chip ${MODE_CLASS[hour.action]}">${t(`plan.action.${planActionKey(hour)}`)}</span></span>
+                            <span class="soc">${Math.round(hour.soc_start)}→${Math.round(hour.soc_end)}%</span>
+                            ${priceCell("buy", hour.buy, hour.action === "grid_charge")}
+                            ${priceCell("sell", hour.sell, hour.action === "battery_sell", hour.sell_estimated)}
+                        </button>`;
+                })}
+            </div>
+            ${priceLegend(hours.some((h) => h.sell_estimated))}
+            </div>
+        </voltems-card>`;
+    }
+
+    override render() {
+        const auto = this.auto;
+        if (!auto) return html`<p class="meta">${t("schedule.auto.loading")}</p>`;
+        const s = this.selected;
+        return html`<div class="stack">
+                ${this.renderSummary(auto)} ${auto.plan ? this.renderHours(auto.plan.hours) : nothing}
+            </div>
+            <voltems-overlay
+                heading=${s ? `${this.time(s.start, true)} · ${t(`plan.action.${planActionKey(s)}`)}` : ""}
+                .open=${s !== undefined}
+                @closed=${() => {
+                    this.selected = undefined;
+                }}
+            >
+                ${
+                    s
+                        ? html`<p class="reason">${reasonText(s, (iso) => this.time(iso, !this.sameDay(iso, s.start)))}</p>
+                              <ul class="details">
+                                  <li>${t("plan.detail.soc", { from: Math.round(s.soc_start), to: Math.round(s.soc_end) })}</li>
+                                  <li>
+                                      ${t("plan.detail.prices", { buy: num(s.buy), sell: num(s.sell) })}
+                                      ${s.sell_estimated ? t("plan.detail.estimated") : nothing}
+                                  </li>
+                                  <li>${t("plan.detail.energy", { pv: num(s.pv, 1), load: num(s.load, 1) })}</li>
+                                  <li>${t("plan.detail.grid", { imp: num(s.grid_import, 1), exp: num(s.grid_export, 1) })}</li>
+                                  <li>${t("plan.detail.cost", { cost: num(s.cost) })}</li>
+                              </ul>`
+                        : nothing
+                }
+            </voltems-overlay>`;
+    }
+
+    static override styles = [
+        controls,
+        priceColumnStyles,
+        css`
+            :host {
+                display: block;
+                font-size: 14px;
+            }
+            .stack {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                gap: var(--vem-space-3);
+            }
+            .cost {
+                margin: var(--vem-space-2) 0 0;
+                font-size: 18px;
+                font-weight: 700;
+            }
+            .meta {
+                margin: var(--vem-space-1) 0;
+                font-size: 13px;
+                color: var(--vem-text-2);
+            }
+            .wide {
+                width: 100%;
+                margin: var(--vem-space-3) 0 var(--vem-space-2);
+            }
+            .day {
+                margin: var(--vem-space-3) 0 var(--vem-space-1);
+                font-size: 12px;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                color: var(--vem-text-3);
+            }
+            .day:first-child {
+                margin-top: 0;
+            }
+            .hours {
+                container-type: inline-size;
+            }
+            .row {
+                display: grid;
+                grid-template-columns: 52px minmax(0, 1fr) 76px 52px 52px;
+                align-items: center;
+                gap: var(--vem-space-2);
+                width: 100%;
+                min-height: 40px;
+                padding: 0;
+                border: 0;
+                border-top: 1px solid var(--vem-border);
+                background: none;
+                color: inherit;
+                font: inherit;
+                font-variant-numeric: tabular-nums;
+                text-align: left;
+                cursor: pointer;
+            }
+            .hour {
+                color: var(--vem-text-2);
+            }
+            .soc {
+                text-align: right;
+                white-space: nowrap;
+            }
+            .row.head {
+                min-height: 0;
+                padding-bottom: var(--vem-space-1);
+                border-top: 0;
+                cursor: default;
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                color: var(--vem-text-3);
+            }
+            @container (max-width: 420px) {
+                .row {
+                    grid-template-columns: 44px minmax(0, 1fr) 64px 42px 46px;
+                    gap: var(--vem-space-1);
+                }
+            }
+            .mode-chip.hold {
+                opacity: 0.75;
+                border-style: dashed;
+            }
+            .reason {
+                margin: 0 0 var(--vem-space-3);
+                font-weight: 600;
+            }
+            .details {
+                margin: 0;
+                padding-left: 18px;
+                line-height: 1.7;
+                color: var(--vem-text-2);
+            }
+        `,
+    ];
+}
+
+defineOnce("voltems-schedule-auto", VoltemsScheduleAuto);

@@ -1,0 +1,49 @@
+{
+    "name": "voltems",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=24"
+    },
+    "scripts": {
+        "build": "vite build --config frontend/vite.config.ts",
+        "dev": "node --env-file=.env.local scripts/dev-watch.ts",
+        "deploy": "node --env-file=.env.local scripts/deploy.ts",
+        "test": "vitest run --config frontend/vite.config.ts",
+        "test:watch": "vitest --config frontend/vite.config.ts",
+        "typecheck": "tsc --noEmit -p frontend && tsc --noEmit -p scripts && tsc --noEmit -p site",
+        "lint": "biome check .",
+        "format": "biome check --write .",
+        "test:py": "uv run pytest",
+        "coverage": "vitest run --config frontend/vite.config.ts --coverage",
+        "coverage:py": "uv run pytest --cov --cov-report=term-missing:skip-covered",
+        "lint:py": "uv run ruff check . && uv run ruff format --check . && uv run mypy",
+        "check": "npm run typecheck && npm run lint && npm test && npm run lint:py && npm run test:py",
+        "i18n:sync": "node scripts/sync-translations.ts",
+        "preview:ui": "vite --config frontend/vite.config.ts --port 5173 --strictPort",
+        "site:dev": "npm run site:assets && vite --config site/vite.config.ts --port 5174 --strictPort",
+        "site:build": "npm run site:assets && vite build --config site/vite.config.ts",
+        "site:preview": "vite preview --config site/vite.config.ts --port 5175",
+        "site:images": "node site/scripts/images.ts",
+        "screenshots": "node scripts/screenshots.ts",
+        "release:prep": "node scripts/release.ts prep",
+        "site:assets": "node site/scripts/pyodide.ts"
+    },
+    "dependencies": {
+        "@mdi/js": "7.4.47",
+        "lit": "3.3.3"
+    },
+    "devDependencies": {
+        "@biomejs/biome": "2.6.5",
+        "@fontsource-variable/schibsted-grotesk": "5.3.1",
+        "@types/node": "24.19.2",
+        "@types/ssh2-sftp-client": "9.0.6",
+        "@vitest/coverage-v8": "5.1.0",
+        "happy-dom": "21.0.4",
+        "pyodide": "314.0.8",
+        "ssh2-sftp-client": "12.1.1",
+        "typescript": "7.0.2",
+        "vite": "8.3.5",
+        "vitest": "5.1.0"
+    }
+}

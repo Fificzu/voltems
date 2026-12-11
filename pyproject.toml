@@ -1,0 +1,103 @@
+[project]
+name = "voltems"
+# Not a distributable package. The integration version lives in
+# custom_components/voltems/manifest.json (single source of truth).
+version = "0.0.0"
+description = "VoltEMS - energy management for Deye inverters (Home Assistant integration)"
+requires-python = ">=3.14.2"
+
+[dependency-groups]
+dev = [
+    # HA core's own test package: pins homeassistant==2026.11.2 plus pytest & friends (D-129).
+    # Our minimum supported HA is 2026.11.0; versions of this package follow HA's.
+    "pytest-homeassistant==2026.11.2",
+    "hypothesis==6.170.14",
+    "ruff==0.17.3",
+    "mypy==2.4.1",
+    "home-assistant-frontend==20261028.6",
+    # Manifest requirement; HA 2026.11.2 constrains it to this version.
+    "numpy==2.3.2",
+    # Coverage in CI; the old test package used to pull it in.
+    "pytest-cov==7.1.0",
+]
+
+[tool.uv]
+package = false
+
+# ── ruff ────────────────────────────────────────────────────────────────
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+extend-exclude = ["frontend", "node_modules"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",  # pycodestyle, pyflakes
+    "I",            # isort
+    "B",            # bugbear
+    "UP",           # pyupgrade
+    "SIM",          # simplify
+    "RUF",
+    "ASYNC",
+    "PL",           # pylint subset
+    "PT",           # pytest style
+    "ANN",          # annotations
+    "D",            # docstrings
+]
+ignore = [
+    "D203", "D213",  # conflicting docstring styles; we use D211 + D212
+    "D105", "D107",  # magic / __init__ docstrings
+    "PLR2004",       # magic values in comparisons (noisy in tests)
+    "PLR0911",       # many early returns are clearer in fail-closed validators
+    "ANN401",        # HA entity method signatures use **kwargs: Any
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "ANN", "PLR0913"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["custom_components.voltems"]
+force-sort-within-sections = true
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+# ── mypy ────────────────────────────────────────────────────────────────
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+files = ["custom_components/voltems", "sim", "tests"]
+explicit_package_bases = true
+
+# HA re-exports public API without `as` aliases (e.g. http.StaticPathConfig).
+[[tool.mypy.overrides]]
+module = "homeassistant.*"
+implicit_reexport = true
+
+[[tool.mypy.overrides]]
+module = "pytest_homeassistant.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_decorators = false
+
+# ── pytest ──────────────────────────────────────────────────────────────
+[tool.coverage.run]
+source = ["custom_components/voltems"]
+branch = true
+
+[tool.coverage.report]
+skip_covered = true
+show_missing = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+# Let Home Assistant install its httpx alias before respx is imported (pytest-homeassistant).
+addopts = "-p no:respx"
+markers = ["allow_voltems_errors: the test expects ERROR logs from voltems"]

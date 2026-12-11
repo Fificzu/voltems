@@ -1,0 +1,1563 @@
+{
+  "_comment": "Captured 2026-11-04 22:50 from a real HA (Sunsynk add-on by kellerza, MQTT). Serial anonymised. Night, grid charging.",
+  "device": {
+    "identifiers": [
+      [
+        "mqtt",
+        "1234567890"
+      ]
+    ],
+    "manufacturer": "Deye",
+    "model": "12kW Inverter (**7890)",
+    "name": "deye"
+  },
+  "entities": [
+    {
+      "entity_id": "binary_sensor.deye_grid_connected",
+      "unique_id": "1234567890_grid_connected",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "binary_sensor.deye_grid_relay_status",
+      "unique_id": "1234567890_grid_relay_status",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.deye_battery_max_charge_current",
+      "unique_id": "1234567890_battery_max_charge_current",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.deye_battery_max_discharge_current",
+      "unique_id": "1234567890_battery_max_discharge_current",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.deye_export_limit_power",
+      "unique_id": "1234567890_export_limit_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.deye_grid_charge_battery_current",
+      "unique_id": "1234567890_grid_charge_battery_current",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.deye_prog1_capacity",
+      "unique_id": "1234567890_prog1_capacity",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.deye_prog1_power",
+      "unique_id": "1234567890_prog1_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.deye_prog2_capacity",
+      "unique_id": "1234567890_prog2_capacity",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.deye_prog2_power",
+      "unique_id": "1234567890_prog2_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.deye_prog3_capacity",
+      "unique_id": "1234567890_prog3_capacity",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.deye_prog3_power",
+      "unique_id": "1234567890_prog3_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.deye_prog4_capacity",
+      "unique_id": "1234567890_prog4_capacity",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.deye_prog4_power",
+      "unique_id": "1234567890_prog4_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.deye_prog5_capacity",
+      "unique_id": "1234567890_prog5_capacity",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.deye_prog5_power",
+      "unique_id": "1234567890_prog5_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.deye_prog6_capacity",
+      "unique_id": "1234567890_prog6_capacity",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.deye_prog6_power",
+      "unique_id": "1234567890_prog6_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.deye_load_limit",
+      "unique_id": "1234567890_load_limit",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.deye_prog1_charge",
+      "unique_id": "1234567890_prog1_charge",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.deye_prog1_time",
+      "unique_id": "1234567890_prog1_time",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.deye_prog2_charge",
+      "unique_id": "1234567890_prog2_charge",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.deye_prog2_time",
+      "unique_id": "1234567890_prog2_time",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.deye_prog3_charge",
+      "unique_id": "1234567890_prog3_charge",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.deye_prog3_time",
+      "unique_id": "1234567890_prog3_time",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.deye_prog4_charge",
+      "unique_id": "1234567890_prog4_charge",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.deye_prog4_time",
+      "unique_id": "1234567890_prog4_time",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.deye_prog5_charge",
+      "unique_id": "1234567890_prog5_charge",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.deye_prog5_time",
+      "unique_id": "1234567890_prog5_time",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.deye_prog6_charge",
+      "unique_id": "1234567890_prog6_charge",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.deye_prog6_time",
+      "unique_id": "1234567890_prog6_time",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_aux_power",
+      "unique_id": "1234567890_aux_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_battery_current",
+      "unique_id": "1234567890_battery_current",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_battery_power",
+      "unique_id": "1234567890_battery_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_battery_soc",
+      "unique_id": "1234567890_battery_soc",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_battery_temperature",
+      "unique_id": "1234567890_battery_temperature",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_battery_voltage",
+      "unique_id": "1234567890_battery_voltage",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_cb_stats",
+      "unique_id": "1234567890_cb_stats",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_day_battery_charge",
+      "unique_id": "1234567890_day_battery_charge",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_day_battery_discharge",
+      "unique_id": "1234567890_day_battery_discharge",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_day_grid_export",
+      "unique_id": "1234567890_day_grid_export",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_day_grid_import",
+      "unique_id": "1234567890_day_grid_import",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_day_load_energy",
+      "unique_id": "1234567890_day_load_energy",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_day_pv_energy",
+      "unique_id": "1234567890_day_pv_energy",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_dc_transformer_temperature",
+      "unique_id": "1234567890_dc_transformer_temperature",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_eksport_energii_miesieczny",
+      "unique_id": "01KYQKN4PXGGFGZZ1BVSHGD4P6",
+      "platform": "utility_meter",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_eksport_energii_roczny",
+      "unique_id": "01KYQKNHK5ZAWHHHPBVFNRQF3P",
+      "platform": "utility_meter",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_fault",
+      "unique_id": "1234567890_fault",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_grid_ct_power",
+      "unique_id": "1234567890_grid_ct_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_grid_current",
+      "unique_id": "1234567890_grid_current",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_grid_frequency",
+      "unique_id": "1234567890_grid_frequency",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_grid_l1_power",
+      "unique_id": "1234567890_grid_l1_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_grid_l1_voltage",
+      "unique_id": "1234567890_grid_l1_voltage",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_grid_l2_power",
+      "unique_id": "1234567890_grid_l2_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_grid_l2_voltage",
+      "unique_id": "1234567890_grid_l2_voltage",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_grid_l3_power",
+      "unique_id": "1234567890_grid_l3_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_grid_l3_voltage",
+      "unique_id": "1234567890_grid_l3_voltage",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_grid_power",
+      "unique_id": "1234567890_grid_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_inverter_l1_power",
+      "unique_id": "1234567890_inverter_l1_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_inverter_l2_power",
+      "unique_id": "1234567890_inverter_l2_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_inverter_l3_power",
+      "unique_id": "1234567890_inverter_l3_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_inverter_power",
+      "unique_id": "1234567890_inverter_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_load_frequency",
+      "unique_id": "1234567890_load_frequency",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_load_l1_power",
+      "unique_id": "1234567890_load_l1_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_load_l1_voltage",
+      "unique_id": "1234567890_load_l1_voltage",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_load_l2_power",
+      "unique_id": "1234567890_load_l2_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_load_l2_voltage",
+      "unique_id": "1234567890_load_l2_voltage",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_load_l3_power",
+      "unique_id": "1234567890_load_l3_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_load_l3_voltage",
+      "unique_id": "1234567890_load_l3_voltage",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_load_power",
+      "unique_id": "1234567890_load_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_overall_state",
+      "unique_id": "1234567890_overall_state",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_pv1_current",
+      "unique_id": "1234567890_pv1_current",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_pv1_power",
+      "unique_id": "1234567890_pv1_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_pv1_voltage",
+      "unique_id": "1234567890_pv1_voltage",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_pv2_current",
+      "unique_id": "1234567890_pv2_current",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_pv2_power",
+      "unique_id": "1234567890_pv2_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_pv2_voltage",
+      "unique_id": "1234567890_pv2_voltage",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_pv3_current",
+      "unique_id": "1234567890_pv3_current",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_pv3_power",
+      "unique_id": "1234567890_pv3_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_pv3_voltage",
+      "unique_id": "1234567890_pv3_voltage",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_pv4_current",
+      "unique_id": "1234567890_pv4_current",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_pv4_power",
+      "unique_id": "1234567890_pv4_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_pv4_voltage",
+      "unique_id": "1234567890_pv4_voltage",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_pv_power",
+      "unique_id": "1234567890_pv_power",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_radiator_temperature",
+      "unique_id": "1234567890_radiator_temperature",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_timeout",
+      "unique_id": "1234567890_timeout",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_total_battery_charge",
+      "unique_id": "1234567890_total_battery_charge",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_total_battery_discharge",
+      "unique_id": "1234567890_total_battery_discharge",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_total_grid_export",
+      "unique_id": "1234567890_total_grid_export",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_total_grid_import",
+      "unique_id": "1234567890_total_grid_import",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.deye_total_pv_energy",
+      "unique_id": "1234567890_total_pv_energy",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.deye_grid_charge_enabled",
+      "unique_id": "1234567890_grid_charge_enabled",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.deye_near_realtime",
+      "unique_id": "1234567890_near_realtime",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.deye_priority_load",
+      "unique_id": "1234567890_priority_load",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.deye_solar_export",
+      "unique_id": "1234567890_solar_export",
+      "platform": "mqtt",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.deye_use_timer",
+      "unique_id": "1234567890_use_timer",
+      "platform": "mqtt",
+      "disabled": false
+    }
+  ],
+  "states": {
+    "binary_sensor.deye_grid_connected": {
+      "state": "on",
+      "attributes": {}
+    },
+    "binary_sensor.deye_grid_relay_status": {
+      "state": "on",
+      "attributes": {}
+    },
+    "number.deye_battery_max_charge_current": {
+      "state": "180",
+      "attributes": {
+        "min": 0.0,
+        "max": 240.0,
+        "step": 1.0,
+        "mode": "auto",
+        "unit_of_measurement": "A"
+      }
+    },
+    "number.deye_battery_max_discharge_current": {
+      "state": "180",
+      "attributes": {
+        "min": 0.0,
+        "max": 240.0,
+        "step": 1.0,
+        "mode": "auto",
+        "unit_of_measurement": "A"
+      }
+    },
+    "number.deye_export_limit_power": {
+      "state": "7500",
+      "attributes": {
+        "min": 0.0,
+        "max": 12000.0,
+        "step": 1.0,
+        "mode": "auto",
+        "unit_of_measurement": "W"
+      }
+    },
+    "number.deye_grid_charge_battery_current": {
+      "state": "100",
+      "attributes": {
+        "min": 0.0,
+        "max": 185.0,
+        "step": 1.0,
+        "mode": "auto",
+        "unit_of_measurement": "A"
+      }
+    },
+    "number.deye_prog1_capacity": {
+      "state": "100",
+      "attributes": {
+        "min": 15.0,
+        "max": 100.0,
+        "step": 1.0,
+        "mode": "auto",
+        "unit_of_measurement": "%"
+      }
+    },
+    "number.deye_prog1_power": {
+      "state": "8000",
+      "attributes": {
+        "min": 0.0,
+        "max": 12000.0,
+        "step": 1.0,
+        "mode": "auto",
+        "unit_of_measurement": "W"
+      }
+    },
+    "number.deye_prog2_capacity": {
+      "state": "20",
+      "attributes": {
+        "min": 15.0,
+        "max": 100.0,
+        "step": 1.0,
+        "mode": "auto",
+        "unit_of_measurement": "%"
+      }
+    },
+    "number.deye_prog2_power": {
+      "state": "8000",
+      "attributes": {
+        "min": 0.0,
+        "max": 12000.0,
+        "step": 1.0,
+        "mode": "auto",
+        "unit_of_measurement": "W"
+      }
+    },
+    "number.deye_prog3_capacity": {
+      "state": "20",
+      "attributes": {
+        "min": 15.0,
+        "max": 100.0,
+        "step": 1.0,
+        "mode": "auto",
+        "unit_of_measurement": "%"
+      }
+    },
+    "number.deye_prog3_power": {
+      "state": "8000",
+      "attributes": {
+        "min": 0.0,
+        "max": 12000.0,
+        "step": 1.0,
+        "mode": "auto",
+        "unit_of_measurement": "W"
+      }
+    },
+    "number.deye_prog4_capacity": {
+      "state": "20",
+      "attributes": {
+        "min": 15.0,
+        "max": 100.0,
+        "step": 1.0,
+        "mode": "auto",
+        "unit_of_measurement": "%"
+      }
+    },
+    "number.deye_prog4_power": {
+      "state": "8000",
+      "attributes": {
+        "min": 0.0,
+        "max": 12000.0,
+        "step": 1.0,
+        "mode": "auto",
+        "unit_of_measurement": "W"
+      }
+    },
+    "number.deye_prog5_capacity": {
+      "state": "20",
+      "attributes": {
+        "min": 15.0,
+        "max": 100.0,
+        "step": 1.0,
+        "mode": "auto",
+        "unit_of_measurement": "%"
+      }
+    },
+    "number.deye_prog5_power": {
+      "state": "8000",
+      "attributes": {
+        "min": 0.0,
+        "max": 12000.0,
+        "step": 1.0,
+        "mode": "auto",
+        "unit_of_measurement": "W"
+      }
+    },
+    "number.deye_prog6_capacity": {
+      "state": "100",
+      "attributes": {
+        "min": 15.0,
+        "max": 100.0,
+        "step": 1.0,
+        "mode": "auto",
+        "unit_of_measurement": "%"
+      }
+    },
+    "number.deye_prog6_power": {
+      "state": "8000",
+      "attributes": {
+        "min": 0.0,
+        "max": 12000.0,
+        "step": 1.0,
+        "mode": "auto",
+        "unit_of_measurement": "W"
+      }
+    },
+    "select.deye_load_limit": {
+      "state": "Essentials",
+      "attributes": {
+        "options": [
+          "Allow Export",
+          "Essentials",
+          "Zero Export"
+        ]
+      }
+    },
+    "select.deye_prog1_charge": {
+      "state": "Allow Grid",
+      "attributes": {
+        "options": [
+          "No Grid or Gen",
+          "Allow Grid",
+          "Allow Gen",
+          "Allow Grid & Gen"
+        ]
+      }
+    },
+    "select.deye_prog1_time": {
+      "state": "0:00",
+      "attributes": {
+        "options": [
+          "21:00",
+          "21:15",
+          "21:30",
+          "21:45",
+          "22:00",
+          "22:15",
+          "22:30",
+          "22:45",
+          "23:00",
+          "23:15",
+          "23:30",
+          "23:45",
+          "0:00",
+          "0:15",
+          "0:30",
+          "0:45",
+          "1:00",
+          "1:15",
+          "1:30",
+          "1:45",
+          "2:00",
+          "2:15",
+          "2:30",
+          "2:45",
+          "3:00",
+          "3:15",
+          "3:30",
+          "3:45",
+          "4:00",
+          "4:15",
+          "4:30",
+          "4:45",
+          "5:00",
+          "5:15",
+          "5:30",
+          "5:45",
+          "6:00"
+        ]
+      }
+    },
+    "select.deye_prog2_charge": {
+      "state": "No Grid or Gen",
+      "attributes": {
+        "options": [
+          "No Grid or Gen",
+          "Allow Grid",
+          "Allow Gen",
+          "Allow Grid & Gen"
+        ]
+      }
+    },
+    "select.deye_prog2_time": {
+      "state": "6:00",
+      "attributes": {
+        "options": [
+          "0:00",
+          "0:15",
+          "0:30",
+          "0:45",
+          "1:00",
+          "1:15",
+          "1:30",
+          "1:45",
+          "2:00",
+          "2:15",
+          "2:30",
+          "2:45",
+          "3:00",
+          "3:15",
+          "3:30",
+          "3:45",
+          "4:00",
+          "4:15",
+          "4:30",
+          "4:45",
+          "5:00",
+          "5:15",
+          "5:30",
+          "5:45",
+          "6:00",
+          "6:15",
+          "6:30",
+          "6:45",
+          "7:00",
+          "7:15",
+          "7:30",
+          "7:45",
+          "8:00",
+          "8:15",
+          "8:30",
+          "8:45",
+          "9:00"
+        ]
+      }
+    },
+    "select.deye_prog3_charge": {
+      "state": "No Grid or Gen",
+      "attributes": {
+        "options": [
+          "No Grid or Gen",
+          "Allow Grid",
+          "Allow Gen",
+          "Allow Grid & Gen"
+        ]
+      }
+    },
+    "select.deye_prog3_time": {
+      "state": "9:00",
+      "attributes": {
+        "options": [
+          "6:00",
+          "6:15",
+          "6:30",
+          "6:45",
+          "7:00",
+          "7:15",
+          "7:30",
+          "7:45",
+          "8:00",
+          "8:15",
+          "8:30",
+          "8:45",
+          "9:00",
+          "9:15",
+          "9:30",
+          "9:45",
+          "10:00",
+          "10:15",
+          "10:30",
+          "10:45",
+          "11:00",
+          "11:15",
+          "11:30",
+          "11:45",
+          "12:00",
+          "12:15",
+          "12:30",
+          "12:45",
+          "13:00"
+        ]
+      }
+    },
+    "select.deye_prog4_charge": {
+      "state": "No Grid or Gen",
+      "attributes": {
+        "options": [
+          "No Grid or Gen",
+          "Allow Grid",
+          "Allow Gen",
+          "Allow Grid & Gen"
+        ]
+      }
+    },
+    "select.deye_prog4_time": {
+      "state": "13:00",
+      "attributes": {
+        "options": [
+          "9:00",
+          "9:15",
+          "9:30",
+          "9:45",
+          "10:00",
+          "10:15",
+          "10:30",
+          "10:45",
+          "11:00",
+          "11:15",
+          "11:30",
+          "11:45",
+          "12:00",
+          "12:15",
+          "12:30",
+          "12:45",
+          "13:00",
+          "13:15",
+          "13:30",
+          "13:45",
+          "14:00",
+          "14:15",
+          "14:30",
+          "14:45",
+          "15:00",
+          "15:15",
+          "15:30",
+          "15:45",
+          "16:00",
+          "16:15",
+          "16:30",
+          "16:45",
+          "17:00"
+        ]
+      }
+    },
+    "select.deye_prog5_charge": {
+      "state": "No Grid or Gen",
+      "attributes": {
+        "options": [
+          "No Grid or Gen",
+          "Allow Grid",
+          "Allow Gen",
+          "Allow Grid & Gen"
+        ]
+      }
+    },
+    "select.deye_prog5_time": {
+      "state": "17:00",
+      "attributes": {
+        "options": [
+          "13:00",
+          "13:15",
+          "13:30",
+          "13:45",
+          "14:00",
+          "14:15",
+          "14:30",
+          "14:45",
+          "15:00",
+          "15:15",
+          "15:30",
+          "15:45",
+          "16:00",
+          "16:15",
+          "16:30",
+          "16:45",
+          "17:00",
+          "17:15",
+          "17:30",
+          "17:45",
+          "18:00",
+          "18:15",
+          "18:30",
+          "18:45",
+          "19:00",
+          "19:15",
+          "19:30",
+          "19:45",
+          "20:00",
+          "20:15",
+          "20:30",
+          "20:45",
+          "21:00"
+        ]
+      }
+    },
+    "select.deye_prog6_charge": {
+      "state": "Allow Grid",
+      "attributes": {
+        "options": [
+          "No Grid or Gen",
+          "Allow Grid",
+          "Allow Gen",
+          "Allow Grid & Gen"
+        ]
+      }
+    },
+    "select.deye_prog6_time": {
+      "state": "21:00",
+      "attributes": {
+        "options": [
+          "17:00",
+          "17:15",
+          "17:30",
+          "17:45",
+          "18:00",
+          "18:15",
+          "18:30",
+          "18:45",
+          "19:00",
+          "19:15",
+          "19:30",
+          "19:45",
+          "20:00",
+          "20:15",
+          "20:30",
+          "20:45",
+          "21:00",
+          "21:15",
+          "21:30",
+          "21:45",
+          "22:00",
+          "22:15",
+          "22:30",
+          "22:45",
+          "23:00",
+          "23:15",
+          "23:30",
+          "23:45",
+          "0:00"
+        ]
+      }
+    },
+    "sensor.deye_aux_power": {
+      "state": "0",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_battery_current": {
+      "state": "-96.685",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "A",
+        "device_class": "current"
+      }
+    },
+    "sensor.deye_battery_power": {
+      "state": "-5270.417",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_battery_soc": {
+      "state": "72.1",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "%",
+        "device_class": "battery"
+      }
+    },
+    "sensor.deye_battery_temperature": {
+      "state": "28.835",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "°C",
+        "device_class": "temperature"
+      }
+    },
+    "sensor.deye_battery_voltage": {
+      "state": "54.581",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "V",
+        "device_class": "voltage"
+      }
+    },
+    "sensor.deye_cb_stats": {
+      "state": "0.392",
+      "attributes": {
+        "min": 1.63298100233078e-05,
+        "max": 2.3175381561741233
+      }
+    },
+    "sensor.deye_day_battery_charge": {
+      "state": "13.3",
+      "attributes": {
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh",
+        "device_class": "energy"
+      }
+    },
+    "sensor.deye_day_battery_discharge": {
+      "state": "9.3",
+      "attributes": {
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh",
+        "device_class": "energy"
+      }
+    },
+    "sensor.deye_day_grid_export": {
+      "state": "0",
+      "attributes": {
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh",
+        "device_class": "energy"
+      }
+    },
+    "sensor.deye_day_grid_import": {
+      "state": "14",
+      "attributes": {
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh",
+        "device_class": "energy"
+      }
+    },
+    "sensor.deye_day_load_energy": {
+      "state": "15.5",
+      "attributes": {
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh",
+        "device_class": "energy"
+      }
+    },
+    "sensor.deye_day_pv_energy": {
+      "state": "7.3",
+      "attributes": {
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh",
+        "device_class": "energy"
+      }
+    },
+    "sensor.deye_dc_transformer_temperature": {
+      "state": "25",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "°C",
+        "device_class": "temperature"
+      }
+    },
+    "sensor.deye_eksport_energii_miesieczny": {
+      "state": "29.7",
+      "attributes": {
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh",
+        "device_class": "energy"
+      }
+    },
+    "sensor.deye_eksport_energii_roczny": {
+      "state": "520.6",
+      "attributes": {
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh",
+        "device_class": "energy"
+      }
+    },
+    "sensor.deye_fault": {
+      "state": "",
+      "attributes": {}
+    },
+    "sensor.deye_grid_ct_power": {
+      "state": "8744.75",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_grid_current": {
+      "state": "-37.464",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "A",
+        "device_class": "current"
+      }
+    },
+    "sensor.deye_grid_frequency": {
+      "state": "49.975",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "Hz"
+      }
+    },
+    "sensor.deye_grid_l1_power": {
+      "state": "2916.333",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_grid_l1_voltage": {
+      "state": "234.41",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "V",
+        "device_class": "voltage"
+      }
+    },
+    "sensor.deye_grid_l2_power": {
+      "state": "2908.083",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_grid_l2_voltage": {
+      "state": "231.51",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "V",
+        "device_class": "voltage"
+      }
+    },
+    "sensor.deye_grid_l3_power": {
+      "state": "2908.25",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_grid_l3_voltage": {
+      "state": "234.335",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "V",
+        "device_class": "voltage"
+      }
+    },
+    "sensor.deye_grid_power": {
+      "state": "8732.667",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_inverter_l1_power": {
+      "state": "-2724.417",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_inverter_l2_power": {
+      "state": "-175.25",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_inverter_l3_power": {
+      "state": "-2560.25",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_inverter_power": {
+      "state": "-5459.917",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_load_frequency": {
+      "state": "49.983",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "Hz"
+      }
+    },
+    "sensor.deye_load_l1_power": {
+      "state": "191.917",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_load_l1_voltage": {
+      "state": "232.625",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "V",
+        "device_class": "voltage"
+      }
+    },
+    "sensor.deye_load_l2_power": {
+      "state": "2732.833",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_load_l2_voltage": {
+      "state": "233.24",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "V",
+        "device_class": "voltage"
+      }
+    },
+    "sensor.deye_load_l3_power": {
+      "state": "347.417",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_load_l3_voltage": {
+      "state": "234.255",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "V",
+        "device_class": "voltage"
+      }
+    },
+    "sensor.deye_load_power": {
+      "state": "3272.167",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_overall_state": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.deye_pv1_current": {
+      "state": "0",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "A",
+        "device_class": "current"
+      }
+    },
+    "sensor.deye_pv1_power": {
+      "state": "0",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_pv1_voltage": {
+      "state": "2.295",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "V",
+        "device_class": "voltage"
+      }
+    },
+    "sensor.deye_pv2_current": {
+      "state": "unavailable",
+      "attributes": {
+        "state_class": "measurement",
+        "device_class": "current",
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.deye_pv2_power": {
+      "state": "0",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_pv2_voltage": {
+      "state": "unavailable",
+      "attributes": {
+        "state_class": "measurement",
+        "device_class": "voltage",
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.deye_pv3_current": {
+      "state": "unavailable",
+      "attributes": {
+        "state_class": "measurement",
+        "device_class": "current",
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.deye_pv3_power": {
+      "state": "unavailable",
+      "attributes": {
+        "state_class": "measurement",
+        "device_class": "power",
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.deye_pv3_voltage": {
+      "state": "unavailable",
+      "attributes": {
+        "state_class": "measurement",
+        "device_class": "voltage",
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.deye_pv4_current": {
+      "state": "unavailable",
+      "attributes": {
+        "state_class": "measurement",
+        "device_class": "current",
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.deye_pv4_power": {
+      "state": "unavailable",
+      "attributes": {
+        "state_class": "measurement",
+        "device_class": "power",
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.deye_pv4_voltage": {
+      "state": "unavailable",
+      "attributes": {
+        "state_class": "measurement",
+        "device_class": "voltage",
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.deye_pv_power": {
+      "state": "0",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "W",
+        "device_class": "power"
+      }
+    },
+    "sensor.deye_radiator_temperature": {
+      "state": "54.4",
+      "attributes": {
+        "state_class": "measurement",
+        "unit_of_measurement": "°C",
+        "device_class": "temperature"
+      }
+    },
+    "sensor.deye_timeout": {
+      "state": "0",
+      "attributes": {}
+    },
+    "sensor.deye_total_battery_charge": {
+      "state": "2390.4",
+      "attributes": {
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh",
+        "device_class": "energy"
+      }
+    },
+    "sensor.deye_total_battery_discharge": {
+      "state": "2236",
+      "attributes": {
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh",
+        "device_class": "energy"
+      }
+    },
+    "sensor.deye_total_grid_export": {
+      "state": "818.3",
+      "attributes": {
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh",
+        "device_class": "energy"
+      }
+    },
+    "sensor.deye_total_grid_import": {
+      "state": "1032.2",
+      "attributes": {
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh",
+        "device_class": "energy"
+      }
+    },
+    "sensor.deye_total_pv_energy": {
+      "state": "3239.9",
+      "attributes": {
+        "state_class": "total_increasing",
+        "unit_of_measurement": "kWh",
+        "device_class": "energy"
+      }
+    },
+    "switch.deye_grid_charge_enabled": {
+      "state": "on",
+      "attributes": {}
+    },
+    "switch.deye_near_realtime": {
+      "state": "off",
+      "attributes": {}
+    },
+    "switch.deye_priority_load": {
+      "state": "off",
+      "attributes": {}
+    },
+    "switch.deye_solar_export": {
+      "state": "off",
+      "attributes": {}
+    },
+    "switch.deye_use_timer": {
+      "state": "on",
+      "attributes": {}
+    }
+  }
+}

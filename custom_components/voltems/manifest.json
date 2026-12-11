@@ -1,0 +1,33 @@
+{
+    "domain": "voltems",
+    "name": "VoltEMS",
+    "after_dependencies": [
+        "recorder"
+    ],
+    "categories": [
+        "energy.solar_batteries",
+        "energy.energy_prices"
+    ],
+    "codeowners": [
+        "@Fificzu"
+    ],
+    "config_flow": true,
+    "connectivity": [
+        "cloud"
+    ],
+    "dependencies": [
+        "http",
+        "frontend",
+        "panel_custom",
+        "websocket_api"
+    ],
+    "documentation": "https://github.com/Fificzu/voltems",
+    "integration_type": "service",
+    "iot_class": "cloud_polling",
+    "issue_tracker": "https://github.com/Fificzu/voltems/issues",
+    "requirements": [
+        "numpy>=2.0"
+    ],
+    "single_config_entry": true,
+    "version": "1.0.0"
+}

@@ -1,0 +1,673 @@
+{
+    "config": {
+        "step": {
+            "preset": {
+                "title": "Falownik",
+                "description": "Wybierz sposób, w jaki falownik jest podłączony do Home Assistant. Preset sam dopasuje encje; każde pole możesz potem poprawić.",
+                "data": {
+                    "preset": "Preset"
+                }
+            },
+            "device": {
+                "title": "Urządzenie falownika",
+                "description": "Wybierz urządzenie falownika. VoltEMS dopasuje jego encje automatycznie i tylko je odczytuje.",
+                "data": {
+                    "device": "Urządzenie"
+                }
+            },
+            "fields": {
+                "title": "Mapowanie encji",
+                "description": "{summary}",
+                "sections": {
+                    "read": {
+                        "name": "Odczyt (wymagane)",
+                        "description": "Bez tych pól VoltEMS nie działa.",
+                        "data": {
+                            "battery_soc": "SOC baterii",
+                            "battery_power": "Moc baterii",
+                            "battery_power_polarity": "Znak mocy baterii",
+                            "pv_power": "Moc PV",
+                            "grid_power": "Moc sieci",
+                            "grid_power_polarity": "Znak mocy sieci",
+                            "load_power": "Moc odbiorów (dom)",
+                            "pv_energy": "Licznik energii PV",
+                            "load_energy": "Licznik energii zużytej",
+                            "grid_import_energy": "Licznik importu z sieci",
+                            "grid_export_energy": "Licznik eksportu do sieci",
+                            "battery_charge_energy": "Licznik ładowania baterii",
+                            "battery_discharge_energy": "Licznik rozładowania baterii"
+                        }
+                    },
+                    "read_optional": {
+                        "name": "Odczyt (opcjonalne)",
+                        "description": "Temperatury, fazy, stringi PV. Brak nie blokuje niczego.",
+                        "data": {
+                            "battery_temperature": "Temperatura baterii",
+                            "battery_voltage": "Napięcie baterii",
+                            "battery_current": "Prąd baterii",
+                            "inverter_temperature_dc": "Temperatura falownika (DC)",
+                            "inverter_temperature_ac": "Temperatura falownika (AC)",
+                            "pv1_power": "Moc PV, string 1",
+                            "pv2_power": "Moc PV, string 2",
+                            "pv3_power": "Moc PV, string 3",
+                            "pv4_power": "Moc PV, string 4",
+                            "grid_l1_power": "Moc sieci L1",
+                            "grid_l1_power_polarity": "Znak mocy sieci L1",
+                            "grid_l2_power": "Moc sieci L2",
+                            "grid_l2_power_polarity": "Znak mocy sieci L2",
+                            "grid_l3_power": "Moc sieci L3",
+                            "grid_l3_power_polarity": "Znak mocy sieci L3",
+                            "grid_l1_voltage": "Napięcie sieci L1",
+                            "grid_l2_voltage": "Napięcie sieci L2",
+                            "grid_l3_voltage": "Napięcie sieci L3",
+                            "load_l1_power": "Moc odbiorów L1",
+                            "load_l2_power": "Moc odbiorów L2",
+                            "load_l3_power": "Moc odbiorów L3",
+                            "fault": "Błąd falownika",
+                            "addon_state": "Stan źródła danych (dodatku)",
+                            "grid_connected": "Połączenie z siecią (wyłączone = praca wyspowa, VoltEMS nic nie zapisuje)",
+                            "day_pv_energy": "Licznik dzienny PV",
+                            "day_load_energy": "Licznik dzienny zużycia",
+                            "day_grid_import_energy": "Licznik dzienny importu",
+                            "day_grid_export_energy": "Licznik dzienny eksportu",
+                            "day_battery_charge_energy": "Licznik dzienny ładowania baterii",
+                            "day_battery_discharge_energy": "Licznik dzienny rozładowania baterii"
+                        }
+                    },
+                    "tou": {
+                        "name": "Harmonogram ToU",
+                        "description": "Brak lub błąd wyłącza tylko harmonogram.",
+                        "data": {
+                            "prog1_time": "Program 1: godzina startu",
+                            "prog1_capacity": "Program 1: SOC",
+                            "prog1_power": "Program 1: moc",
+                            "prog1_charge": "Program 1: ładowanie",
+                            "prog2_time": "Program 2: godzina startu",
+                            "prog2_capacity": "Program 2: SOC",
+                            "prog2_power": "Program 2: moc",
+                            "prog2_charge": "Program 2: ładowanie",
+                            "prog3_time": "Program 3: godzina startu",
+                            "prog3_capacity": "Program 3: SOC",
+                            "prog3_power": "Program 3: moc",
+                            "prog3_charge": "Program 3: ładowanie",
+                            "prog4_time": "Program 4: godzina startu",
+                            "prog4_capacity": "Program 4: SOC",
+                            "prog4_power": "Program 4: moc",
+                            "prog4_charge": "Program 4: ładowanie",
+                            "prog5_time": "Program 5: godzina startu",
+                            "prog5_capacity": "Program 5: SOC",
+                            "prog5_power": "Program 5: moc",
+                            "prog5_charge": "Program 5: ładowanie",
+                            "prog6_time": "Program 6: godzina startu",
+                            "prog6_capacity": "Program 6: SOC",
+                            "prog6_power": "Program 6: moc",
+                            "prog6_charge": "Program 6: ładowanie",
+                            "use_timer": "Harmonogram włączony (Use Timer)"
+                        }
+                    },
+                    "control": {
+                        "name": "Sterowanie",
+                        "description": "Ustawienia globalne falownika. Brak lub błąd wyłącza tylko sterowanie.",
+                        "data": {
+                            "work_mode": "Tryb pracy",
+                            "solar_export": "Eksport PV",
+                            "export_limit_power": "Limit eksportu",
+                            "grid_charge_enabled": "Ładowanie z sieci",
+                            "grid_charge_battery_current": "Prąd ładowania z sieci",
+                            "battery_max_charge_current": "Maks. prąd ładowania",
+                            "battery_max_discharge_current": "Maks. prąd rozładowania",
+                            "priority_load": "Priorytet odbiorów"
+                        }
+                    }
+                }
+            },
+            "battery": {
+                "title": "Bateria",
+                "description": "Koszt zużycia baterii (zł/kWh) mówi planerowi, ile kosztuje przepuszczenie 1 kWh przez magazyn. Podaj cenę magazynu, a VoltEMS policzy go sam (cena / (pojemność × liczba cykli)), albo wpisz wartość ręcznie.",
+                "data": {
+                    "capacity_kwh": "Pojemność użytkowa",
+                    "reserve_soc": "Rezerwa SOC",
+                    "price_pln": "Cena magazynu",
+                    "cycles": "Liczba cykli",
+                    "wear_cost_pln_kwh": "Koszt zużycia (ręcznie)"
+                },
+                "data_description": {
+                    "capacity_kwh": "Energia, którą magazyn faktycznie oddaje, w kWh.",
+                    "reserve_soc": "Poniżej tego poziomu VoltEMS nigdy nie rozładuje baterii.",
+                    "price_pln": "Do kalkulatora kosztu zużycia. Zostaw puste, jeśli wpisujesz koszt ręcznie.",
+                    "cycles": "Gwarantowana liczba cykli; dla LiFePO₄ zwykle około 6000.",
+                    "wear_cost_pln_kwh": "Ma pierwszeństwo przed kalkulatorem."
+                }
+            },
+            "tariff_osd": {
+                "title": "Taryfa: operator sieci i cena zakupu",
+                "description": "Wybierz operatora sieci dystrybucyjnej (OSD), do którego jest podłączony Twój dom (znajdziesz go na fakturze za prąd), oraz skąd VoltEMS ma brać cenę zakupu.",
+                "data": {
+                    "osd": "Operator (OSD)",
+                    "buy_mode": "Cena zakupu"
+                },
+                "data_description": {
+                    "buy_mode": "\"Cena dynamiczna\" wymaga integracji sprzedawcy z cenami godzinowymi w HA. Pstryk: w ustawieniach integracji ha_Pstryk włącz opcję \"Włącz sensory JSON z cenami\"."
+                }
+            },
+            "tariff": {
+                "title": "Taryfa: sprzedawca i zegar licznika",
+                "description": "Wybierz sprzedawcę i taryfę z faktury. VoltEMS policzy cenę zakupu z cennika sprzedawcy i taryfy operatora (energia, akcyza, opłaty dystrybucyjne, VAT). Cenę sprzedaży liczy z cen RCE z PSE.",
+                "data": {
+                    "product": "Sprzedawca i taryfa",
+                    "meter_clock": "Zegar licznika"
+                },
+                "data_description": {
+                    "product": "Taryfy oznaczone jako niezweryfikowane nie zostały jeszcze porównane z fakturą ani z cennikiem operatora.",
+                    "meter_clock": "Godziny stref w taryfach podaje się w czasie zimowym. Licznik zdalnego odczytu zwykle sam przestawia się na czas letni; starszy licznik bywa ustawiony na stały czas zimowy, wtedy latem strefy przesuwają się o godzinę."
+                },
+                "sections": {
+                    "sell": {
+                        "name": "Sprzedaż energii (net-billing)",
+                        "description": "Wartość energii oddanej do sieci: godzinowa cena RCE × współczynnik.",
+                        "data": {
+                            "multiplier": "Współczynnik",
+                            "negative_as_zero": "Ujemna cena RCE liczona jako zero"
+                        },
+                        "data_description": {
+                            "multiplier": "Dla prosumentów w net-billingu ustawowo 1,23.",
+                            "negative_as_zero": "Przy ujemnej RCE depozyt prosumencki się nie zmniejsza."
+                        }
+                    }
+                }
+            },
+            "tariff_dynamic": {
+                "title": "Taryfa: cena dynamiczna",
+                "description": "Cena zakupu przychodzi z encji sprzedawcy, a taryfa dystrybucyjna wyznacza strefy i opłaty dystrybucyjne. Sprzedawca nie ma tu znaczenia. Cenę sprzedaży VoltEMS liczy z cen RCE z PSE.",
+                "data": {
+                    "product": "Taryfa dystrybucyjna",
+                    "entity_id": "Encja z cenami godzinowymi",
+                    "role": "Co zawiera cena",
+                    "meter_clock": "Zegar licznika"
+                },
+                "data_description": {
+                    "entity_id": "Sensor z cenami zakupu na dziś i jutro w atrybutach. Pstryk: sensor.pstryk_json_buy.",
+                    "role": "\"Cena końcowa\": nic nie doliczamy. \"Tylko energia\": cena netto energii z akcyzą; VoltEMS doliczy dystrybucję z taryfy i VAT.",
+                    "meter_clock": "Godziny stref w taryfach podaje się w czasie zimowym. Licznik zdalnego odczytu zwykle sam przestawia się na czas letni; starszy licznik bywa ustawiony na stały czas zimowy, wtedy latem strefy przesuwają się o godzinę."
+                },
+                "sections": {
+                    "sell": {
+                        "name": "Sprzedaż energii (net-billing)",
+                        "description": "Wartość energii oddanej do sieci: godzinowa cena RCE × współczynnik.",
+                        "data": {
+                            "multiplier": "Współczynnik",
+                            "negative_as_zero": "Ujemna cena RCE liczona jako zero"
+                        },
+                        "data_description": {
+                            "multiplier": "Dla prosumentów w net-billingu ustawowo 1,23.",
+                            "negative_as_zero": "Przy ujemnej RCE depozyt prosumencki się nie zmniejsza."
+                        }
+                    }
+                }
+            },
+            "solcast": {
+                "title": "Prognoza PV: Solcast",
+                "description": "Klucz API z konta Solcast (toolkit.solcast.com.au → Your API Key). VoltEMS raz wykryje Twoje instalacje, a potem będzie pobierać prognozę w równych odstępach przez całą dobę, nie przekraczając dziennego limitu zapytań. Bez klucza VoltEMS działa, ale bez prognozy PV.\n\nObecnie: {sites}",
+                "data": {
+                    "api_key": "Klucz API",
+                    "daily_budget": "Limit zapytań VoltEMS na dobę",
+                    "disable": "Wyłącz Solcast"
+                },
+                "data_description": {
+                    "api_key": "Zostaw puste, żeby pominąć ten krok albo zachować zapisany klucz.",
+                    "daily_budget": "Konto hobbystyczne ma 10 zapytań na dobę dla wszystkich aplikacji razem. Jeśli z tego samego klucza korzysta też inna integracja (np. Solcast w HA), podziel limit. Każda instalacja zużywa jedno zapytanie na aktualizację; 6 = aktualizacja co 4 godziny.",
+                    "disable": "Usuwa klucz i wyłącza prognozę PV."
+                }
+            }
+        },
+        "error": {
+            "no_devices_found": "Nie znaleziono urządzenia pasującego do presetu. Sprawdź, czy integracja falownika działa, albo wybierz preset \"Własne mapowanie\".",
+            "no_entities_found": "Na tym urządzeniu nie ma encji pasujących do presetu.",
+            "read_fields_invalid": "Wszystkie pola w sekcji \"Odczyt (wymagane)\" muszą mieć status OK.",
+            "read_fields_unavailable": "Falownik nie podał jeszcze części danych (np. tuż po restarcie HA dodatek publikuje SOC i liczniki co 5 minut). Mapowanie jest poprawne; odczekaj do 5 minut i kliknij \"Prześlij\" ponownie.",
+            "invalid_capacity": "Podaj pojemność większą od zera.",
+            "reserve_below_min": "Rezerwa SOC jest poniżej minimum falownika.",
+            "invalid_cycles": "Liczba cykli musi wynosić co najmniej 100.",
+            "wear_required": "Podaj cenę magazynu albo koszt zużycia ręcznie.",
+            "no_products": "Dla tego operatora nie ma jeszcze cenników w katalogu VoltEMS.",
+            "tariff_invalid": "Wybrana taryfa nie pasuje do katalogu. Wybierz ją ponownie.",
+            "solcast_invalid_auth": "Solcast odrzucił klucz API.",
+            "solcast_cannot_connect": "Nie udało się połączyć z Solcast. Spróbuj ponownie za chwilę.",
+            "solcast_no_sites": "Na tym koncie Solcast nie ma żadnej instalacji (rooftop site).",
+            "no_dynamic_entities": "Nie znaleziono w HA encji z cenami godzinowymi. Zainstaluj integrację sprzedawcy (Pstryk: włącz w niej opcję \"Włącz sensory JSON z cenami\") albo wybierz cennik sprzedawcy."
+        },
+        "abort": {
+            "single_instance_allowed": "VoltEMS jest już skonfigurowany. Dozwolona jest tylko jedna instancja.",
+            "catalog_unavailable": "Katalog taryf jest uszkodzony. Zgłoś błąd VoltEMS."
+        },
+        "create_entry": {
+            "default": "Falownik zmapowany. Teraz otwórz panel VoltEMS w bocznym menu i ustaw baterię oraz taryfę. Do tego czasu panel pokazuje tylko ekran konfiguracji."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Ustawienia VoltEMS",
+                "menu_options": {
+                    "preset": "Falownik i mapowanie encji",
+                    "battery": "Bateria",
+                    "tariff_osd": "Taryfa i ceny",
+                    "solcast": "Prognoza PV (Solcast)"
+                }
+            },
+            "preset": {
+                "title": "Falownik",
+                "description": "Wybierz sposób, w jaki falownik jest podłączony do Home Assistant. Preset sam dopasuje encje; każde pole możesz potem poprawić.",
+                "data": {
+                    "preset": "Preset"
+                }
+            },
+            "device": {
+                "title": "Urządzenie falownika",
+                "description": "Wybierz urządzenie falownika. VoltEMS dopasuje jego encje automatycznie i tylko je odczytuje.",
+                "data": {
+                    "device": "Urządzenie"
+                }
+            },
+            "fields": {
+                "title": "Mapowanie encji",
+                "description": "{summary}",
+                "sections": {
+                    "read": {
+                        "name": "Odczyt (wymagane)",
+                        "description": "Bez tych pól VoltEMS nie działa.",
+                        "data": {
+                            "battery_soc": "SOC baterii",
+                            "battery_power": "Moc baterii",
+                            "battery_power_polarity": "Znak mocy baterii",
+                            "pv_power": "Moc PV",
+                            "grid_power": "Moc sieci",
+                            "grid_power_polarity": "Znak mocy sieci",
+                            "load_power": "Moc odbiorów (dom)",
+                            "pv_energy": "Licznik energii PV",
+                            "load_energy": "Licznik energii zużytej",
+                            "grid_import_energy": "Licznik importu z sieci",
+                            "grid_export_energy": "Licznik eksportu do sieci",
+                            "battery_charge_energy": "Licznik ładowania baterii",
+                            "battery_discharge_energy": "Licznik rozładowania baterii"
+                        }
+                    },
+                    "read_optional": {
+                        "name": "Odczyt (opcjonalne)",
+                        "description": "Temperatury, fazy, stringi PV. Brak nie blokuje niczego.",
+                        "data": {
+                            "battery_temperature": "Temperatura baterii",
+                            "battery_voltage": "Napięcie baterii",
+                            "battery_current": "Prąd baterii",
+                            "inverter_temperature_dc": "Temperatura falownika (DC)",
+                            "inverter_temperature_ac": "Temperatura falownika (AC)",
+                            "pv1_power": "Moc PV, string 1",
+                            "pv2_power": "Moc PV, string 2",
+                            "pv3_power": "Moc PV, string 3",
+                            "pv4_power": "Moc PV, string 4",
+                            "grid_l1_power": "Moc sieci L1",
+                            "grid_l1_power_polarity": "Znak mocy sieci L1",
+                            "grid_l2_power": "Moc sieci L2",
+                            "grid_l2_power_polarity": "Znak mocy sieci L2",
+                            "grid_l3_power": "Moc sieci L3",
+                            "grid_l3_power_polarity": "Znak mocy sieci L3",
+                            "grid_l1_voltage": "Napięcie sieci L1",
+                            "grid_l2_voltage": "Napięcie sieci L2",
+                            "grid_l3_voltage": "Napięcie sieci L3",
+                            "load_l1_power": "Moc odbiorów L1",
+                            "load_l2_power": "Moc odbiorów L2",
+                            "load_l3_power": "Moc odbiorów L3",
+                            "fault": "Błąd falownika",
+                            "addon_state": "Stan źródła danych (dodatku)",
+                            "grid_connected": "Połączenie z siecią (wyłączone = praca wyspowa, VoltEMS nic nie zapisuje)",
+                            "day_pv_energy": "Licznik dzienny PV",
+                            "day_load_energy": "Licznik dzienny zużycia",
+                            "day_grid_import_energy": "Licznik dzienny importu",
+                            "day_grid_export_energy": "Licznik dzienny eksportu",
+                            "day_battery_charge_energy": "Licznik dzienny ładowania baterii",
+                            "day_battery_discharge_energy": "Licznik dzienny rozładowania baterii"
+                        }
+                    },
+                    "tou": {
+                        "name": "Harmonogram ToU",
+                        "description": "Brak lub błąd wyłącza tylko harmonogram.",
+                        "data": {
+                            "prog1_time": "Program 1: godzina startu",
+                            "prog1_capacity": "Program 1: SOC",
+                            "prog1_power": "Program 1: moc",
+                            "prog1_charge": "Program 1: ładowanie",
+                            "prog2_time": "Program 2: godzina startu",
+                            "prog2_capacity": "Program 2: SOC",
+                            "prog2_power": "Program 2: moc",
+                            "prog2_charge": "Program 2: ładowanie",
+                            "prog3_time": "Program 3: godzina startu",
+                            "prog3_capacity": "Program 3: SOC",
+                            "prog3_power": "Program 3: moc",
+                            "prog3_charge": "Program 3: ładowanie",
+                            "prog4_time": "Program 4: godzina startu",
+                            "prog4_capacity": "Program 4: SOC",
+                            "prog4_power": "Program 4: moc",
+                            "prog4_charge": "Program 4: ładowanie",
+                            "prog5_time": "Program 5: godzina startu",
+                            "prog5_capacity": "Program 5: SOC",
+                            "prog5_power": "Program 5: moc",
+                            "prog5_charge": "Program 5: ładowanie",
+                            "prog6_time": "Program 6: godzina startu",
+                            "prog6_capacity": "Program 6: SOC",
+                            "prog6_power": "Program 6: moc",
+                            "prog6_charge": "Program 6: ładowanie",
+                            "use_timer": "Harmonogram włączony (Use Timer)"
+                        }
+                    },
+                    "control": {
+                        "name": "Sterowanie",
+                        "description": "Ustawienia globalne falownika. Brak lub błąd wyłącza tylko sterowanie.",
+                        "data": {
+                            "work_mode": "Tryb pracy",
+                            "solar_export": "Eksport PV",
+                            "export_limit_power": "Limit eksportu",
+                            "grid_charge_enabled": "Ładowanie z sieci",
+                            "grid_charge_battery_current": "Prąd ładowania z sieci",
+                            "battery_max_charge_current": "Maks. prąd ładowania",
+                            "battery_max_discharge_current": "Maks. prąd rozładowania",
+                            "priority_load": "Priorytet odbiorów"
+                        }
+                    }
+                }
+            },
+            "battery": {
+                "title": "Bateria",
+                "description": "Koszt zużycia baterii (zł/kWh) mówi planerowi, ile kosztuje przepuszczenie 1 kWh przez magazyn. Podaj cenę magazynu, a VoltEMS policzy go sam (cena / (pojemność × liczba cykli)), albo wpisz wartość ręcznie.",
+                "data": {
+                    "capacity_kwh": "Pojemność użytkowa",
+                    "reserve_soc": "Rezerwa SOC",
+                    "price_pln": "Cena magazynu",
+                    "cycles": "Liczba cykli",
+                    "wear_cost_pln_kwh": "Koszt zużycia (ręcznie)"
+                },
+                "data_description": {
+                    "capacity_kwh": "Energia, którą magazyn faktycznie oddaje, w kWh.",
+                    "reserve_soc": "Poniżej tego poziomu VoltEMS nigdy nie rozładuje baterii.",
+                    "price_pln": "Do kalkulatora kosztu zużycia. Zostaw puste, jeśli wpisujesz koszt ręcznie.",
+                    "cycles": "Gwarantowana liczba cykli; dla LiFePO₄ zwykle około 6000.",
+                    "wear_cost_pln_kwh": "Ma pierwszeństwo przed kalkulatorem."
+                }
+            },
+            "tariff_osd": {
+                "title": "Taryfa: operator sieci i cena zakupu",
+                "description": "Wybierz operatora sieci dystrybucyjnej (OSD), do którego jest podłączony Twój dom (znajdziesz go na fakturze za prąd), oraz skąd VoltEMS ma brać cenę zakupu.",
+                "data": {
+                    "osd": "Operator (OSD)",
+                    "buy_mode": "Cena zakupu"
+                },
+                "data_description": {
+                    "buy_mode": "\"Cena dynamiczna\" wymaga integracji sprzedawcy z cenami godzinowymi w HA. Pstryk: w ustawieniach integracji ha_Pstryk włącz opcję \"Włącz sensory JSON z cenami\"."
+                }
+            },
+            "tariff": {
+                "title": "Taryfa: sprzedawca i zegar licznika",
+                "description": "Wybierz sprzedawcę i taryfę z faktury. VoltEMS policzy cenę zakupu z cennika sprzedawcy i taryfy operatora (energia, akcyza, opłaty dystrybucyjne, VAT). Cenę sprzedaży liczy z cen RCE z PSE.",
+                "data": {
+                    "product": "Sprzedawca i taryfa",
+                    "meter_clock": "Zegar licznika"
+                },
+                "data_description": {
+                    "product": "Taryfy oznaczone jako niezweryfikowane nie zostały jeszcze porównane z fakturą ani z cennikiem operatora.",
+                    "meter_clock": "Godziny stref w taryfach podaje się w czasie zimowym. Licznik zdalnego odczytu zwykle sam przestawia się na czas letni; starszy licznik bywa ustawiony na stały czas zimowy, wtedy latem strefy przesuwają się o godzinę."
+                },
+                "sections": {
+                    "sell": {
+                        "name": "Sprzedaż energii (net-billing)",
+                        "description": "Wartość energii oddanej do sieci: godzinowa cena RCE × współczynnik.",
+                        "data": {
+                            "multiplier": "Współczynnik",
+                            "negative_as_zero": "Ujemna cena RCE liczona jako zero"
+                        },
+                        "data_description": {
+                            "multiplier": "Dla prosumentów w net-billingu ustawowo 1,23.",
+                            "negative_as_zero": "Przy ujemnej RCE depozyt prosumencki się nie zmniejsza."
+                        }
+                    }
+                }
+            },
+            "tariff_dynamic": {
+                "title": "Taryfa: cena dynamiczna",
+                "description": "Cena zakupu przychodzi z encji sprzedawcy, a taryfa dystrybucyjna wyznacza strefy i opłaty dystrybucyjne. Sprzedawca nie ma tu znaczenia. Cenę sprzedaży VoltEMS liczy z cen RCE z PSE.",
+                "data": {
+                    "product": "Taryfa dystrybucyjna",
+                    "entity_id": "Encja z cenami godzinowymi",
+                    "role": "Co zawiera cena",
+                    "meter_clock": "Zegar licznika"
+                },
+                "data_description": {
+                    "entity_id": "Sensor z cenami zakupu na dziś i jutro w atrybutach. Pstryk: sensor.pstryk_json_buy.",
+                    "role": "\"Cena końcowa\": nic nie doliczamy. \"Tylko energia\": cena netto energii z akcyzą; VoltEMS doliczy dystrybucję z taryfy i VAT.",
+                    "meter_clock": "Godziny stref w taryfach podaje się w czasie zimowym. Licznik zdalnego odczytu zwykle sam przestawia się na czas letni; starszy licznik bywa ustawiony na stały czas zimowy, wtedy latem strefy przesuwają się o godzinę."
+                },
+                "sections": {
+                    "sell": {
+                        "name": "Sprzedaż energii (net-billing)",
+                        "description": "Wartość energii oddanej do sieci: godzinowa cena RCE × współczynnik.",
+                        "data": {
+                            "multiplier": "Współczynnik",
+                            "negative_as_zero": "Ujemna cena RCE liczona jako zero"
+                        },
+                        "data_description": {
+                            "multiplier": "Dla prosumentów w net-billingu ustawowo 1,23.",
+                            "negative_as_zero": "Przy ujemnej RCE depozyt prosumencki się nie zmniejsza."
+                        }
+                    }
+                }
+            },
+            "solcast": {
+                "title": "Prognoza PV: Solcast",
+                "description": "Klucz API z konta Solcast (toolkit.solcast.com.au → Your API Key). VoltEMS raz wykryje Twoje instalacje, a potem będzie pobierać prognozę w równych odstępach przez całą dobę, nie przekraczając dziennego limitu zapytań. Bez klucza VoltEMS działa, ale bez prognozy PV.\n\nObecnie: {sites}",
+                "data": {
+                    "api_key": "Klucz API",
+                    "daily_budget": "Limit zapytań VoltEMS na dobę",
+                    "disable": "Wyłącz Solcast"
+                },
+                "data_description": {
+                    "api_key": "Zostaw puste, żeby pominąć ten krok albo zachować zapisany klucz.",
+                    "daily_budget": "Konto hobbystyczne ma 10 zapytań na dobę dla wszystkich aplikacji razem. Jeśli z tego samego klucza korzysta też inna integracja (np. Solcast w HA), podziel limit. Każda instalacja zużywa jedno zapytanie na aktualizację; 6 = aktualizacja co 4 godziny.",
+                    "disable": "Usuwa klucz i wyłącza prognozę PV."
+                }
+            }
+        },
+        "error": {
+            "no_devices_found": "Nie znaleziono urządzenia pasującego do presetu. Sprawdź, czy integracja falownika działa, albo wybierz preset \"Własne mapowanie\".",
+            "no_entities_found": "Na tym urządzeniu nie ma encji pasujących do presetu.",
+            "read_fields_invalid": "Wszystkie pola w sekcji \"Odczyt (wymagane)\" muszą mieć status OK.",
+            "read_fields_unavailable": "Falownik nie podał jeszcze części danych (np. tuż po restarcie HA dodatek publikuje SOC i liczniki co 5 minut). Mapowanie jest poprawne; odczekaj do 5 minut i kliknij \"Prześlij\" ponownie.",
+            "invalid_capacity": "Podaj pojemność większą od zera.",
+            "reserve_below_min": "Rezerwa SOC jest poniżej minimum falownika.",
+            "invalid_cycles": "Liczba cykli musi wynosić co najmniej 100.",
+            "wear_required": "Podaj cenę magazynu albo koszt zużycia ręcznie.",
+            "no_products": "Dla tego operatora nie ma jeszcze cenników w katalogu VoltEMS.",
+            "tariff_invalid": "Wybrana taryfa nie pasuje do katalogu. Wybierz ją ponownie.",
+            "solcast_invalid_auth": "Solcast odrzucił klucz API.",
+            "solcast_cannot_connect": "Nie udało się połączyć z Solcast. Spróbuj ponownie za chwilę.",
+            "solcast_no_sites": "Na tym koncie Solcast nie ma żadnej instalacji (rooftop site).",
+            "no_dynamic_entities": "Nie znaleziono w HA encji z cenami godzinowymi. Zainstaluj integrację sprzedawcy (Pstryk: włącz w niej opcję \"Włącz sensory JSON z cenami\") albo wybierz cennik sprzedawcy."
+        },
+        "abort": {
+            "catalog_unavailable": "Katalog taryf jest uszkodzony. Zgłoś błąd VoltEMS."
+        }
+    },
+    "selector": {
+        "preset": {
+            "options": {
+                "sunsynk_kellerza": "Sunsynk (dodatek kellerza, MQTT)",
+                "custom": "Własne mapowanie"
+            }
+        },
+        "polarity": {
+            "options": {
+                "positive_is_import": "Dodatnia = pobór z sieci",
+                "positive_is_export": "Dodatnia = oddawanie do sieci",
+                "positive_is_discharge": "Dodatnia = rozładowanie",
+                "positive_is_charge": "Dodatnia = ładowanie"
+            }
+        },
+        "meter_clock": {
+            "options": {
+                "local": "Przestawia się na czas letni (licznik zdalnego odczytu)",
+                "winter": "Stały czas zimowy"
+            }
+        },
+        "dynamic_role": {
+            "options": {
+                "all_in": "Cena końcowa (z dystrybucją i VAT)",
+                "energy_only": "Tylko energia (netto, z akcyzą)"
+            }
+        },
+        "buy_mode": {
+            "options": {
+                "catalog": "Cennik sprzedawcy",
+                "dynamic": "Cena dynamiczna (np. Pstryk)"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "data_ok": {
+                "name": "Dane aktualne"
+            },
+            "tou_in_sync": {
+                "name": "ToU zgodne z harmonogramem"
+            },
+            "cheap_hour": {
+                "name": "Tania godzina",
+                "state_attributes": {
+                    "price": {
+                        "name": "Cena teraz"
+                    },
+                    "cheapest_24h": {
+                        "name": "Najtańsza w 24 h"
+                    },
+                    "threshold": {
+                        "name": "Próg"
+                    },
+                    "until": {
+                        "name": "Do"
+                    },
+                    "next_start": {
+                        "name": "Następna tania od"
+                    },
+                    "known_hours": {
+                        "name": "Znane godziny"
+                    }
+                }
+            },
+            "pv_surplus": {
+                "name": "Nadwyżka PV",
+                "state_attributes": {
+                    "surplus_w": {
+                        "name": "Nadwyżka"
+                    }
+                }
+            }
+        },
+        "select": {
+            "mode": {
+                "name": "Tryb",
+                "state": {
+                    "manual": "Manual",
+                    "auto": "AUTO"
+                }
+            }
+        },
+        "sensor": {
+            "status": {
+                "name": "Status",
+                "state": {
+                    "ok": "OK",
+                    "stale": "Dane nieaktualne",
+                    "data_unavailable": "Brak danych z falownika",
+                    "mapping_error": "Błąd mapowania encji"
+                }
+            },
+            "buy_price": {
+                "name": "Cena zakupu"
+            },
+            "sell_price": {
+                "name": "Cena sprzedaży"
+            },
+            "pv_forecast_today": {
+                "name": "Prognoza PV dziś"
+            },
+            "pv_forecast_tomorrow": {
+                "name": "Prognoza PV jutro"
+            }
+        },
+        "switch": {
+            "control": {
+                "name": "Sterowanie falownikiem"
+            }
+        }
+    },
+    "issues": {
+        "not_configured": {
+            "title": "Dokończ konfigurację VoltEMS",
+            "description": "VoltEMS potrzebuje mapowania falownika (Ustawienia → Urządzenia i usługi → VoltEMS → Konfiguruj) oraz baterii i taryfy (panel VoltEMS → Ustawienia). Do tego czasu panel pokazuje tylko ekran konfiguracji."
+        }
+    },
+    "exceptions": {
+        "panel_bundle_missing": {
+            "message": "Brak pliku panelu {file}. Zbuduj i wdróż integrację ponownie."
+        },
+        "control_blocked": {
+            "message": "Nie można włączyć sterowania: {reasons}. Szczegóły w panelu VoltEMS (Harmonogram → Falownik)."
+        },
+        "auto_unavailable": {
+            "message": "Tryb AUTO nie jest jeszcze dostępny w tej wersji VoltEMS."
+        }
+    },
+    "common": {
+        "notify_stale_data": "Nieaktualne dane: {source}. Zapisy do falownika są wstrzymane.",
+        "field_status_ok": "OK",
+        "field_status_missing": "brak encji",
+        "field_status_unavailable": "encja niedostępna",
+        "field_status_wrong_unit": "zła jednostka",
+        "field_status_unknown_options": "nieznane wartości wyboru",
+        "field_status_wrong_domain": "zły typ encji",
+        "field_status_missing_polarity": "nie wybrano znaku",
+        "feature_on": "dostępne",
+        "feature_off": "niedostępne",
+        "features_summary": "Odczyt: {read} · Harmonogram ToU: {tou} · Sterowanie: {control}",
+        "mapping_all_ok": "Wszystkie pola zmapowane poprawnie.",
+        "mapping_problems": "Pola wymagające uwagi:",
+        "tariff_unverified": "niezweryfikowane",
+        "solcast_not_configured": "nie skonfigurowano",
+        "notify_title_errors": "VoltEMS: błąd",
+        "notify_title_plan_change": "VoltEMS: nowy plan AUTO",
+        "notify_title_control_change": "VoltEMS: zmiana trybu",
+        "notify_title_stale_data": "VoltEMS: brak danych",
+        "notify_title_write_limit": "VoltEMS: limit zapisów",
+        "notify_title_daily_summary": "VoltEMS: podsumowanie dnia",
+        "notify_title_test": "VoltEMS: test",
+        "notify_test": "Powiadomienia VoltEMS działają.",
+        "notify_auto_plan_adopted": "AUTO ma nowy plan. Szacowany koszt do końca jutra: {cost} zł.",
+        "notify_mode_changed": "Tryb VoltEMS zmieniony na: {mode}.",
+        "notify_auto_plan_failed": "AUTO nie przygotowało planu ({code}). Sprawdź ceny, prognozę i odczyt SOC.",
+        "notify_inverter_data_stale": "Dane z falownika są nieaktualne od ponad 10 minut ({status}).",
+        "notify_txn_rolled_back": "Zapis do falownika się nie udał i został wycofany.",
+        "notify_txn_failed": "Zapis do falownika się nie udał, a wycofanie było niepełne. Sprawdź falownik.",
+        "notify_write_limit": "Przekroczono dzienny limit zapisów do falownika. Kolejne zapisy są wstrzymane.",
+        "notify_daily_summary": "Wczoraj: sprzedaż {sold} zł ({sold_kwh} kWh), zakup {bought} zł ({bought_kwh} kWh), bilans {balance} zł. PV {pv} kWh, trafność prognozy {accuracy} %.",
+        "notify_daily_summary_incomplete": "Godziny bez danych albo ceny: {hours}.",
+        "notify_txn_rejected": "Automatyczny zapis do falownika nie został wykonany ({reason}). Ustawienia falownika są bez zmian.",
+        "notify_control_enabled": "VoltEMS steruje falownikiem.",
+        "notify_control_disabled": "VoltEMS przestał sterować falownikiem. Ustawienia falownika zostały bez zmian.",
+        "notify_control_disabled_safe": "VoltEMS przestał sterować falownikiem i wgrał profil bezpieczny.",
+        "notify_control_off_grid": "Falownik pracuje bez sieci (zanik zasilania). VoltEMS wstrzymał wszystkie zapisy do falownika do powrotu sieci.",
+        "notify_control_grid_unknown": "Nie da się odczytać połączenia z siecią. VoltEMS wstrzymał zapisy do falownika, dopóki stan nie będzie znany.",
+        "notify_control_grid_back": "Sieć wróciła. VoltEMS wznowił sterowanie falownikiem.",
+        "notify_auto_send_paused": "AUTO wstrzymało wysyłanie planu do falownika po kolejnych nieudanych próbach. Falownik ma ostatni wysłany program. Sprawdź dziennik, potem przełącz na Manual i z powrotem na AUTO.",
+        "notify_auto_send_budget": "AUTO wstrzymało wysyłanie planu do końca dnia: dziś było już {writes} zapisów do falownika. Falownik ma ostatni wysłany program.",
+        "notify_control_repair_paused": "VoltEMS wstrzymał naprawę ustawień falownika po kolejnych próbach: coś innego je zmienia (np. inny sterownik). Sprawdź to, a potem wyłącz i włącz sterowanie.",
+        "notify_probe_failed": "Zapis testowy: nie udało się przywrócić {field} ({entity_id}) do {before}; w falowniku może zostać {value}. Naprawa ustawień wstrzymana. Ustaw {before} ręcznie i sprawdź falownik.",
+        "notify_probe_not_restored": "Restart HA w trakcie zapisu testowego: {field} ({entity_id}) mogło zostać na {value} zamiast {before}. Sprawdź falownik i w razie potrzeby ustaw {before} ręcznie.",
+        "dynamic_sell": "cena sprzedaży, nie do zakupu"
+    }
+}

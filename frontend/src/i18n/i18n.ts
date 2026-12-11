@@ -1,0 +1,59 @@
+import pl from "./pl.json";
+
+/** Nested translation tree, leaves are templates with `{param}` placeholders. */
+export interface Messages {
+    [key: string]: string | Messages;
+}
+
+export type Params = Readonly<Record<string, string | number>>;
+
+export type Translate = (key: string, params?: Params) => string;
+
+export type MissingKeyHandler = (key: string) => void;
+
+const PLACEHOLDER = /\{(\w+)\}/g;
+
+export function lookup(messages: Messages, key: string): string | undefined {
+    let node: string | Messages | undefined = messages;
+    for (const part of key.split(".")) {
+        if (typeof node !== "object") {
+            return undefined;
+        }
+        node = node[part];
+    }
+    return typeof node === "string" ? node : undefined;
+}
+
+/** Substitute `{name}` placeholders; unknown params stay visible instead of disappearing. */
+export function interpolate(template: string, params: Params = {}): string {
+    return template.replace(PLACEHOLDER, (match, name: string) =>
+        Object.hasOwn(params, name) ? String(params[name]) : match,
+    );
+}
+
+export function createTranslator(messages: Messages, onMissing?: MissingKeyHandler): Translate {
+    const reported = new Set<string>();
+    return (key, params) => {
+        const template = lookup(messages, key);
+        if (template === undefined) {
+            if (onMissing && !reported.has(key)) {
+                reported.add(key);
+                onMissing(key);
+            }
+            // Missing key is rendered as the key itself: visible, never silently empty.
+            return key;
+        }
+        return interpolate(template, params);
+    };
+}
+
+/** Locale of the UI text: dates and default number format follow it (D-143). Polish only in v1;
+ * selection by `hass.language` comes with EN. */
+export function uiLocale(): string {
+    return "pl-PL";
+}
+
+/** Polish is the only language in v1; selection by `hass.language` comes with EN. */
+export const t: Translate = createTranslator(pl, (key) =>
+    console.warn(`[voltems] missing translation key: ${key}`),
+);

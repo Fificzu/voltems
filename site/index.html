@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pl" data-theme="dark">
+<head>
+    <!-- @include head -->
+    <title>VoltEMS: plan pracy baterii w Home Assistant dla falowników Deye</title>
+    <meta name="description" content="Darmowa integracja Home Assistant dla falowników Deye. Ceny z Twojej taryfy i RCE, prognoza słońca i zużycia, a planer AUTO układa pracę baterii na resztę dnia i jutro." />
+    <link rel="canonical" href="https://voltems.pl/" />
+    <meta property="og:title" content="VoltEMS: Twoja bateria pracuje według planu" />
+    <meta property="og:description" content="Darmowa integracja Home Assistant dla falowników Deye. Planer AUTO liczy, kiedy ładować z sieci, kiedy sprzedawać, a kiedy trzymać energię." />
+    <meta property="og:url" content="https://voltems.pl/" />
+</head>
+<body>
+    <!-- @include header -->
+
+    <main id="tresc">
+        <section class="hero" aria-labelledby="hero-title">
+            <div class="wrap">
+                <div class="hero-copy">
+                    <h1 id="hero-title">Twoja bateria pracuje według planu</h1>
+                    <p class="lead">VoltEMS to darmowa integracja Home Assistant dla falowników Deye. Liczy ceny zakupu z&nbsp;Twojej taryfy i&nbsp;ceny sprzedaży RCE, prognozuje słońce i&nbsp;zużycie domu, a&nbsp;planer AUTO układa pracę baterii na resztę dnia i&nbsp;całe jutro. Konfigurujesz raz i&nbsp;zapominasz.</p>
+                    <div class="actions">
+                        <a class="button primary" href="/instalacja/"><!-- @icon mdiDownload -->Zainstaluj z Marketplace</a>
+                        <a class="button" href="https://github.com/Fificzu/voltems"><!-- @icon mdiGithub -->Kod na GitHubie</a>
+                    </div>
+                    <p class="hero-note"><a href="/symulator/">Wypróbuj symulator w przeglądarce</a>: Twój dom, dzisiejsze ceny i pogoda, bez instalowania niczego.</p>
+                </div>
+                <div class="hero-plan" id="plan">
+                    <div class="plan" id="plan-day">
+                        <p class="muted">Plan dnia ładuje się razem ze stroną. Bez JavaScriptu zobaczysz go w zrzutach panelu niżej.</p>
+                    </div>
+                    <ul class="plan-legend">
+                        <li class="tone-charge"><i></i>Ładowanie z sieci</li>
+                        <li class="tone-normal"><i></i>Normalna praca: dom z PV i baterii</li>
+                        <li class="tone-sell"><i></i>Sprzedaż z baterii</li>
+                        <li style="--swatch: var(--vem-battery)"><i class="line"></i>Poziom naładowania baterii</li>
+                        <li style="--swatch: color-mix(in srgb, var(--vem-grid-export) 40%, transparent)"><i></i>Cena sprzedaży RCE</li>
+                    </ul>
+                    <p class="plan-source">Plan policzył prawdziwy planer VoltEMS na cenach RCE z 5 listopada 2026, w taryfie Enea G12w, dla domu z instalacją 10 kWp i baterią 15 kWh. Ten sam kod pracuje w Twoim Home Assistant.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="panel" aria-labelledby="panel-title">
+            <div class="wrap">
+                <div class="section-head">
+                    <h2 id="panel-title">Panel na telefonie i komputerze</h2>
+                    <p class="lead">VoltEMS ma własny panel w bocznym menu Home Assistant. Na telefonie działa w aplikacji Companion tak samo wygodnie jak na komputerze.</p>
+                </div>
+                <div class="tabs" role="tablist" aria-label="Urządzenie" data-tabs>
+                    <button type="button" role="tab" id="tab-phone" aria-controls="shots-phone" aria-selected="true">Telefon</button>
+                    <button type="button" role="tab" id="tab-desktop" aria-controls="shots-desktop" aria-selected="false" tabindex="-1">Komputer</button>
+                </div>
+                <ul class="shots phones" id="shots-phone" role="tabpanel" aria-labelledby="tab-phone">
+                    <li><a href="/img/mobile/start.webp" data-lightbox="phone" data-device="mobile" data-caption="Start: przepływ energii na żywo i podsumowanie dnia">
+                        <img src="/img/mobile/start.webp" width="760" height="1640" loading="lazy" alt="Start na telefonie: przepływ energii między PV, siecią, domem i baterią" />
+                        <strong>Start</strong><span>Przepływ energii na żywo, bateria i bilans dnia w kWh i zł.</span></a></li>
+                    <li><a href="/img/mobile/prices.webp" data-lightbox="phone" data-device="mobile" data-caption="Ceny: zakup z taryfy i sprzedaż RCE na dziś i jutro">
+                        <img src="/img/mobile/prices.webp" width="760" height="1640" loading="lazy" alt="Ceny na telefonie: wykres godzinowy zakupu i sprzedaży" />
+                        <strong>Ceny</strong><span>Zakup z Twojej taryfy i sprzedaż RCE, na dziś i jutro.</span></a></li>
+                    <li><a href="/img/mobile/forecast.webp" data-lightbox="phone" data-device="mobile" data-caption="Prognoza: produkcja PV i zużycie domu">
+                        <img src="/img/mobile/forecast.webp" width="760" height="1640" loading="lazy" alt="Prognoza na telefonie: produkcja PV i zużycie domu" />
+                        <strong>Prognoza</strong><span>Produkcja PV i zużycie domu, z porównaniem z tym, co było naprawdę.</span></a></li>
+                    <li><a href="/img/mobile/schedule.webp" data-lightbox="phone" data-device="mobile" data-caption="Harmonogram: plan AUTO godzina po godzinie">
+                        <img src="/img/mobile/schedule.webp" width="760" height="1640" loading="lazy" alt="Harmonogram na telefonie: plan AUTO godzina po godzinie" />
+                        <strong>Harmonogram</strong><span>Plan AUTO z uzasadnieniem każdej godziny albo Twój własny w trybie Manual.</span></a></li>
+                    <li><a href="/img/mobile/stats.webp" data-lightbox="phone" data-device="mobile" data-caption="Statystyki: sprzedaż, zakup i bilans">
+                        <img src="/img/mobile/stats.webp" width="760" height="1640" loading="lazy" alt="Statystyki na telefonie: bilans dnia, sprzedaż i zakup" />
+                        <strong>Statystyki</strong><span>Sprzedaż, zakup i bilans za dzień, tydzień, miesiąc i rok.</span></a></li>
+                </ul>
+                <ul class="shots desktops" id="shots-desktop" role="tabpanel" aria-labelledby="tab-desktop" hidden>
+                    <li><a href="/img/desktop/start.webp" data-lightbox="desktop" data-device="desktop" data-caption="Start: przepływ energii, ceny teraz, temperatury i bateria">
+                        <img src="/img/desktop/start.webp" width="1600" height="1075" loading="lazy" alt="Start na komputerze: przepływ energii, ceny teraz, temperatury i bateria" />
+                        <strong>Start</strong><span>Wszystko, co dzieje się teraz, na jednym ekranie.</span></a></li>
+                    <li><a href="/img/desktop/schedule.webp" data-lightbox="desktop" data-device="desktop" data-caption="Harmonogram: plan AUTO godzina po godzinie">
+                        <img src="/img/desktop/schedule.webp" width="1600" height="1075" loading="lazy" alt="Harmonogram na komputerze: plan AUTO godzina po godzinie" />
+                        <strong>Harmonogram</strong><span>Plan na resztę dnia i jutro, z szacowanym kosztem.</span></a></li>
+                    <li><a href="/img/desktop/prices.webp" data-lightbox="desktop" data-device="desktop" data-caption="Ceny: wykres godzinowy, najlepsze godziny i składniki ceny">
+                        <img src="/img/desktop/prices.webp" width="1600" height="1075" loading="lazy" alt="Ceny na komputerze: wykres godzinowy i składniki ceny" />
+                        <strong>Ceny</strong><span>Najtańsze i najdroższe godziny oraz składniki ceny zakupu.</span></a></li>
+                    <li><a href="/img/desktop/forecast.webp" data-lightbox="desktop" data-device="desktop" data-caption="Prognoza produkcji PV i zużycia">
+                        <img src="/img/desktop/forecast.webp" width="1600" height="1075" loading="lazy" alt="Prognoza na komputerze: produkcja PV i zużycie" />
+                        <strong>Prognoza</strong><span>Słońce z Solcast i zużycie domu z historii Home Assistant.</span></a></li>
+                    <li><a href="/img/desktop/stats.webp" data-lightbox="desktop" data-device="desktop" data-caption="Statystyki dnia: bilans, autokonsumpcja, sprzedaż i zakup">
+                        <img src="/img/desktop/stats.webp" width="1600" height="1075" loading="lazy" alt="Statystyki na komputerze: bilans, autokonsumpcja, sprzedaż i zakup" />
+                        <strong>Statystyki</strong><span>Rozliczenie godzina po godzinie, także wstecz z historii.</span></a></li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="section" id="funkcje" aria-labelledby="features-title">
+            <div class="wrap">
+                <div class="section-head">
+                    <h2 id="features-title">Co liczy za Ciebie</h2>
+                </div>
+                <dl class="features">
+                    <div style="--swatch: var(--vem-grid-import)">
+                        <dt>Prawdziwe ceny Twojej taryfy</dt>
+                        <dd>Operator i sprzedawca z katalogu (Enea, PGE, Tauron, Energa, Stoen), strefy, święta i zegar licznika. Sprzedaż według RCE z PSE. Działa też z cenami dynamicznymi, na przykład Pstryk.</dd>
+                    </div>
+                    <div style="--swatch: var(--vem-pv)">
+                        <dt>Prognoza słońca i zużycia</dt>
+                        <dd>Produkcja PV z Solcast, zużycie domu z historii Home Assistant. Przy ogrzewaniu elektrycznym prognoza uwzględnia temperaturę za oknem.</dd>
+                    </div>
+                    <div style="--swatch: var(--vem-grid-export)">
+                        <dt>Planer AUTO z trzema strategiami</dt>
+                        <dd>Bezpieczeństwo, Zrównoważona albo Maksymalny zysk. Planer uwzględnia straty i zużycie baterii, depozyt prosumencki i rezerwę na tańsze dni.</dd>
+                    </div>
+                    <div style="--swatch: var(--vem-battery)">
+                        <dt>Plan zamieniony na ustawienia falownika</dt>
+                        <dd>24 godziny planu trafiają do sześciu programów Time of Use falownika Deye. Przed wysyłką widzisz dokładnie, co zostanie zapisane.</dd>
+                    </div>
+                    <div style="--swatch: var(--vem-home)">
+                        <dt>Rezerwa na burzę i blackout</dt>
+                        <dd>Gdy wybrany alarm, na przykład ostrzeżenie IMGW, jest włączony, bateria trzyma zadany poziom na wypadek zaniku sieci.</dd>
+                    </div>
+                    <div style="--swatch: var(--vem-rhythm-morning)">
+                        <dt>Sygnały do automatyzacji</dt>
+                        <dd>Najtańsze godziny w ciągu doby i nadwyżka PV przy pełnej baterii jako encje Home Assistant: dla ładowarki samochodu, bojlera czy klimatyzacji.</dd>
+                    </div>
+                </dl>
+            </div>
+        </section>
+
+        <section class="section" id="bezpieczenstwo" aria-labelledby="safety-title">
+            <div class="wrap safety">
+                <div class="section-head">
+                    <h2 id="safety-title">Na początku tylko patrzy</h2>
+                    <p class="lead">Po instalacji VoltEMS niczego nie zmienia w falowniku. Odczytuje dane, liczy plan i podpowiada, co ustawić ręcznie. Sterowanie włączasz sam, kiedy plan Cię przekona.</p>
+                </div>
+                <ul class="checks">
+                    <li><!-- @icon mdiCheckCircleOutline --><div><strong>Lista kontrolna przed włączeniem</strong><span>Dane w porządku, program ToU czytelny, kwadrans bez zmian w falowniku z zewnątrz i świeża kopia ustawień.</span></div></li>
+                    <li><!-- @icon mdiCheckCircleOutline --><div><strong>Jedno miejsce, przez które idą zapisy</strong><span>Każdy zapis sprawdza wyłącznik, zakresy wartości i limit dobowy, a potem odczytuje wynik z falownika. Test w kodzie pilnuje, żeby nie było innej drogi.</span></div></li>
+                    <li><!-- @icon mdiCheckCircleOutline --><div><strong>Brak danych to brak decyzji</strong><span>Dane nieaktualne albo niedostępne zatrzymują zapisy i trafiają do dziennika. VoltEMS niczego nie zgaduje.</span></div></li>
+                    <li><!-- @icon mdiCheckCircleOutline --><div><strong>Zanik sieci zamraża sterowanie</strong><span>Przy pracy wyspowej albo nieznanym stanie sieci VoltEMS nie zapisuje do falownika nic, aż sieć wróci.</span></div></li>
+                    <li><!-- @icon mdiCheckCircleOutline --><div><strong>Kopia przed każdą zmianą</strong><span>Każda zmiana ustawień zostawia kopię, którą przywrócisz jednym dotknięciem.</span></div></li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="section" id="instalacja" aria-labelledby="install-title">
+            <div class="wrap install">
+                <div>
+                    <div class="section-head">
+                        <h2 id="install-title">Czego potrzebujesz</h2>
+                    </div>
+                    <ul class="requirements">
+                        <li><strong>Home Assistant 2026.11</strong> lub nowszy, z włączonym recorderem (domyślnie jest).</li>
+                        <li><strong>Falownik Deye</strong> albo zgodny Sunsynk, widoczny w Home Assistant, najlepiej przez dodatek Sunsynk/Deye Inverter (kellerza).</li>
+                        <li><strong>Taryfa z katalogu</strong>: Enea, PGE, Tauron, Energa, Stoen, albo sensor z cenami dynamicznymi.</li>
+                        <li><strong>Opcjonalnie konto Solcast</strong> (darmowe, hobbystyczne) dla prognozy PV.</li>
+                    </ul>
+                </div>
+                <div>
+                    <div class="section-head">
+                        <h2>Instalacja w kilka minut</h2>
+                    </div>
+                    <ol class="steps">
+                        <li><div><h3>Dodaj VoltEMS w Marketplace</h3><p class="muted">Jedno kliknięcie otwiera repozytorium w Twoim Home Assistant.</p></div></li>
+                        <li><div><h3>Uruchom kreator</h3><p class="muted">Kreator sam dopasuje encje falownika i pokaże status każdego pola.</p></div></li>
+                        <li><div><h3>Podaj baterię i taryfę</h3><p class="muted">Pojemność, rezerwa i operator. Resztę VoltEMS wyliczy sam.</p></div></li>
+                    </ol>
+                    <p style="margin-top: 28px"><a class="button primary" href="/instalacja/">Instrukcja krok po kroku</a></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="faq" aria-labelledby="faq-title">
+            <div class="wrap">
+                <div class="section-head">
+                    <h2 id="faq-title">Pytania</h2>
+                </div>
+                <div class="faq">
+                    <details>
+                        <summary>Ile to kosztuje?</summary>
+                        <p>Nic. VoltEMS jest wolnym oprogramowaniem na licencji GPL-3.0. Wszystkie funkcje, w tym planer AUTO, są dostępne dla każdego, bez kont i abonamentów.</p>
+                    </details>
+                    <details>
+                        <summary>Czy moje dane wychodzą z domu?</summary>
+                        <p>Nie. VoltEMS działa w całości w Twoim Home Assistant. Łączy się tylko z PSE po publiczne ceny RCE, z Solcast, jeśli podasz klucz, i z Open-Meteo, jeśli wybierzesz je jako źródło temperatury. Nie wysyła żadnych danych o instalacji ani telemetrii.</p>
+                    </details>
+                    <details>
+                        <summary>Mam inny falownik niż Deye. Zadziała?</summary>
+                        <p>VoltEMS steruje falownikami Deye i zgodnymi Sunsynk, bo zna ich programy Time of Use. Encje z innych integracji niż kellerza zmapujesz ręcznie. Innych marek na razie nie obsługuje.</p>
+                    </details>
+                    <details>
+                        <summary>Czy mogę używać VoltEMS razem z innym sterownikiem falownika?</summary>
+                        <p>Do podglądu tak. Przed włączeniem sterowania wyłącz je w innych systemach, które zmieniają ustawienia falownika, bo dwa sterowniki będą sobie nawzajem nadpisywać ustawienia.</p>
+                    </details>
+                    <details>
+                        <summary>Co, jeśli nie mam prognozy Solcast?</summary>
+                        <p>VoltEMS działa bez niej: liczy ceny, statystyki i zużycie domu. Planer z prognozą PV podejmuje jednak trafniejsze decyzje, dlatego warto założyć darmowe konto hobbystyczne.</p>
+                    </details>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- @include footer -->
+
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Docker build context for site/Dockerfile (repository root): only what the site build needs.
+**
+!package.json
+!package-lock.json
+!custom_components/voltems/**
+custom_components/voltems/frontend
+**/__pycache__
+!frontend/src/**
+!frontend/preview/**
+!frontend/tsconfig.json
+!sim/**
+!site/**
+site/node_modules
+site/public/pyodide

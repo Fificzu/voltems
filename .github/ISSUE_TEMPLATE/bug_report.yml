@@ -1,0 +1,62 @@
+name: Zgłoszenie błędu
+description: Coś nie działa tak, jak powinno.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Dziękuję za zgłoszenie. Im więcej szczegółów, tym szybciej znajdziemy przyczynę.
+        Diagnostyka ukrywa sekrety (klucz Solcast, tokeny), ale przejrzyj ją przed dołączeniem.
+  - type: input
+    id: version
+    attributes:
+      label: Wersja VoltEMS
+      description: Ustawienia → O VoltEMS w panelu.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Wersja Home Assistant
+      placeholder: "2026.12.0"
+    validations:
+      required: true
+  - type: input
+    id: inverter
+    attributes:
+      label: Falownik i integracja falownika
+      description: Model falownika i sposób podłączenia do HA.
+      placeholder: "Deye SUN-10K-SG04LP3, dodatek Sunsynk (kellerza)"
+    validations:
+      required: true
+  - type: dropdown
+    id: control
+    attributes:
+      label: Sterowanie falownikiem
+      options:
+        - Wyłączone (tryb podglądu)
+        - Włączone, tryb Manual
+        - Włączone, tryb AUTO
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Co się dzieje
+      description: Co zrobiłeś, czego oczekiwałeś i co się stało zamiast tego.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostyka
+      description: >-
+        Ustawienia → Urządzenia i usługi → VoltEMS → ⋮ → Pobierz diagnostykę.
+        Przeciągnij plik tutaj.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Fragment logu (opcjonalnie)
+      description: Wpisy `custom_components.voltems` z Ustawienia → System → Logi.
+      render: text

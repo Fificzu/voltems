@@ -1,0 +1,1701 @@
+{
+    "catalog_version": "2026.4",
+    "valid_from": "2026-01-01",
+    "vat_rate": 0.23,
+    "excise_pln_kwh": 0.005,
+    "osd": [
+        {
+            "id": "enea",
+            "name": "Enea Operator",
+            "source": "https://www.operator.enea.pl/media/3988/enea-operatorwyciag-z-taryfy01022026-31122026pdf.pdf",
+            "components": [
+                {
+                    "id": "quality",
+                    "from": "2026-01-01",
+                    "rates": {
+                        "*": 0.0331
+                    }
+                },
+                {
+                    "id": "quality",
+                    "from": "2026-02-01",
+                    "rates": {
+                        "*": 0.0332
+                    }
+                },
+                {
+                    "id": "oze",
+                    "from": "2026-01-01",
+                    "rates": {
+                        "*": 0.0073
+                    }
+                },
+                {
+                    "id": "cogeneration",
+                    "from": "2026-01-01",
+                    "rates": {
+                        "*": 0.003
+                    }
+                }
+            ],
+            "fixed": [
+                {
+                    "id": "subscription",
+                    "variant": "1m",
+                    "pln_month": 3.84
+                },
+                {
+                    "id": "capacity",
+                    "variant": "lt500",
+                    "pln_month": 4.29
+                },
+                {
+                    "id": "capacity",
+                    "variant": "500_1200",
+                    "pln_month": 10.31
+                },
+                {
+                    "id": "capacity",
+                    "variant": "1200_2800",
+                    "pln_month": 17.18
+                },
+                {
+                    "id": "capacity",
+                    "variant": "gt2800",
+                    "pln_month": 24.05
+                }
+            ],
+            "tariffs": [
+                {
+                    "code": "G11",
+                    "verified": true,
+                    "zones": [
+                        "all"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "all"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "all": 0.2456
+                            }
+                        }
+                    ],
+                    "fixed": [
+                        {
+                            "id": "network_fixed",
+                            "variant": "1ph",
+                            "pln_month": 7.45
+                        },
+                        {
+                            "id": "network_fixed",
+                            "variant": "3ph",
+                            "pln_month": 10.41
+                        }
+                    ]
+                },
+                {
+                    "code": "G12",
+                    "verified": true,
+                    "note": "Night zone 13-15 and 22-6 (winter time) per the Enea Operator G12 page, confirmed 2026-11-05.",
+                    "zones": [
+                        "day",
+                        "night"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "night",
+                            "hours": [
+                                [
+                                    13,
+                                    15
+                                ],
+                                [
+                                    22,
+                                    6
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "day"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "day": 0.2779,
+                                "night": 0.0913
+                            }
+                        }
+                    ],
+                    "fixed": [
+                        {
+                            "id": "network_fixed",
+                            "variant": "1ph",
+                            "pln_month": 9.59
+                        },
+                        {
+                            "id": "network_fixed",
+                            "variant": "3ph",
+                            "pln_month": 14.56
+                        }
+                    ]
+                },
+                {
+                    "code": "G12w",
+                    "verified": true,
+                    "zones": [
+                        "peak",
+                        "offpeak"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "offpeak",
+                            "days": "free"
+                        },
+                        {
+                            "zone": "peak",
+                            "days": "workday",
+                            "hours": [
+                                [
+                                    6,
+                                    21
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "offpeak"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.2702,
+                                "offpeak": 0.0813
+                            }
+                        }
+                    ],
+                    "fixed": [
+                        {
+                            "id": "network_fixed",
+                            "variant": "1ph",
+                            "pln_month": 16.85
+                        },
+                        {
+                            "id": "network_fixed",
+                            "variant": "3ph",
+                            "pln_month": 26.23
+                        }
+                    ]
+                },
+                {
+                    "code": "G13active",
+                    "verified": true,
+                    "note": "Zones and distribution rates from the Enea Operator 2026 tariff extract.",
+                    "zones": [
+                        "recommended",
+                        "normal",
+                        "restriction"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "recommended",
+                            "months": [
+                                1
+                            ],
+                            "hours": [
+                                [
+                                    23,
+                                    6
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "restriction",
+                            "months": [
+                                1
+                            ],
+                            "hours": [
+                                [
+                                    7,
+                                    10
+                                ],
+                                [
+                                    15,
+                                    20
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "recommended",
+                            "months": [
+                                2
+                            ],
+                            "hours": [
+                                [
+                                    23,
+                                    6
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "restriction",
+                            "months": [
+                                2
+                            ],
+                            "hours": [
+                                [
+                                    7,
+                                    9
+                                ],
+                                [
+                                    16,
+                                    21
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "recommended",
+                            "months": [
+                                3
+                            ],
+                            "hours": [
+                                [
+                                    10,
+                                    16
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "restriction",
+                            "months": [
+                                3
+                            ],
+                            "hours": [
+                                [
+                                    6,
+                                    9
+                                ],
+                                [
+                                    16,
+                                    23
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "recommended",
+                            "months": [
+                                4
+                            ],
+                            "hours": [
+                                [
+                                    10,
+                                    16
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "restriction",
+                            "months": [
+                                4
+                            ],
+                            "hours": [
+                                [
+                                    6,
+                                    9
+                                ],
+                                [
+                                    18,
+                                    23
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "recommended",
+                            "months": [
+                                5
+                            ],
+                            "hours": [
+                                [
+                                    9,
+                                    17
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "restriction",
+                            "months": [
+                                5
+                            ],
+                            "hours": [
+                                [
+                                    6,
+                                    9
+                                ],
+                                [
+                                    18,
+                                    23
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "recommended",
+                            "months": [
+                                6
+                            ],
+                            "hours": [
+                                [
+                                    9,
+                                    17
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "restriction",
+                            "months": [
+                                6
+                            ],
+                            "hours": [
+                                [
+                                    6,
+                                    9
+                                ],
+                                [
+                                    18,
+                                    23
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "recommended",
+                            "months": [
+                                7
+                            ],
+                            "hours": [
+                                [
+                                    9,
+                                    17
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "restriction",
+                            "months": [
+                                7
+                            ],
+                            "hours": [
+                                [
+                                    6,
+                                    9
+                                ],
+                                [
+                                    18,
+                                    23
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "recommended",
+                            "months": [
+                                8
+                            ],
+                            "hours": [
+                                [
+                                    9,
+                                    17
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "restriction",
+                            "months": [
+                                8
+                            ],
+                            "hours": [
+                                [
+                                    6,
+                                    9
+                                ],
+                                [
+                                    18,
+                                    23
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "recommended",
+                            "months": [
+                                9
+                            ],
+                            "hours": [
+                                [
+                                    10,
+                                    16
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "restriction",
+                            "months": [
+                                9
+                            ],
+                            "hours": [
+                                [
+                                    6,
+                                    9
+                                ],
+                                [
+                                    17,
+                                    23
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "recommended",
+                            "months": [
+                                10
+                            ],
+                            "hours": [
+                                [
+                                    10,
+                                    16
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "restriction",
+                            "months": [
+                                10
+                            ],
+                            "hours": [
+                                [
+                                    7,
+                                    9
+                                ],
+                                [
+                                    16,
+                                    23
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "recommended",
+                            "months": [
+                                11
+                            ],
+                            "hours": [
+                                [
+                                    23,
+                                    6
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "restriction",
+                            "months": [
+                                11
+                            ],
+                            "hours": [
+                                [
+                                    7,
+                                    9
+                                ],
+                                [
+                                    14,
+                                    21
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "recommended",
+                            "months": [
+                                12
+                            ],
+                            "hours": [
+                                [
+                                    23,
+                                    6
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "restriction",
+                            "months": [
+                                12
+                            ],
+                            "hours": [
+                                [
+                                    7,
+                                    10
+                                ],
+                                [
+                                    13,
+                                    20
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "normal"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "recommended": 0.073,
+                                "normal": 0.2456,
+                                "restriction": 0.3032
+                            }
+                        }
+                    ],
+                    "fixed": [
+                        {
+                            "id": "network_fixed",
+                            "variant": "1ph",
+                            "pln_month": 9.59
+                        },
+                        {
+                            "id": "network_fixed",
+                            "variant": "3ph",
+                            "pln_month": 14.56
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "pge",
+            "name": "PGE Dystrybucja",
+            "source": "https://pgedystrybucja.pl/content/download/6afb41dafda80868a372ec265acb1d28/file/stawki-brutto_od_01.02.2026.pdf%3FinLanguage%3Dpol-PL%26version%3D5%26contentId%3D1212",
+            "components": [
+                {
+                    "id": "quality",
+                    "from": "2026-01-01",
+                    "rates": {
+                        "*": 0.0331
+                    }
+                },
+                {
+                    "id": "quality",
+                    "from": "2026-02-01",
+                    "rates": {
+                        "*": 0.0332
+                    }
+                },
+                {
+                    "id": "oze",
+                    "from": "2026-01-01",
+                    "rates": {
+                        "*": 0.0073
+                    }
+                },
+                {
+                    "id": "cogeneration",
+                    "from": "2026-01-01",
+                    "rates": {
+                        "*": 0.003
+                    }
+                }
+            ],
+            "fixed": [],
+            "tariffs": [
+                {
+                    "code": "G11",
+                    "verified": true,
+                    "note": "Gross rates converted to net; cross-checked to the grosz with akademia-fotowoltaiki.pl (2026).",
+                    "zones": [
+                        "all_day"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "all_day"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "all_day": 0.3469
+                            }
+                        }
+                    ],
+                    "fixed": []
+                },
+                {
+                    "code": "G12",
+                    "verified": true,
+                    "note": "Gross rates converted to net; cross-checked to the grosz with akademia-fotowoltaiki.pl (2026).",
+                    "zones": [
+                        "peak",
+                        "offpeak"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "offpeak",
+                            "months": [
+                                4,
+                                5,
+                                6,
+                                7,
+                                8,
+                                9
+                            ],
+                            "hours": [
+                                [
+                                    15,
+                                    17
+                                ],
+                                [
+                                    22,
+                                    6
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "offpeak",
+                            "months": [
+                                1,
+                                2,
+                                3,
+                                10,
+                                11,
+                                12
+                            ],
+                            "hours": [
+                                [
+                                    13,
+                                    15
+                                ],
+                                [
+                                    22,
+                                    6
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "peak"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.4014,
+                                "offpeak": 0.0765
+                            }
+                        }
+                    ],
+                    "fixed": []
+                },
+                {
+                    "code": "G12w",
+                    "verified": true,
+                    "note": "Gross rates converted to net; cross-checked to the grosz with akademia-fotowoltaiki.pl (2026).",
+                    "zones": [
+                        "peak",
+                        "offpeak"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "offpeak",
+                            "days": "free"
+                        },
+                        {
+                            "zone": "offpeak",
+                            "months": [
+                                4,
+                                5,
+                                6,
+                                7,
+                                8,
+                                9
+                            ],
+                            "hours": [
+                                [
+                                    15,
+                                    17
+                                ],
+                                [
+                                    22,
+                                    6
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "offpeak",
+                            "months": [
+                                1,
+                                2,
+                                3,
+                                10,
+                                11,
+                                12
+                            ],
+                            "hours": [
+                                [
+                                    13,
+                                    15
+                                ],
+                                [
+                                    22,
+                                    6
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "peak"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.4276,
+                                "offpeak": 0.0845
+                            }
+                        }
+                    ],
+                    "fixed": []
+                },
+                {
+                    "code": "G12n",
+                    "verified": true,
+                    "note": "Gross rates converted to net; cross-checked to the grosz with akademia-fotowoltaiki.pl (2026).",
+                    "zones": [
+                        "peak",
+                        "offpeak"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "peak",
+                            "days": "mon_sat",
+                            "hours": [
+                                [
+                                    5,
+                                    1
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "offpeak"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.347,
+                                "offpeak": 0.0349
+                            }
+                        }
+                    ],
+                    "fixed": []
+                }
+            ]
+        },
+        {
+            "id": "tauron",
+            "name": "TAURON Dystrybucja",
+            "source": "https://www.tauron-dystrybucja.pl/-/media/offer-documents/dystrybucja/aktualna-taryfa/taryfa-tauron-dystrybucja-2026_ocr.ashx",
+            "components": [
+                {
+                    "id": "quality",
+                    "from": "2026-01-01",
+                    "rates": {
+                        "*": 0.0331
+                    }
+                },
+                {
+                    "id": "quality",
+                    "from": "2026-02-01",
+                    "rates": {
+                        "*": 0.0332
+                    }
+                },
+                {
+                    "id": "oze",
+                    "from": "2026-01-01",
+                    "rates": {
+                        "*": 0.0073
+                    }
+                },
+                {
+                    "id": "cogeneration",
+                    "from": "2026-01-01",
+                    "rates": {
+                        "*": 0.003
+                    }
+                }
+            ],
+            "fixed": [],
+            "tariffs": [
+                {
+                    "code": "G11",
+                    "verified": true,
+                    "note": "Gross rates converted to net; cross-checked to the grosz with akademia-fotowoltaiki.pl (2026).",
+                    "zones": [
+                        "all_day"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "all_day"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "all_day": 0.2464
+                            }
+                        }
+                    ],
+                    "fixed": []
+                },
+                {
+                    "code": "G12",
+                    "verified": false,
+                    "note": "Gross rates converted to net; akademia-fotowoltaiki.pl differs by 0.01 zl/kWh on distribution (it quotes it with the common fees), not resolved.",
+                    "zones": [
+                        "peak",
+                        "offpeak"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "offpeak",
+                            "hours": [
+                                [
+                                    13,
+                                    15
+                                ],
+                                [
+                                    22,
+                                    6
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "peak"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.2841,
+                                "offpeak": 0.0558
+                            }
+                        }
+                    ],
+                    "fixed": []
+                },
+                {
+                    "code": "G12w",
+                    "verified": true,
+                    "note": "Gross rates converted to net; cross-checked to the grosz with akademia-fotowoltaiki.pl (2026).",
+                    "zones": [
+                        "peak",
+                        "offpeak"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "offpeak",
+                            "days": "free"
+                        },
+                        {
+                            "zone": "offpeak",
+                            "hours": [
+                                [
+                                    13,
+                                    15
+                                ],
+                                [
+                                    22,
+                                    6
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "peak"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.3298,
+                                "offpeak": 0.0512
+                            }
+                        }
+                    ],
+                    "fixed": []
+                },
+                {
+                    "code": "G13",
+                    "verified": true,
+                    "note": "Zones and network rates checked against the TAURON Dystrybucja 2026 tariff (URE DRE.WRE.4211.54.8.2025.ASa1): section 2.2 p. 11, table p. 43. Meters keep winter time unless they switch the zones automatically (p. 12).",
+                    "zones": [
+                        "morning_peak",
+                        "afternoon_peak",
+                        "offpeak"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "offpeak",
+                            "days": "free"
+                        },
+                        {
+                            "zone": "morning_peak",
+                            "months": [
+                                4,
+                                5,
+                                6,
+                                7,
+                                8,
+                                9
+                            ],
+                            "hours": [
+                                [
+                                    7,
+                                    13
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "afternoon_peak",
+                            "months": [
+                                4,
+                                5,
+                                6,
+                                7,
+                                8,
+                                9
+                            ],
+                            "hours": [
+                                [
+                                    19,
+                                    22
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "morning_peak",
+                            "months": [
+                                1,
+                                2,
+                                3,
+                                10,
+                                11,
+                                12
+                            ],
+                            "hours": [
+                                [
+                                    7,
+                                    13
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "afternoon_peak",
+                            "months": [
+                                1,
+                                2,
+                                3,
+                                10,
+                                11,
+                                12
+                            ],
+                            "hours": [
+                                [
+                                    16,
+                                    21
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "offpeak"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "morning_peak": 0.2203,
+                                "afternoon_peak": 0.3898,
+                                "offpeak": 0.0392
+                            }
+                        }
+                    ],
+                    "fixed": []
+                }
+            ]
+        },
+        {
+            "id": "energa",
+            "name": "Energa-Operator",
+            "source": "https://bip.ure.gov.pl/download/3/20347/EnergaOperator.pdf",
+            "components": [
+                {
+                    "id": "quality",
+                    "from": "2026-01-01",
+                    "rates": {
+                        "*": 0.0331
+                    }
+                },
+                {
+                    "id": "quality",
+                    "from": "2026-02-01",
+                    "rates": {
+                        "*": 0.0332
+                    }
+                },
+                {
+                    "id": "oze",
+                    "from": "2026-01-01",
+                    "rates": {
+                        "*": 0.0073
+                    }
+                },
+                {
+                    "id": "cogeneration",
+                    "from": "2026-01-01",
+                    "rates": {
+                        "*": 0.003
+                    }
+                }
+            ],
+            "fixed": [],
+            "tariffs": [
+                {
+                    "code": "G11",
+                    "verified": true,
+                    "note": "Gross rates converted to net; cross-checked to the grosz with akademia-fotowoltaiki.pl (2026).",
+                    "zones": [
+                        "all_day"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "all_day"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "all_day": 0.3485
+                            }
+                        }
+                    ],
+                    "fixed": []
+                },
+                {
+                    "code": "G12",
+                    "verified": true,
+                    "note": "Gross rates converted to net; cross-checked to the grosz with akademia-fotowoltaiki.pl (2026).",
+                    "zones": [
+                        "peak",
+                        "offpeak"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "offpeak",
+                            "hours": [
+                                [
+                                    13,
+                                    15
+                                ],
+                                [
+                                    22,
+                                    6
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "peak"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.3844,
+                                "offpeak": 0.0827
+                            }
+                        }
+                    ],
+                    "fixed": []
+                },
+                {
+                    "code": "G12w",
+                    "verified": true,
+                    "note": "Gross rates converted to net; cross-checked to the grosz with akademia-fotowoltaiki.pl (2026).",
+                    "zones": [
+                        "peak",
+                        "offpeak"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "offpeak",
+                            "days": "free"
+                        },
+                        {
+                            "zone": "offpeak",
+                            "hours": [
+                                [
+                                    13,
+                                    15
+                                ],
+                                [
+                                    22,
+                                    6
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "peak"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.4017,
+                                "offpeak": 0.0851
+                            }
+                        }
+                    ],
+                    "fixed": []
+                },
+                {
+                    "code": "G12r",
+                    "verified": true,
+                    "note": "Gross rates converted to net; cross-checked to the grosz with akademia-fotowoltaiki.pl (2026).",
+                    "zones": [
+                        "peak",
+                        "offpeak"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "offpeak",
+                            "hours": [
+                                [
+                                    13,
+                                    16
+                                ],
+                                [
+                                    22,
+                                    7
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "peak"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.364,
+                                "offpeak": 0.0879
+                            }
+                        }
+                    ],
+                    "fixed": []
+                }
+            ]
+        },
+        {
+            "id": "stoen",
+            "name": "Stoen Operator",
+            "source": "https://eon.pl/-/media/Eon/Dokumenty/Obsluga-i-pomoc/Wazne-dokumenty/STOEN_Tabela-zmian-w-Taryfie_2026.ashx",
+            "components": [
+                {
+                    "id": "quality",
+                    "from": "2026-01-01",
+                    "rates": {
+                        "*": 0.0331
+                    }
+                },
+                {
+                    "id": "quality",
+                    "from": "2026-02-01",
+                    "rates": {
+                        "*": 0.0332
+                    }
+                },
+                {
+                    "id": "oze",
+                    "from": "2026-01-01",
+                    "rates": {
+                        "*": 0.0073
+                    }
+                },
+                {
+                    "id": "cogeneration",
+                    "from": "2026-01-01",
+                    "rates": {
+                        "*": 0.003
+                    }
+                }
+            ],
+            "fixed": [],
+            "tariffs": [
+                {
+                    "code": "G11",
+                    "verified": true,
+                    "note": "Gross rates converted to net; cross-checked to the grosz with akademia-fotowoltaiki.pl (2026).",
+                    "zones": [
+                        "all_day"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "all_day"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "all_day": 0.2342
+                            }
+                        }
+                    ],
+                    "fixed": []
+                },
+                {
+                    "code": "G12",
+                    "verified": true,
+                    "note": "Gross rates converted to net; cross-checked to the grosz with akademia-fotowoltaiki.pl (2026).",
+                    "zones": [
+                        "peak",
+                        "offpeak"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "offpeak",
+                            "hours": [
+                                [
+                                    13,
+                                    15
+                                ],
+                                [
+                                    22,
+                                    6
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "peak"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.2545,
+                                "offpeak": 0.0555
+                            }
+                        }
+                    ],
+                    "fixed": []
+                },
+                {
+                    "code": "G12w",
+                    "verified": false,
+                    "note": "Gross rates converted to net; akademia-fotowoltaiki.pl differs by 0.01 zl/kWh on distribution (it quotes it with the common fees), not resolved.",
+                    "zones": [
+                        "peak",
+                        "offpeak"
+                    ],
+                    "rules": [
+                        {
+                            "zone": "offpeak",
+                            "days": "free"
+                        },
+                        {
+                            "zone": "offpeak",
+                            "hours": [
+                                [
+                                    22,
+                                    6
+                                ]
+                            ]
+                        },
+                        {
+                            "zone": "peak"
+                        }
+                    ],
+                    "components": [
+                        {
+                            "id": "network",
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.257,
+                                "offpeak": 0.1079
+                            }
+                        }
+                    ],
+                    "fixed": []
+                }
+            ]
+        }
+    ],
+    "sellers": [
+        {
+            "id": "enea",
+            "name": "Enea Sprzedaż",
+            "osd": [
+                "enea"
+            ],
+            "source": "https://www.enea.pl/media/6583/taryfa-energii-elektrycznej-dla-odbiorcow-w-grupie-taryfowej-g-od-01012026-r.pdf",
+            "products": [
+                {
+                    "id": "enea_g11_2026",
+                    "name": "Dzień i noc",
+                    "tariff": "G11",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "all": 0.498
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "enea_g12_2026",
+                    "name": "Ciepły dom",
+                    "tariff": "G12",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "day": 0.5779,
+                                "night": 0.3369
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "enea_g12w_2026",
+                    "name": "Mój weekend",
+                    "tariff": "G12w",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.6518,
+                                "offpeak": 0.3465
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "enea_g13active_2026",
+                    "name": "G13active",
+                    "tariff": "G13active",
+                    "verified": false,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "recommended": 0.2714,
+                                "normal": 0.498,
+                                "restriction": 0.6454
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "pge_obrot",
+            "name": "PGE Obrót",
+            "osd": [
+                "pge"
+            ],
+            "source": "https://bip.ure.gov.pl/download/3/20342/PGEObrot.pdf",
+            "products": [
+                {
+                    "id": "pge_g11_2026",
+                    "name": "Komfortowa",
+                    "tariff": "G11",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "all_day": 0.4982
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "pge_g12_2026",
+                    "name": "Elastyczna",
+                    "tariff": "G12",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.5656,
+                                "offpeak": 0.3718
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "pge_g12w_2026",
+                    "name": "Weekendowa",
+                    "tariff": "G12w",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.5821,
+                                "offpeak": 0.4235
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "pge_g12n_2026",
+                    "name": "Niedzielna",
+                    "tariff": "G12n",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.5511,
+                                "offpeak": 0.3912
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "tauron_sprzedaz",
+            "name": "TAURON Sprzedaż",
+            "osd": [
+                "tauron"
+            ],
+            "source": "https://bip.ure.gov.pl/download/3/20340/TauronSprzedaz.pdf",
+            "products": [
+                {
+                    "id": "tauron_g11_2026",
+                    "name": "Taryfa URE",
+                    "tariff": "G11",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "all_day": 0.497
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "tauron_g12_2026",
+                    "name": "Taryfa URE",
+                    "tariff": "G12",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.543,
+                                "offpeak": 0.413
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "tauron_g12w_2026",
+                    "name": "Taryfa URE",
+                    "tariff": "G12w",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.622,
+                                "offpeak": 0.413
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "tauron_g13_2026",
+                    "name": "Taryfa URE",
+                    "tariff": "G13",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "morning_peak": 0.4668,
+                                "afternoon_peak": 0.778,
+                                "offpeak": 0.421
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "energa_obrot",
+            "name": "Energa Obrót",
+            "osd": [
+                "energa"
+            ],
+            "source": "https://bip.ure.gov.pl/download/3/20346/ENERGAOBROT.pdf",
+            "products": [
+                {
+                    "id": "energa_g11_2026",
+                    "name": "Podstawowa",
+                    "tariff": "G11",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "all_day": 0.4968
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "energa_g12_2026",
+                    "name": "Tanie godziny",
+                    "tariff": "G12",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.5789,
+                                "offpeak": 0.3753
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "energa_g12w_2026",
+                    "name": "Noce i weekendy",
+                    "tariff": "G12w",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.6057,
+                                "offpeak": 0.394
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "energa_g12r_2026",
+                    "name": "Ekonomiczna dolina",
+                    "tariff": "G12r",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.6667,
+                                "offpeak": 0.3017
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "eon_polska",
+            "name": "E.ON Polska",
+            "osd": [
+                "stoen"
+            ],
+            "source": "https://eon.pl/-/media/eon/dokumenty/dla-domu/taryfa-energii-elektrycznej-eon-polska-sa-dla-grup-taryfowych-g--obowizuje-od-dnia-01_01_2026.ashx",
+            "products": [
+                {
+                    "id": "eon_g11_2026",
+                    "name": "Najprostsza dla Ciebie",
+                    "tariff": "G11",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "all_day": 0.5
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "eon_g12_2026",
+                    "name": "Najprostsza dzień i noc",
+                    "tariff": "G12",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.5344,
+                                "offpeak": 0.4245
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "eon_g12w_2026",
+                    "name": "Taniej po godzinach",
+                    "tariff": "G12w",
+                    "verified": true,
+                    "energy": [
+                        {
+                            "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.5244,
+                                "offpeak": 0.4395
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

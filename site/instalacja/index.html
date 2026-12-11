@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pl" data-theme="dark">
+<head>
+    <!-- @include head -->
+    <title>Instalacja VoltEMS z Marketplace, krok po kroku</title>
+    <meta name="description" content="Jak zainstalować VoltEMS w Home Assistant z Marketplace: dodanie repozytorium, kreator falownika, bateria i taryfa." />
+    <link rel="canonical" href="https://voltems.pl/instalacja/" />
+    <meta property="og:title" content="Instalacja VoltEMS z Marketplace" />
+    <meta property="og:description" content="Pięć kroków od Marketplace do pierwszego planu AUTO." />
+    <meta property="og:url" content="https://voltems.pl/instalacja/" />
+</head>
+<body>
+    <!-- @include header -->
+    <main id="tresc" class="page">
+        <div class="wrap">
+            <div class="section-head">
+                <h1>Instalacja</h1>
+                <p class="lead">Potrzebujesz Home Assistant 2026.11 lub nowszego (Marketplace jest w nim wbudowany) oraz falownika Deye widocznego w Home Assistant. Całość zajmuje kilka minut.</p>
+            </div>
+            <ol class="steps">
+                <li><div>
+                    <h3>Dodaj VoltEMS w Marketplace</h3>
+                    <p>Kliknij przycisk poniżej. Otworzy VoltEMS w Marketplace Twojego Home Assistant.</p>
+                    <p><a class="button primary" href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=Fificzu&amp;repository=voltems&amp;category=integration"><!-- @icon mdiDownload -->Otwórz w Marketplace</a></p>
+                    <p class="muted">Albo ręcznie: dodaj w Marketplace własne repozytorium <code>https://github.com/Fificzu/voltems</code> z kategorią <strong>Integracja</strong>.</p>
+                </div></li>
+                <li><div>
+                    <h3>Pobierz i zrestartuj</h3>
+                    <p>Pobierz <strong>VoltEMS</strong> w Marketplace, a potem zrestartuj Home Assistant.</p>
+                </div></li>
+                <li><div>
+                    <h3>Dodaj integrację</h3>
+                    <p>Wejdź w <strong>Ustawienia → Urządzenia i usługi → Dodaj integrację → VoltEMS</strong>. Kreator dopasuje encje falownika i pokaże status każdego pola. Dla dodatku Sunsynk/Deye Inverter (kellerza) robi to automatycznie.</p>
+                </div></li>
+                <li><div>
+                    <h3>Podaj baterię i taryfę</h3>
+                    <p>Otwórz <strong>VoltEMS</strong> w bocznym menu. Panel poprosi o pojemność baterii, rezerwę i koszt jej zużycia oraz o operatora, sprzedawcę i zegar licznika. Prognozę PV z Solcast możesz dodać od razu albo później.</p>
+                </div></li>
+                <li><div>
+                    <h3>Gotowe</h3>
+                    <p>VoltEMS zaczyna od trybu podglądu: liczy plan i pokazuje, co by zrobił. Dalsze zmiany robisz w panelu, w <strong>Więcej → Ustawienia</strong>.</p>
+                </div></li>
+            </ol>
+            <p class="notice">Sterowanie falownikiem jest domyślnie wyłączone. Włączysz je po liście kontrolnej w zakładce Harmonogram. Wcześniej wyłącz sterowanie w innych systemach, które zmieniają ustawienia falownika.</p>
+        </div>
+    </main>
+    <!-- @include footer -->
+</body>
+</html>

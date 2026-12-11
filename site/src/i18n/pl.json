@@ -1,0 +1,132 @@
+{
+    "theme": {
+        "to_light": "Włącz jasny motyw",
+        "to_dark": "Włącz ciemny motyw"
+    },
+    "plan": {
+        "hour": "{from}:00–{to}:00",
+        "soc": "Bateria po tej godzinie: {soc} %",
+        "buy": "Zakup {value} zł/kWh",
+        "sell": "Sprzedaż {value} zł/kWh",
+        "pv": "PV {value} kWh",
+        "load": "Dom {value} kWh",
+        "chart_label": "Plan baterii na 24 godziny: poziom naładowania i akcja w każdej godzinie. Strzałkami wybierzesz godzinę.",
+        "hour_button": "{hour}:00, {action}"
+    },
+    "gallery": {
+        "close": "Zamknij podgląd",
+        "previous": "Poprzedni zrzut",
+        "next": "Następny zrzut"
+    },
+    "sim": {
+        "title": "Twój dom",
+        "house": "Dom podobny do Twojego",
+        "houses": {
+            "heat_pump_evening": "Pompa ciepła, zużycie wieczorem",
+            "remote_work": "Praca zdalna, zużycie w dzień",
+            "family_ev": "Rodzina z autem elektrycznym",
+            "small_home": "Mały dom, mała bateria"
+        },
+        "house_hint": "Wybór domu wypełnia pola niżej. Każde możesz zmienić.",
+        "location": "Lokalizacja",
+        "cities": {
+            "bialystok": "Białystok",
+            "bydgoszcz": "Bydgoszcz",
+            "gdansk": "Gdańsk",
+            "gorzow": "Gorzów Wielkopolski",
+            "katowice": "Katowice",
+            "kielce": "Kielce",
+            "krakow": "Kraków",
+            "lublin": "Lublin",
+            "lodz": "Łódź",
+            "olsztyn": "Olsztyn",
+            "opole": "Opole",
+            "poznan": "Poznań",
+            "rzeszow": "Rzeszów",
+            "szczecin": "Szczecin",
+            "torun": "Toruń",
+            "warszawa": "Warszawa",
+            "wroclaw": "Wrocław",
+            "zielona_gora": "Zielona Góra"
+        },
+        "roof": "Fotowoltaika",
+        "pv_kwp": "Moc instalacji (kWp)",
+        "tilt": "Nachylenie paneli (°)",
+        "azimuth": "Kierunek",
+        "azimuths": {
+            "-90": "Wschód",
+            "-45": "Południowy wschód",
+            "0": "Południe",
+            "45": "Południowy zachód",
+            "90": "Zachód"
+        },
+        "inverter_title": "Falownik i bateria",
+        "inverter": "Falownik Deye",
+        "inverter_phases": "{name} ({phases}-fazowy)",
+        "export_limit": "Limit oddawania do sieci (kW)",
+        "battery_kwh": "Pojemność baterii (kWh)",
+        "reserve_soc": "Rezerwa baterii (%)",
+        "tariff_title": "Taryfa",
+        "osd": "Operator sieci",
+        "product": "Taryfa i sprzedawca",
+        "product_option": "{tariff}: {product}",
+        "usage_title": "Zużycie",
+        "annual_kwh": "Zużycie roczne bez dodatków (kWh)",
+        "profile": "Kiedy zużywasz najwięcej",
+        "profiles": {
+            "evening": "Rano i wieczorem",
+            "day": "W ciągu dnia",
+            "flat": "Równo przez całą dobę"
+        },
+        "addons": "Dodatkowo w domu",
+        "addon": {
+            "heat_pump": "Pompa ciepła",
+            "ev_night": "Auto elektryczne ładowane w nocy",
+            "remote_work": "Praca zdalna w dni robocze",
+            "air_conditioning": "Klimatyzacja",
+            "boiler": "Bojler elektryczny"
+        },
+        "weather": "Pogoda",
+        "weathers": {
+            "live": "Prognoza",
+            "sunny": "Słońce",
+            "variable": "Zmiennie",
+            "cloudy": "Pochmurno"
+        },
+        "weather_hint": "Prognoza to prawdziwa pogoda z Open-Meteo na dziś i jutro dla wybranej lokalizacji.",
+        "reset": "Przywróć dom",
+        "share": "Kopiuj link do tej symulacji",
+        "shared": "Link skopiowany",
+        "invalid": "Sprawdź pole: {field}",
+        "device": "Widok",
+        "desktop": "Komputer",
+        "phone": "Telefon",
+        "settings_toggle": "Ustawienia symulacji",
+        "status": {
+            "python": "Uruchamiam planer w przeglądarce…",
+            "data": "Pobieram ceny PSE i pogodę…",
+            "plan": "Liczę plan…",
+            "ready": "Plan aktualny",
+            "error": "Nie udało się uruchomić symulatora: {detail}. Odśwież stronę; jeśli to nie pomoże, przeglądarka może nie obsługiwać WebAssembly.",
+            "fallback": "PSE nie odpowiada: ceny sprzedaży z przykładowego dnia.",
+            "python_progress": "Pobieram planer do przeglądarki: {percent} % (ok. 9 MB, potem z pamięci przeglądarki)…",
+            "no_weather": "Open-Meteo nie odpowiada: produkcja PV z modelu bezchmurnego nieba.",
+            "no_tomorrow": "Ceny na jutro PSE publikuje ok. 14:00, do tego czasu sprzedaż jutro jest szacowana."
+        },
+        "time": {
+            "live": "Na żywo",
+            "back": "−1 h",
+            "back_label": "Godzina wstecz",
+            "back_half": "−30 min",
+            "back_half_label": "Pół godziny wstecz",
+            "forward_half": "+30 min",
+            "forward_half_label": "Pół godziny do przodu",
+            "forward": "+1 h",
+            "forward_label": "Godzina do przodu",
+            "play": "Odtwórz",
+            "pause": "Pauza",
+            "slider": "Godzina symulacji: dziś i jutro",
+            "clock": "{day}, {hour}:{minute}"
+        }
+    }
+}

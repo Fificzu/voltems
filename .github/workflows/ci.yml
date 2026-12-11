@@ -1,0 +1,127 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  # By hand (Actions -> CI -> Run workflow) and daily: HACS and hassfest rules change over time,
+  # the Marketplace catalog expects both to keep passing.
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * *"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python (ruff, mypy, pytest)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # setup-uv publishes no major tags (only vX.Y.Z), so pin to a commit SHA.
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      # Coverage is reported (log and job summary), not enforced.
+      - run: uv run pytest --cov --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"
+
+  frontend:
+    name: Frontend (tsc, biome, vitest, build)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx biome ci .
+      - run: npm run coverage
+      - run: npm run build
+      - run: npm run site:build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: panel-bundle
+          path: custom_components/voltems/frontend/voltems-panel.js*
+          retention-days: 7
+
+  hassfest:
+    name: hassfest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    name: HACS validation
+    runs-on: ubuntu-latest
+    steps:
+      # The action validates public repositories only. Asked live, not from the event: a scheduled
+      # run has no repository in its payload and a re-run keeps the old one.
+      - name: Repository visibility
+        id: visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # A failed call fails the job: never a silent "skipped".
+        run: |
+          private=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .private)
+          test "$private" = true || test "$private" = false
+          echo "private=$private" >> "$GITHUB_OUTPUT"
+      - name: Skipped while private
+        if: steps.visibility.outputs.private != 'false'
+        run: echo "::notice::The repository is private, HACS validation runs once it is public."
+      # No ignored checks: the Marketplace catalog does not accept them. Brand images ship in the
+      # integration (custom_components/voltems/brand).
+      - if: steps.visibility.outputs.private == 'false'
+        uses: hacs/action@main
+        with:
+          category: integration
+
+  release:
+    name: Release ZIP
+    # HACS passes without validating while the repo is private; a failure blocks the release.
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') && !cancelled()
+      && needs.python.result == 'success' && needs.frontend.result == 'success'
+      && needs.hassfest.result == 'success' && needs.hacs.result != 'failure'
+    needs: [python, frontend, hassfest, hacs]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Tag must match manifest version
+        run: |
+          version=$(jq -r .version custom_components/voltems/manifest.json)
+          test "v${version}" = "${GITHUB_REF_NAME}" || {
+            echo "::error::Tag ${GITHUB_REF_NAME} != manifest version v${version}"; exit 1; }
+      - run: npm run build
+      - name: Release notes from CHANGELOG.md
+        run: node scripts/release.ts notes "${GITHUB_REF_NAME#v}" > release-notes.md
+      # HACS (zip_release) extracts the archive into custom_components/voltems/.
+      - name: Package
+        working-directory: custom_components/voltems
+        run: zip -r "${GITHUB_WORKSPACE}/voltems.zip" . -x '*/__pycache__/*' '*.pyc' '*/.gitkeep' '*.map'
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: voltems.zip
+          body_path: release-notes.md
+          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
