@@ -24,6 +24,8 @@ export interface AutoSettings {
 export interface StormCandidate {
     entity_id: string;
     name: string;
+    /** Looks like a weather alert by its name; listed first (D-146). */
+    suggested: boolean;
 }
 
 export interface PlannedHour {

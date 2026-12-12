@@ -542,10 +542,10 @@ export class ScheduleMock {
             case "voltems/auto/storm_candidates":
                 return {
                     candidates: [
-                        { entity_id: "binary_sensor.imgw_burze", name: "IMGW: burze" },
                         {
-                            entity_id: "input_boolean.rezerwa_blackout",
-                            name: "Rezerwa na blackout",
+                            entity_id: "binary_sensor.imgw_burze",
+                            name: "IMGW: burze",
+                            suggested: true,
                         },
                         {
                             // Long names are common (weather integrations): the select must not
@@ -553,7 +553,25 @@ export class ScheduleMock {
                             entity_id:
                                 "binary_sensor.ostrzezenie_meteorologiczne_burze_z_gradem_powiat",
                             name: "Ostrzeżenie meteorologiczne: burze z gradem (powiat poznański)",
+                            suggested: true,
                         },
+                        // A real home has a hundred or more on/off entities: the search shows.
+                        ...[
+                            "Czujnik ruchu: korytarz",
+                            "Drzwi wejściowe",
+                            "Okno: salon",
+                            "Pralka: pracuje",
+                            "Rezerwa na blackout",
+                            "Router: połączenie",
+                            "Tryb gości",
+                            "Wilgoć: łazienka",
+                            "Zmywarka: problem",
+                            "Łączność falownika",
+                        ].map((name, i) => ({
+                            entity_id: `binary_sensor.preview_${i}`,
+                            name,
+                            suggested: false,
+                        })),
                     ],
                 };
             case "voltems/auto/preview":

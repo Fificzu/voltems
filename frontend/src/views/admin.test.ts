@@ -14,6 +14,7 @@ import "./schedule-review";
 import "./settings-about";
 import "./view-settings";
 import "./settings-tariff";
+import type { VoltemsEntityPicker } from "../components/voltems-entity-picker";
 import type { VoltemsSegmented } from "../components/voltems-segmented";
 import type { VoltemsControlCard } from "./control-card";
 import type { VoltemsControlChecklist } from "./control-checklist";
@@ -849,7 +850,11 @@ describe("settings", () => {
                     sent.push(msg);
                     return {
                         candidates: [
-                            { entity_id: "binary_sensor.imgw_burze", name: "IMGW: burze" },
+                            {
+                                entity_id: "binary_sensor.imgw_burze",
+                                name: "IMGW: burze",
+                                suggested: true,
+                            },
                         ],
                     };
                 }),
@@ -872,7 +877,9 @@ describe("settings", () => {
         const text = () => el.shadowRoot?.textContent ?? "";
         expect(text()).toContain("Rezerwa na burzę lub blackout");
         expect(text()).not.toContain("Rezerwa w czasie alarmu");
-        const select = [...(el.shadowRoot?.querySelectorAll("select") ?? [])].at(-1);
+        const picker = el.shadowRoot?.querySelector<VoltemsEntityPicker>("voltems-entity-picker");
+        await picker?.updateComplete;
+        const select = picker?.shadowRoot?.querySelector("select");
         expect(select).toBeDefined();
         if (!select) return;
         select.value = "binary_sensor.imgw_burze";

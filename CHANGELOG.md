@@ -5,6 +5,12 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+### Zmieniono
+
+- **Wybór encji do rezerwy burzowej z wyszukiwaniem:** przy dłuższej liście (od 10 encji) nad
+  listą jest pole szukania po nazwie lub identyfikatorze, bez względu na polskie znaki.
+  Encje wyglądające na ostrzeżenia pogodowe są w osobnej grupie „Sugerowane”.
+
 ## [1.0.1] - 2026-12-12
 
 ### Naprawiono

@@ -1,6 +1,7 @@
 import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-overlay";
 import { defineOnce } from "../define";
+import "../components/voltems-entity-picker";
 import "../components/voltems-save-status";
 import type { SaveStatus } from "../components/voltems-save-status";
 import { t } from "../i18n/i18n";
@@ -109,32 +110,19 @@ export class VoltemsSettingsAuto extends LitElement {
 
     /** Storm / blackout reserve (D-146): an on/off alert raises the floor of every hour. */
     private renderStorm(d: AutoSettings) {
-        const list = this.candidates ?? [];
-        const known = d.storm_entity === null || list.some((c) => c.entity_id === d.storm_entity);
         // Stacked: entity names are long, a select beside its label grew wider than the card.
-        return html`<label class="stacked">
+        return html`<div class="stacked">
                 <span>${t("settings.auto.storm")}</span>
-                <select
-                    @change=${(e: Event) =>
-                        this.patch({ storm_entity: (e.target as HTMLSelectElement).value || null })}
-                >
-                    <option value="" ?selected=${d.storm_entity === null}>
-                        ${t("settings.auto.storm_off")}
-                    </option>
-                    ${
-                        known
-                            ? nothing
-                            : html`<option value=${d.storm_entity ?? ""} selected>${d.storm_entity}</option>`
-                    }
-                    ${list.map(
-                        (c) =>
-                            html`<option value=${c.entity_id} ?selected=${c.entity_id === d.storm_entity}>
-                                ${c.name} (${c.entity_id})
-                            </option>`,
-                    )}
-                </select>
+                <voltems-entity-picker
+                    .options=${this.candidates ?? []}
+                    .value=${d.storm_entity}
+                    .label=${t("settings.auto.storm")}
+                    .offLabel=${t("settings.auto.storm_off")}
+                    @change=${(e: CustomEvent<{ value: string | null }>) =>
+                        this.patch({ storm_entity: e.detail.value })}
+                ></voltems-entity-picker>
                 <span class="hint">${t("settings.auto.storm_hint")}</span>
-            </label>
+            </div>
             ${
                 d.storm_entity
                     ? html`<label class="field">
@@ -378,11 +366,6 @@ export class VoltemsSettingsAuto extends LitElement {
                 gap: 6px;
                 padding: var(--vem-space-2) 0;
                 border-bottom: 1px solid var(--vem-border);
-            }
-            .stacked select {
-                width: 100%;
-                min-width: 0;
-                text-overflow: ellipsis;
             }
             .stacked .hint {
                 font-size: 12px;

@@ -1366,5 +1366,12 @@
     },
     "overlay": {
         "close": "Zamknij"
+    },
+    "entity_picker": {
+        "search": "Szukaj po nazwie lub identyfikatorze",
+        "count": "Pasuje {shown} z {total}",
+        "none": "Nic nie pasuje",
+        "suggested": "Sugerowane",
+        "others": "Pozostałe"
     }
 }

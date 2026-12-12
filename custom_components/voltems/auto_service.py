@@ -222,20 +222,20 @@ class AutoService:
         state = self.hass.states.get(entity) if entity is not None else None
         return state is not None and state.state == "on"
 
-    def storm_candidates(self) -> list[dict[str, str]]:
-        """On/off entities for the storm reserve, likely alerts first (D-146)."""
-        found = [
-            (
-                not any(h in f"{s.entity_id} {s.name}".lower() for h in STORM_HINTS),
-                s.name.lower(),
-                {"entity_id": s.entity_id, "name": s.name},
-            )
+    def storm_candidates(self) -> list[dict[str, str | bool]]:
+        """On/off entities for the storm reserve, likely alerts first and flagged (D-146)."""
+        found: list[dict[str, str | bool]] = [
+            {
+                "entity_id": s.entity_id,
+                "name": s.name,
+                "suggested": any(h in f"{s.entity_id} {s.name}".lower() for h in STORM_HINTS),
+            }
             for domain in STORM_DOMAINS
             for s in self.hass.states.async_all(domain)
             if not is_own_entity(self.hass, s.entity_id)
         ]
-        found.sort(key=lambda item: (item[0], item[1]))
-        return [item[2] for item in found[:MAX_STORM_CANDIDATES]]
+        found.sort(key=lambda c: (not c["suggested"], str(c["name"]).lower()))
+        return found[:MAX_STORM_CANDIDATES]
 
     @callback
     def _trigger(self) -> None:

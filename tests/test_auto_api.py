@@ -198,7 +198,9 @@ async def test_storm_reserve_raises_every_hour_while_the_alert_is_on(
     ws = await hass_ws_client(hass)
     await call(ws, "auto/mode", mode="auto")
     candidates = (await call(ws, "auto/storm_candidates"))["result"]["candidates"]
-    assert candidates[0]["entity_id"] == STORM  # an alert first
+    assert candidates[0] == {"entity_id": STORM, "name": "Ostrzeżenie burzowe", "suggested": True}
+    door = next(c for c in candidates if c["entity_id"] == "binary_sensor.door")
+    assert door["suggested"] is False
     # VoltEMS's own on/off entities follow the plan: never offered, never accepted.
     own = "binary_sensor.voltems_tou_in_sync"
     assert hass.states.get(own) is not None
