@@ -16,6 +16,7 @@ from typing import Any, Final
 
 from .data.prices import PriceHour
 from .planner.auto import (
+    RESERVE_AT_PP,
     Plan,
     PlanError,
     PlanHourInput,
@@ -45,6 +46,8 @@ SOC_DRIFT_PP: Final = 5.0
 # A drift this large replaces the plan whatever the money says (D-140); a smaller one only when
 # the adopted schedule, replayed from the SOC now, is worse by more than the hysteresis.
 SOC_DRIFT_FORCE_PP: Final = 20.0
+# The fitted schedule's SOC this far from the planner's path over the next 24 h is shown (D-152).
+FIT_DEVIATION_PP: Final = 5.0
 
 
 def settings_signature(inputs: ScheduleInputs, auto: AutoSettings) -> str:
@@ -147,11 +150,36 @@ class Computed:
     v_term: float
     planned_at: float  # perf_counter() after the planner, before slot fitting (D-103)
     soc_path: tuple[float, ...] = ()  # SOC at each plan hour's start under ``schedule`` (D-150)
+    soc_end: float | None = None  # SOC at the end of the last plan hour under ``schedule``
 
     def expected_soc(self) -> dict[str, float]:
         """Hour start (ISO) -> SOC the fitted schedule should have then (drift reference)."""
         path = self.soc_path or tuple(h.soc_start for h in self.plan.hours)
         return {h.start.isoformat(): soc for h, soc in zip(self.plan.hours, path, strict=False)}
+
+    def fitted_ends(self) -> tuple[float, ...]:
+        """SOC at the end of each plan hour under the fitted schedule (empty when unknown)."""
+        if not self.soc_path or self.soc_end is None:
+            return ()
+        return (*self.soc_path[1:], self.soc_end)
+
+
+def fit_notes(
+    plan: Plan, soc_path: Sequence[float], soc_end: float, reserve_short_pp: float
+) -> tuple[str, ...]:
+    """List what the fitted schedule does differently from the planner's path (D-152).
+
+    ``fit_reserve_short``: the six programs miss the reserve the plan reaches. ``fit_deviates``:
+    over the next 24 h the inverter's SOC parts from the plan by more than FIT_DEVIATION_PP.
+    """
+    notes: list[str] = []
+    if reserve_short_pp > RESERVE_AT_PP:
+        notes.append("fit_reserve_short")
+    ends = (*soc_path[1:], soc_end)
+    day = plan.hours[:HOURS_PER_DAY]
+    if any(abs(end - h.soc_end) > FIT_DEVIATION_PP for h, end in zip(day, ends, strict=False)):
+        notes.append("fit_deviates")
+    return tuple(notes)
 
 
 def compute(
@@ -198,6 +226,9 @@ def compute(
     # The inverter follows the fitted schedule, not the planner's path: merged slots may charge
     # earlier, so the drift check expects what the schedule does (D-150).
     run = schedule_cost(fitted.schedule, result, settings, inputs.tz, v_term)
+    notes = fit_notes(result, run.soc_path, run.soc_end, run.reserve_short_pp)
+    if notes:
+        result = replace(result, notes=(*result.notes, *notes))
     return Computed(
         plan=result,
         schedule=fitted.schedule,
@@ -206,6 +237,7 @@ def compute(
         v_term=v_term,
         planned_at=planned_at,
         soc_path=run.soc_path,
+        soc_end=run.soc_end,
     )
 
 
@@ -223,8 +255,23 @@ def plan_snapshot(computed: Computed, *, reason: str, gain: float | None) -> dic
         "loss_pln": round(computed.loss, 2),
         "reason": reason,
         "gain_pln": round(gain, 2) if gain is not None else None,
-        "hours": [h.to_dict() for h in plan.hours],
+        "hours": [
+            _with_fitted(h.to_dict(), start, end)
+            for h, start, end in zip(
+                plan.hours,
+                computed.soc_path or (None,) * len(plan.hours),
+                computed.fitted_ends() or (None,) * len(plan.hours),
+                strict=False,
+            )
+        ],
     }
+
+
+def _with_fitted(hour: dict[str, Any], start: float | None, end: float | None) -> dict[str, Any]:
+    """Add the SOC the inverter should follow under the fitted schedule (D-152)."""
+    if start is None or end is None:
+        return hour
+    return {**hour, "fitted_soc_start": round(start, 1), "fitted_soc_end": round(end, 1)}
 
 
 def preview_payload(computed: Computed, auto: AutoSettings, now: datetime) -> dict[str, Any]:
@@ -276,8 +323,9 @@ def adopt_reason(  # noqa: PLR0913 - explicit inputs of a pure function
 ) -> tuple[str | None, float | None]:
     """Why a new plan replaces the adopted one (None: keep it) and the gain when compared.
 
-    In order: the first plan, changed settings, a large SOC drift, a sale of grid energy, a gain
-    of at least the hysteresis, a longer horizon (the adopted plan would run out, D-149).
+    In order: the first plan, changed settings, a large SOC drift, a sale of grid energy, a
+    missed reserve the new schedule keeps (D-152), a gain of at least the hysteresis, a longer
+    horizon (the adopted plan would run out, D-149).
     """
     if adopted is None:
         return "first", None
@@ -297,8 +345,16 @@ def adopt_reason(  # noqa: PLR0913 - explicit inputs of a pure function
     # whatever the money says, the comparison would favour that very sale.
     if old.grid_sold_kwh > new.grid_sold_kwh + grid_sale_tolerance(settings):
         return "grid_sale", None
+    # The adopted schedule would miss the reserve the new one keeps (D-152): the money favours
+    # skipping the charge that fills it, so the hysteresis would keep the miss.
+    if old.reserve_short_pp > RESERVE_AT_PP and new.reserve_short_pp < (
+        old.reserve_short_pp - RESERVE_AT_PP
+    ):
+        return "reserve_short", None
     gain = old.cost - new.cost
-    if gain >= hysteresis_pln:
+    # Money alone never trades a kept reserve for a missed one (D-152).
+    worse_reserve = new.reserve_short_pp > old.reserve_short_pp + RESERVE_AT_PP
+    if gain >= hysteresis_pln and not worse_reserve:
         # A drift is why the plans differ: keep naming it (D-073, D-140).
         return ("soc_drift" if drift > SOC_DRIFT_PP else "better"), gain
     if _reaches_further(plan, adopted):

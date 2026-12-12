@@ -21,6 +21,17 @@ function num(value: number | null | undefined, digits = 2): string {
     return formatNumber(value, digits);
 }
 
+/** Mirrors FIT_DEVIATION_PP (auto_plan.py): the inverter's SOC this far from the plan is shown. */
+const FIT_DEVIATION_PP = 5;
+
+/** The fitted six programs leave the battery away from the plan at this hour's end (D-152). */
+export function fittedOff(hour: PlannedHour): boolean {
+    return (
+        hour.fitted_soc_end !== undefined &&
+        Math.abs(hour.fitted_soc_end - hour.soc_end) > FIT_DEVIATION_PP
+    );
+}
+
 /** Reason params holding a time (ISO), shown as a local time by the caller's formatter. */
 const TIME_PARAMS = new Set(["at"]);
 
@@ -162,6 +173,17 @@ export class VoltemsScheduleAuto extends LitElement {
         </voltems-card>`;
     }
 
+    private renderSoc(hour: PlannedHour) {
+        const off = fittedOff(hour);
+        return html`<span class="soc ${off ? "off" : ""}">
+            ${Math.round(hour.soc_start)}→${Math.round(hour.soc_end)}%${
+                off
+                    ? html`<small>${t("plan.fitted_short", { soc: Math.round(hour.fitted_soc_end ?? 0) })}</small>`
+                    : nothing
+            }
+        </span>`;
+    }
+
     private renderHours(hours: PlannedHour[]) {
         let lastDay = "";
         return html`<voltems-card heading=${t("schedule.auto.hours")}>
@@ -186,7 +208,7 @@ export class VoltemsScheduleAuto extends LitElement {
                         >
                             <span class="hour">${this.time(hour.start)}</span>
                             <span><span class="mode-chip ${MODE_CLASS[hour.action]}">${t(`plan.action.${planActionKey(hour)}`)}</span></span>
-                            <span class="soc">${Math.round(hour.soc_start)}→${Math.round(hour.soc_end)}%</span>
+                            ${this.renderSoc(hour)}
                             ${priceCell("buy", hour.buy, hour.action === "grid_charge")}
                             ${priceCell("sell", hour.sell, hour.action === "battery_sell", hour.sell_estimated)}
                         </button>`;
@@ -216,6 +238,17 @@ export class VoltemsScheduleAuto extends LitElement {
                         ? html`<p class="reason">${reasonText(s, (iso) => this.time(iso, !this.sameDay(iso, s.start)))}</p>
                               <ul class="details">
                                   <li>${t("plan.detail.soc", { from: Math.round(s.soc_start), to: Math.round(s.soc_end) })}</li>
+                                  ${
+                                      s.fitted_soc_start !== undefined &&
+                                      s.fitted_soc_end !== undefined
+                                          ? html`<li class=${fittedOff(s) ? "off" : ""}>
+                                                ${t("plan.detail.fitted", {
+                                                    from: Math.round(s.fitted_soc_start),
+                                                    to: Math.round(s.fitted_soc_end),
+                                                })}
+                                            </li>`
+                                          : nothing
+                                  }
                                   <li>
                                       ${t("plan.detail.prices", { buy: num(s.buy), sell: num(s.sell) })}
                                       ${s.sell_estimated ? t("plan.detail.estimated") : nothing}
@@ -292,6 +325,13 @@ export class VoltemsScheduleAuto extends LitElement {
             .soc {
                 text-align: right;
                 white-space: nowrap;
+            }
+            .soc small {
+                display: block;
+                font-size: 11px;
+            }
+            .off {
+                color: var(--vem-warning);
             }
             .row.head {
                 min-height: 0;

@@ -42,6 +42,9 @@ SELL_NOTHING_KWH: Final = 0.05  # a "sale" selling less from the battery only ex
 # so a little is rounding; beyond this many points of SOC the old schedule must be replaced.
 GRID_SALE_TOLERANCE_PP: Final = 2.0
 GRID_SALE_PENALTY_PLN_KWH: Final = 5.0  # slot merging: avoid merges that sell grid energy
+# Slot merging: per kWh below the reserve the plan reached, per hour (D-152). The replay values
+# energy, not the reserve, so without it merging could drop the charge that fills it (12.12).
+RESERVE_SHORT_PENALTY_PLN_KWH: Final = 5.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -530,6 +533,12 @@ class ScheduleRun:
     # SOC (%) at the start of each plan hour as the inverter would follow the schedule (D-150):
     # what AUTO expects to read, unlike the planner's own path before slot fitting.
     soc_path: tuple[float, ...] = ()
+    soc_end: float = 0.0  # SOC (%) at the end of the last plan hour
+    # Reserve the schedule misses, summed over hours (kWh x h): below the reserve where the plan
+    # reached it, below the plan's SOC where the plan itself fell short of it (D-152).
+    reserve_short_kwh: float = 0.0
+    # Largest gap (SOC points) at an hour's end below what the reserve asked of the plan.
+    reserve_short_pp: float = 0.0
 
 
 def grid_sale_tolerance(settings: PlannerSettings) -> float:
@@ -561,9 +570,11 @@ def schedule_cost(
     total = 0.0
     grid_sold = 0.0
     penalty = 0.0
+    short_kwh = 0.0
+    short_pp = 0.0
     socs: list[float] = []
     for planned in plan.hours:
-        socs.append(100 * e / settings.capacity_kwh if settings.capacity_kwh > 0 else 0.0)
+        socs.append(_pct(e, settings))
         setting = schedule.hours[planned.start.astimezone(tz).hour]
         action, level, floor, target = _control(setting, settings)
         hin = HourInputs(
@@ -588,7 +599,25 @@ def schedule_cost(
         total += result.cost
         penalty += result.penalty
         e = result.e_end
-    return ScheduleRun(total - v_term * e, grid_sold, penalty, tuple(socs))
+        if planned.reserve_soc:
+            wanted = min(float(planned.reserve_soc), planned.soc_end)
+            gap = wanted - _pct(e, settings)
+            if gap > 0:
+                short_kwh += settings.capacity_kwh * gap / 100
+                short_pp = max(short_pp, gap)
+    return ScheduleRun(
+        total - v_term * e,
+        grid_sold,
+        penalty,
+        tuple(socs),
+        soc_end=_pct(e, settings),
+        reserve_short_kwh=short_kwh,
+        reserve_short_pp=short_pp,
+    )
+
+
+def _pct(e_kwh: float, settings: PlannerSettings) -> float:
+    return 100 * e_kwh / settings.capacity_kwh if settings.capacity_kwh > 0 else 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -614,8 +643,8 @@ def fit_slots(  # noqa: PLR0913 - pure, explicit inputs
     """Merge neighbouring ranges, cheapest first, until the program fits (04).
 
     Merging copies the neighbour's hour setting over a range; the candidate that raises the
-    simulated cost least wins, a sale of grid energy counting as a cost (D-087). ``None`` when
-    it cannot be made to fit.
+    simulated cost least wins, a sale of grid energy (D-087) and a missed reserve (D-152)
+    counting as a cost. ``None`` when it cannot be made to fit.
     """
     base_cost = schedule_cost(schedule, plan, settings, tz, v_term).cost
     current = schedule
@@ -641,7 +670,12 @@ def fit_slots(  # noqa: PLR0913 - pure, explicit inputs
                     hours[(minute // 60) % HOURS_PER_DAY] = donor
                 candidate = DaySchedule(tuple(hours))
                 run = schedule_cost(candidate, plan, settings, tz, v_term)
-                cost = run.cost + GRID_SALE_PENALTY_PLN_KWH * run.grid_sold_kwh + run.penalty
+                cost = (
+                    run.cost
+                    + GRID_SALE_PENALTY_PLN_KWH * run.grid_sold_kwh
+                    + RESERVE_SHORT_PENALTY_PLN_KWH * run.reserve_short_kwh
+                    + run.penalty
+                )
                 if best is None or cost < best[0] - 1e-9:
                     best = (cost, candidate)
         assert best is not None

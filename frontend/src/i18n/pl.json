@@ -592,6 +592,7 @@
                 "settings": "zmiana ustawień",
                 "soc_drift": "bateria odbiegła od planu",
                 "grid_sale": "stary plan sprzedawałby energię z sieci",
+                "reserve_short": "stary plan nie utrzymałby rezerwy",
                 "better": "lepszy o {gain} zł",
                 "storm_reserve": "rezerwa burzowa włączona albo wyłączona",
                 "horizon": "plan sięga dalej (nowy dzień albo nowe ceny)"
@@ -603,7 +604,9 @@
                 "sell_unknown": "Brak ceny sprzedaży dla części godzin (bez eksportu).",
                 "reserve_incomplete": "Rezerwa na dzień tani nie zdąży się naładować w całości (za mało tanich godzin albo mocy ładowania).",
                 "zone_unknown": "Dla części godzin nie znam strefy taryfy. Arbitraż w trybie Jedno okno nie ładuje wtedy z sieci.",
-                "storm_reserve": "Alarm burzowy: każda godzina trzyma rezerwę na wypadek braku prądu."
+                "storm_reserve": "Alarm burzowy: każda godzina trzyma rezerwę na wypadek braku prądu.",
+                "fit_reserve_short": "Po połączeniu w 6 programów falownik nie utrzyma rezerwy. Sprawdź godziny oznaczone w planie.",
+                "fit_deviates": "Po połączeniu w 6 programów falownik odbiega od planu o ponad 5 pp. Oznaczone godziny pokazują SOC falownika."
             }
         },
         "topup": {
@@ -630,6 +633,7 @@
                 "soc_drift": "SOC",
                 "better": "lepszy",
                 "grid_sale": "sieć",
+                "reserve_short": "rezerwa",
                 "storm_reserve": "burza",
                 "horizon": "horyzont"
             }
@@ -1106,8 +1110,10 @@
             "estimated": "(szacowana)",
             "energy": "PV {pv} kWh · zużycie {load} kWh",
             "grid": "Pobór {imp} kWh · oddanie {exp} kWh",
-            "cost": "Koszt godziny {cost} zł"
-        }
+            "cost": "Koszt godziny {cost} zł",
+            "fitted": "Falownik (6 programów): SOC {from} % → {to} %"
+        },
+        "fitted_short": "fal. {soc} %"
     },
     "stats": {
         "period": {

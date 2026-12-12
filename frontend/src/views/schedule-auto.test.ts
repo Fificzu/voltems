@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
-import type { AutoResponse } from "../types/admin";
+import type { AutoResponse, PlannedHour } from "../types/admin";
 import "./schedule-auto";
-import type { VoltemsScheduleAuto } from "./schedule-auto";
+import { fittedOff, type VoltemsScheduleAuto } from "./schedule-auto";
 
-async function render(controlOn: boolean): Promise<string> {
+async function render(controlOn: boolean, hours: Partial<PlannedHour>[] = []): Promise<string> {
     const el = document.createElement("voltems-schedule-auto") as VoltemsScheduleAuto;
     const plan = {
         reason: "start",
@@ -16,7 +16,7 @@ async function render(controlOn: boolean): Promise<string> {
         merges: 0,
         loss_pln: 0,
         notes: [],
-        hours: [],
+        hours,
     };
     el.auto = { mode: "auto", plan, error: null, schedule: null } as unknown as AutoResponse;
     el.controlOn = controlOn;
@@ -39,5 +39,39 @@ describe("AUTO plan card (D-139)", () => {
         const text = await render(false);
         expect(text).toContain("Tryb podglądu");
         expect(text).toContain("Instrukcja z planu");
+    });
+});
+
+describe("SOC of the fitted programs (D-152)", () => {
+    const hour = {
+        start: "2026-12-12T05:00:00Z",
+        action: "hold",
+        level: 1,
+        soc_start: 72.5,
+        soc_end: 72.5,
+        buy: 0.59,
+        sell: 0.9,
+        sell_estimated: false,
+        pv: 0,
+        load: 0.5,
+        grid_import: 0.5,
+        grid_export: 0,
+        cost: 0.3,
+        reason: "reserve_hold",
+        reason_params: { soc: 50 },
+    } as PlannedHour;
+
+    it("flags an hour the inverter leaves more than 5 pp from the plan", () => {
+        expect(fittedOff({ ...hour, fitted_soc_end: 29.3 })).toBe(true);
+        expect(fittedOff({ ...hour, fitted_soc_end: 70 })).toBe(false);
+        expect(fittedOff(hour)).toBe(false); // plans adopted before D-152
+    });
+
+    it("shows the inverter's SOC next to the plan's", async () => {
+        const text = await render(true, [
+            { ...hour, fitted_soc_start: 29.3, fitted_soc_end: 29.3 },
+        ]);
+        expect(text).toContain("73→73%");
+        expect(text).toContain("fal. 29 %");
     });
 });

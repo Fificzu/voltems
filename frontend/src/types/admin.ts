@@ -32,6 +32,9 @@ export interface PlannedHour {
     level: number;
     soc_start: number;
     soc_end: number;
+    /** SOC the inverter follows under the fitted six programs (D-152); absent in older plans. */
+    fitted_soc_start?: number;
+    fitted_soc_end?: number;
     buy: number;
     sell: number | null;
     sell_estimated: boolean;

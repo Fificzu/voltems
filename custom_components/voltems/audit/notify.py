@@ -44,7 +44,9 @@ THROTTLE: Final = {"plan_change": timedelta(hours=1), "stale_data": timedelta(ho
 # Transactions VoltEMS runs on its own (hourly globals, repairs): a refusal leaves the inverter
 # unchanged without anyone watching, so it is notified; a send from the panel shows its result.
 AUTOMATIC_TXN_KINDS: Final = frozenset({"runtime", "tou_repair", "auto_tou"})
-PLAN_CHANGE_REASONS: Final = frozenset({"better", "soc_drift", "grid_sale", "storm_reserve"})
+PLAN_CHANGE_REASONS: Final = frozenset(
+    {"better", "soc_drift", "grid_sale", "reserve_short", "storm_reserve"}
+)
 STALE_GRACE: Final = ISSUE_GRACE  # restarts make data unavailable for minutes
 DEFAULT_SUMMARY_HOUR: Final = 8
 LOG_PATH: Final = "/voltems/log"

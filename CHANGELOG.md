@@ -5,6 +5,19 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+### Naprawiono
+
+- **AUTO nie gubi ładowania rezerwy:** przy łączeniu planu w 6 programów falownika ładowanie
+  do rezerwy mogło wypaść, gdy cena prądu była taka sama przez całą dobę. Falownik trzymał
+  wtedy baterię na niskim poziomie zamiast naładować ją do rezerwy. Plan, który nie utrzyma
+  rezerwy, jest teraz od razu zastępowany planem, który ją utrzyma.
+
+### Zmieniono
+
+- **Plan AUTO pokazuje SOC falownika:** godziny, w których program wysłany do falownika
+  odbiega od planu o ponad 5 pp, są wyróżnione i pokazują SOC, który faktycznie wyjdzie.
+  Szczegóły godziny pokazują oba. Uwaga w planie, gdy program nie utrzyma rezerwy.
+
 ## [1.0.0] - 2026-12-12
 
 Pierwsze wydanie stabilne. VoltEMS **steruje falownikiem**: w trybie Manual wysyła Twój

@@ -12,11 +12,19 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from custom_components.voltems.adapter.capabilities import Capabilities
-from custom_components.voltems.auto_plan import SOC_DRIFT_FORCE_PP, Adopted, adopt_reason
+from custom_components.voltems.auto_plan import (
+    FIT_DEVIATION_PP,
+    SOC_DRIFT_FORCE_PP,
+    Adopted,
+    adopt_reason,
+    fit_notes,
+)
 from custom_components.voltems.planner.auto import (
+    RESERVE_AT_PP,
     Plan,
     PlanError,
     PlanHourInput,
+    PlannedHour,
     PlannerSettings,
     cheapest_zone_hours,
     fit_slots,
@@ -788,3 +796,107 @@ def test_a_charging_hour_read_late_is_not_a_drift() -> None:
 
     assert reason(expected[key] + 30) is None  # 3/4 of the way to the next hour: on track
     assert reason(expected[key] + 30 + SOC_DRIFT_FORCE_PP + 1) == "soc_drift"
+
+
+# ── fitting keeps the reserve (D-152) ───────────────────────────────────
+
+
+def _flat_reserve_plan() -> Plan:
+    """12.12: one flat BUY, a night charge to the 50 % reserve due from 6:00, then floors.
+
+    Energy left is worth nothing here, so the replay sees the charge only as a cost: before
+    D-152 merging dropped it and the inverter got floors with no grid charging.
+    """
+    start = datetime(2026, 12, 12, 0, tzinfo=TZ)
+    hours: list[PlannedHour] = []
+    soc = 20.0
+    for h in range(24):
+        charging = h < 4
+        end = soc + 10 if charging else soc
+        hours.append(
+            PlannedHour(
+                start=start + timedelta(hours=h),
+                action=Action.GRID_CHARGE if charging else Action.HOLD,
+                level=1.0,
+                soc_start=soc,
+                soc_end=end,
+                buy=0.6,
+                sell=0.3,
+                sell_estimated=False,
+                pv=0.0,
+                load=0.5,
+                grid_import=0.5,
+                grid_export=0.0,
+                cost=0.3,
+                reason="reserve_charge" if charging else "reserve_hold",
+                reserve_soc=50 if h >= 6 else 0,
+            )
+        )
+        soc = end
+    return Plan(start, Strategy.MAX_PROFIT, ArbitrageMode.OFF, tuple(hours), 7.2, 0.0)
+
+
+def _busy(schedule: DaySchedule) -> DaySchedule:
+    """Split the floors into many ranges, so the program must be merged."""
+    hours = list(schedule.hours)
+    for h in range(5, 24, 2):
+        hours[h] = replace(hours[h], tou_soc=hours[h].tou_soc + 1)
+    return DaySchedule(tuple(hours))
+
+
+def test_merging_keeps_the_charge_that_fills_the_reserve() -> None:
+    p = _flat_reserve_plan()
+    busy = _busy(plan_schedule(p, PROFILES, SETTINGS, TZ))
+    assert len(hour_ranges(busy)) > 6
+    assert schedule_cost(busy, p, SETTINGS, TZ).reserve_short_kwh == 0
+    fitted = fit_slots(
+        busy, p, settings=SETTINGS, tz=TZ, installation=INSTALL, limits=LIMITS, capabilities=CAPS
+    )
+    assert fitted is not None
+    run = schedule_cost(fitted.schedule, p, SETTINGS, TZ)
+    assert run.reserve_short_pp <= RESERVE_AT_PP
+    assert run.soc_path[6] >= 50 - RESERVE_AT_PP  # at 6:00 the battery holds the reserve
+    assert any(h.mode is Mode.CHARGE and h.grid_charge for h in fitted.schedule.hours)
+
+
+def test_reserve_short_counts_below_the_reserve_and_the_plans_own_soc() -> None:
+    p = _flat_reserve_plan()
+    floors = replace(PROFILES.normal, tou_soc=20)
+    no_charge = DaySchedule((floors,) * 24)
+    run = schedule_cost(no_charge, p, SETTINGS, TZ)
+    assert run.reserve_short_pp == pytest.approx(30, abs=1)  # stays at 20 %, reserve is 50 %
+    assert run.reserve_short_kwh == pytest.approx(18 * 30 * 0.3, rel=0.05)  # 18 hours x 9 kWh
+    # A plan that itself only reaches 40 % asks the schedule for 40 %, not for the reserve.
+    short = replace(p, hours=tuple(replace(h, soc_end=min(h.soc_end, 40.0)) for h in p.hours))
+    assert schedule_cost(no_charge, short, SETTINGS, TZ).reserve_short_pp == pytest.approx(
+        20, abs=1
+    )
+
+
+def test_fit_notes_flag_a_missed_reserve_and_a_parted_soc() -> None:
+    p = _flat_reserve_plan()
+    own = [h.soc_start for h in p.hours]
+    assert fit_notes(p, own, p.hours[-1].soc_end, 0.0) == ()
+    flat = [20.0] * len(p.hours)
+    assert fit_notes(p, flat, 20.0, 30.0) == ("fit_reserve_short", "fit_deviates")
+    nudged = [s + FIT_DEVIATION_PP - 1 for s in own]
+    assert fit_notes(p, nudged, p.hours[-1].soc_end, RESERVE_AT_PP) == ()
+
+
+def test_an_adopted_schedule_missing_the_reserve_is_replaced_at_once() -> None:
+    # D-152: the schedule adopted on 12.12 kept floors without grid charging. Cheaper on paper,
+    # so the hysteresis kept it; a schedule that fills the reserve now replaces it.
+    p = _flat_reserve_plan()
+    keeps = plan_schedule(p, PROFILES, SETTINGS, TZ)
+    misses = DaySchedule((replace(PROFILES.normal, tou_soc=20),) * 24)
+    expected = {h.start.isoformat(): h.soc_start for h in p.hours}
+
+    def reason(adopted: DaySchedule, new: DaySchedule) -> str | None:
+        return adopt_reason(
+            Adopted(adopted, "same", expected), p, new, settings=SETTINGS, signature="same",
+            soc=p.hours[0].soc_start, tz=TZ, v_term=0.0, hysteresis_pln=0.2,
+        )[0]  # fmt: skip
+
+    assert reason(misses, keeps) == "reserve_short"
+    assert reason(keeps, misses) is None  # the money alone never drops a kept reserve
+    assert reason(misses, misses) is None  # nothing better on offer: no churn

@@ -78,6 +78,10 @@ async def test_auto_plans_in_shadow_mode(
     # the evening; one plan does both (D-085).
     assert "battery_sell" in actions
     assert all(h["reason"] for h in plan["hours"])
+    # The SOC the inverter follows under the fitted six programs, next to the plan's (D-152).
+    first = plan["hours"][0]
+    assert first["fitted_soc_start"] == pytest.approx(first["soc_start"], abs=0.1)
+    assert all("fitted_soc_end" in h for h in plan["hours"])
     schedule = view["schedule"]
     assert schedule["validation"]["ok"] is True
     assert schedule["instruction"]["slots"]
