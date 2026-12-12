@@ -5,6 +5,8 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+## [1.0.2] - 2026-12-12
+
 ### Zmieniono
 
 - **Wybór encji do rezerwy burzowej z wyszukiwaniem:** przy dłuższej liście (od 10 encji) nad
