@@ -5,6 +5,8 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+## [1.0.1] - 2026-12-12
+
 ### Naprawiono
 
 - **AUTO nie gubi ładowania rezerwy:** przy łączeniu planu w 6 programów falownika ładowanie
