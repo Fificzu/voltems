@@ -116,6 +116,36 @@ async def test_auto_plans_in_shadow_mode(
 
 
 @pytest.mark.freeze_time(EARLY_IN_THE_HOUR)
+async def test_energy_left_is_valued_by_the_two_days_after_the_horizon(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    sunsynk_device: str,
+    collect: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # D-153: the horizon ends with 10.11; 11.11 (a holiday, wholly off-peak in G12w) and the
+    # weekday 12.11 value the energy left, hour by hour, from the tariff.
+    seen: list[auto_plan.Prepared] = []
+
+    def spy(*args: Any, **kwargs: Any) -> auto_plan.Prepared:
+        prepared = auto_plan.prepare(*args, **kwargs)
+        seen.append(prepared)
+        return prepared
+
+    monkeypatch.setattr(auto_service, "prepare", spy)
+    await async_setup_voltems(hass, sunsynk_device)
+    ws = await hass_ws_client(hass)
+    assert (await call(ws, "auto/mode", mode="auto"))["success"] is True
+    await hass.async_block_till_done()
+    assert seen
+    buys = seen[-1].next_buys
+    assert len(buys) == 48
+    assert all(b is not None for b in buys)
+    assert len(set(buys[:24])) == 1  # the holiday: one zone
+    assert len(set(buys[24:])) == 2  # the weekday: off-peak and peak
+
+
+@pytest.mark.freeze_time(EARLY_IN_THE_HOUR)
 async def test_a_moderate_soc_drift_keeps_a_plan_that_is_still_good(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,

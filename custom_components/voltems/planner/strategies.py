@@ -31,6 +31,8 @@ class StrategyParams:
 
     pv_quantile: str  # "p10" | "p50"
     extra_reserve_pp: int
+    # At most 1: energy left at the end is never worth more than refilling or using it (D-153).
+    # Caution comes from the extra reserve, not from valuing the end higher.
     v_term_coef: float
     # Each entry is one DP pass with its allowed actions; the cheaper result wins.
     passes: tuple[frozenset[Action], ...]
@@ -46,7 +48,7 @@ _SELL: Final = _BASE | {Action.BATTERY_SELL}
 _ALL: Final = _CHARGE | _SELL
 
 PARAMS: Final[dict[Strategy, StrategyParams]] = {
-    Strategy.SAFETY: StrategyParams("p10", 20, 1.2, (_CHARGE,)),
+    Strategy.SAFETY: StrategyParams("p10", 20, 1.0, (_CHARGE,)),
     Strategy.BALANCED: StrategyParams("p50", 5, 1.0, (_CHARGE,)),
     # One pass with every action; the DP keeps grid energy out of sales (D-085). Before that,
     # two passes (sell or charge, never both) missed "sell in the evening, charge at night".

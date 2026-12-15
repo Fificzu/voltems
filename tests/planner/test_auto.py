@@ -45,8 +45,8 @@ from custom_components.voltems.planner.model import (
     WorkMode,
 )
 from custom_components.voltems.planner.settings import default_profiles
-from custom_components.voltems.planner.simulate import EFF_CHARGE, Action
-from custom_components.voltems.planner.strategies import ArbitrageMode, Strategy
+from custom_components.voltems.planner.simulate import EFF_CHARGE, EFF_DISCHARGE, Action
+from custom_components.voltems.planner.strategies import ArbitrageMode, Strategy, params
 
 TZ = ZoneInfo("Europe/Warsaw")
 PEAK, OFFPEAK = 1.1937, 0.5858  # Enea G12w BUY from a real invoice
@@ -213,10 +213,13 @@ def test_hold_reasons_name_the_real_cause() -> None:
 
 
 def test_hold_for_wear_when_using_the_battery_costs_more_than_buying() -> None:
-    # Off-peak all day, nothing worth selling, expensive wear: the house runs on the grid.
+    # Off-peak all day, nothing worth selling, expensive wear: the house runs on the grid and
+    # the battery waits for Monday's peak (D-153: the second window after the horizon).
     saturday = datetime(2026, 11, 7, 14, tzinfo=TZ)
     rows = horizon(saturday, 6, load=1.0, sell=0.3)
-    p = plan(60, rows, next_window(datetime(2026, 11, 8, 0, tzinfo=TZ)), wear_pln_kwh=0.5)
+    nxt = next_window(datetime(2026, 11, 8, 0, tzinfo=TZ))
+    monday = next_window(datetime(2026, 11, 9, 0, tzinfo=TZ))
+    p = plan(60, rows, [*nxt, *monday], wear_pln_kwh=0.5)
     holds = [h for h in p.hours if h.action is Action.HOLD]
     assert holds
     assert {h.reason for h in holds} == {"hold_wear"}
@@ -396,10 +399,84 @@ def test_missing_data_is_noted() -> None:
     assert set(p.notes) == {"horizon_truncated", "pv_missing", "sell_estimated", "sell_unknown"}
 
 
-def test_terminal_price_uses_the_cheapest_hours_of_the_next_window() -> None:
-    nxt: list[float | None] = [*([OFFPEAK] * 8), *([PEAK] * 16)]
-    assert terminal_price(nxt, [], SETTINGS) == pytest.approx(OFFPEAK / EFF_CHARGE * 0.9)
-    assert terminal_price([None], [1.0, 2.0], SETTINGS) == pytest.approx(1.5 / EFF_CHARGE * 0.9)
+def _use(buy: float) -> float:
+    """PLN a stored kWh saves on the house at ``buy`` (SETTINGS' wear)."""
+    return buy * EFF_DISCHARGE - SETTINGS.wear_pln_kwh
+
+
+def test_terminal_price_is_the_cheaper_of_refilling_and_using() -> None:
+    # D-153. A weekday of G12w: refilling at night is cheaper than the peak it would cover.
+    weekday: list[float | None] = [*([OFFPEAK] * 8), *([PEAK] * 16)]
+    assert terminal_price(weekday, [], SETTINGS) == pytest.approx(OFFPEAK / EFF_CHARGE * 0.9)
+    # G11: nothing to refill for, a stored kWh only saves the flat price, after losses and wear.
+    assert terminal_price([1.0] * 24, [], SETTINGS) == pytest.approx(_use(1.0) * 0.9)
+    # No price after the horizon: its own prices stand in.
+    assert terminal_price([None], [1.0, 2.0], SETTINGS) == pytest.approx(_use(1.5) * 0.9)
+    assert terminal_price([], [], SETTINGS) == 0.0
+
+
+def test_terminal_price_carries_the_weekend_to_monday() -> None:
+    # D-153: before a cheap Sunday, energy kept for Monday saves Monday's night charge.
+    sunday: list[float | None] = [OFFPEAK] * 24
+    monday = next_window(datetime(2026, 11, 9, 0, tzinfo=TZ))
+    refill = OFFPEAK / EFF_CHARGE * 0.9
+    assert terminal_price([*sunday, *monday], [], SETTINGS) == pytest.approx(refill)
+    # Sunday alone (Monday unknown): only its own use counts.
+    alone = pytest.approx(_use(OFFPEAK) * 0.9)
+    assert terminal_price(sunday, [], SETTINGS) == alone
+    assert terminal_price([*sunday, *([None] * 24)], [], SETTINGS) == alone
+    # Only two windows: a third day does not count.
+    assert terminal_price([*sunday, *sunday, *monday], [], SETTINGS) == alone
+
+
+@pytest.mark.parametrize("strategy", list(Strategy))
+def test_energy_left_is_never_worth_more_than_refilling_or_using_it(strategy: Strategy) -> None:
+    # D-153: above the refill, charging at the end of the horizon looked like profit (SAFETY's
+    # x1.2 charged to 100 %); above the use, holding beat using on a flat tariff.
+    settings = replace(SETTINGS, strategy=strategy)
+    weekday: list[float | None] = [*([OFFPEAK] * 8), *([PEAK] * 16)]
+    assert terminal_price(weekday, [], settings) <= OFFPEAK / EFF_CHARGE + 1e-9
+    assert terminal_price([1.0] * 24, [], settings) <= _use(1.0) + 1e-9
+    for arbitrage in ArbitrageMode:
+        assert params(strategy, arbitrage=arbitrage).v_term_coef <= 1.0
+
+
+@pytest.mark.parametrize("strategy", list(Strategy))
+def test_flat_tariff_runs_the_house_on_the_battery(strategy: Strategy) -> None:
+    # G11 (D-153): every strategy held the battery for 48 h and SAFETY charged it to 100 % at
+    # the end; the battery has to cover the house down to the strategy's floor.
+    monday = datetime(2026, 11, 9, 0, tzinfo=TZ)
+    rows = [replace(r, buy=1.0, zone="all") for r in horizon(monday, 48, sell=0.3)]
+    settings = replace(SETTINGS, strategy=strategy)
+    p = plan(80, rows, [1.0] * 48, strategy=strategy)
+    assert Action.GRID_CHARGE not in actions(p)
+    assert p.hours[-1].soc_end == pytest.approx(settings.floor_soc, abs=1.0)
+
+
+def test_cheap_weekend_keeps_the_battery_for_monday() -> None:
+    # G12w Saturday and Sunday off-peak: using the battery and refilling it on Monday night at
+    # the same price only loses efficiency and wear (D-071, D-153).
+    saturday = datetime(2026, 11, 14, 0, tzinfo=TZ)
+    rows = horizon(saturday, 48, sell=0.3)
+    nxt = [
+        *next_window(datetime(2026, 11, 16, 0, tzinfo=TZ)),
+        *next_window(datetime(2026, 11, 17, 0, tzinfo=TZ)),
+    ]
+    p = plan(80, rows, nxt, strategy=Strategy.BALANCED)
+    assert Action.GRID_CHARGE not in actions(p)
+    assert p.hours[-1].soc_end == pytest.approx(80, abs=1.0)
+
+
+def test_truncated_horizon_values_the_end_by_the_hours_after_it() -> None:
+    # D-153: the hours right after a horizon cut short (unknown consumption) come next, not the
+    # day after the full horizon.
+    monday = datetime(2026, 11, 9, 0, tzinfo=TZ)
+    rows = horizon(monday, 30)
+    rows[10:] = [replace(r, load=None) for r in rows[10:]]
+    p = plan(50, rows, [5.0] * 48)
+    assert len(p.hours) == 10
+    # The cut-off hours have the night (0.5858): refilling there sets the price, not 5.00 zl.
+    assert p.v_term == pytest.approx(OFFPEAK / EFF_CHARGE * 0.9)
 
 
 def test_dp_runs_fast_enough() -> None:
@@ -796,6 +873,37 @@ def test_a_charging_hour_read_late_is_not_a_drift() -> None:
 
     assert reason(expected[key] + 30) is None  # 3/4 of the way to the next hour: on track
     assert reason(expected[key] + 30 + SOC_DRIFT_FORCE_PP + 1) == "soc_drift"
+
+
+def test_schedule_fills_every_hour_of_the_25_hour_day() -> None:
+    # Back to winter time on 25.10.2026: the first 24 plan hours repeat 2:00 and stop before
+    # 9:00, which was left to the default normal work instead of the plan's charge.
+    start = datetime(2026, 10, 24, 10, tzinfo=TZ).astimezone(UTC)
+    hours = [
+        PlannedHour(
+            start=start + timedelta(hours=i),
+            action=Action.GRID_CHARGE if i == 24 else Action.HOLD,
+            level=1.0,
+            soc_start=50.0,
+            soc_end=60.0 if i == 24 else 50.0,
+            buy=OFFPEAK,
+            sell=0.3,
+            sell_estimated=False,
+            pv=0.0,
+            load=0.5,
+            grid_import=0.5,
+            grid_export=0.0,
+            cost=0.3,
+            reason="grid_charge" if i == 24 else "hold",
+        )
+        for i in range(30)
+    ]
+    assert hours[24].start.astimezone(TZ).hour == 9
+    p = Plan(start, Strategy.MAX_PROFIT, ArbitrageMode.OFF, tuple(hours), 0.0, 0.0)
+    schedule = plan_schedule(p, PROFILES, SETTINGS, TZ)
+    assert schedule.hours[9] == hour_setting(hours[24], PROFILES, SETTINGS)
+    assert schedule.hours[9].mode is Mode.CHARGE
+    assert schedule.hours[10] == hour_setting(hours[0], PROFILES, SETTINGS)
 
 
 # ── fitting keeps the reserve (D-152) ───────────────────────────────────

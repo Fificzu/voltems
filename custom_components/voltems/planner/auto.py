@@ -2,9 +2,9 @@
 
 Pure functions. The horizon runs from the current hour to the end of tomorrow; BUY prices come
 from the tariff (known days ahead), unknown SELL hours are estimated by the caller. Energy left
-in the battery at the end is valued by the cheapest BUY hours of the next window, so the plan
-neither empties the battery at the horizon nor charges for nothing (D-071: no night charging
-before a weekend that is cheap all day).
+in the battery at the end is valued by the BUY prices of the next two windows (the cheaper of
+refilling it and using it, D-153), so the plan neither empties the battery at the horizon nor
+charges for nothing (D-071: no night charging before a weekend that is cheap all day).
 """
 
 from __future__ import annotations
@@ -33,7 +33,9 @@ from .simulate import (
 )
 from .strategies import ArbitrageMode, Strategy, params
 
-CHEAPEST_HOURS: Final = 4  # v_term: mean of the cheapest BUY hours of the next window
+CHEAPEST_HOURS: Final = 4  # v_term: refill at the mean of a window's cheapest BUY hours
+DEAREST_HOURS: Final = 4  # v_term: use against the mean of a window's dearest BUY hours
+TERMINAL_WINDOWS: Final = 2  # v_term: windows (24 h each) after the horizon it looks at
 MAX_MERGES: Final = 30
 HOLD_PRICE_STEP: Final = 0.01  # PLN/kWh: a later price this much higher explains a hold
 RESERVE_AT_PP: Final = 5.0  # SOC this close to the cheap-day reserve counts as at it
@@ -167,6 +169,7 @@ class Plan:
     cost: float
     terminal_value: float
     notes: tuple[str, ...] = ()
+    v_term: float = 0.0  # PLN per stored kWh left at the end (D-153)
 
     @property
     def objective(self) -> float:
@@ -212,16 +215,49 @@ def _inputs(hour: PlanHourInput, settings: PlannerSettings, pv: float) -> HourIn
     )
 
 
+def _window_value(buys: Sequence[float], later: float | None, settings: PlannerSettings) -> float:
+    """PLN per stored kWh at the start of a window (D-153).
+
+    A stored kWh is worth what it saves: used on the house in the window's dear hours, or kept
+    for a later window (``later``). It is never worth more than refilling it from the grid in
+    the window's cheap hours: above that, charging at the end of the horizon looks like profit
+    (SAFETY's x1.2 charged to 100 %) and on a flat tariff holding beat using (G11: idle battery).
+    """
+    known = sorted(buys)
+    cheap, dear = known[:CHEAPEST_HOURS], known[-DEAREST_HOURS:]
+    refill = statistics.fmean(cheap) / settings.eff_charge
+    use = statistics.fmean(dear) * settings.eff_discharge - settings.wear_pln_kwh
+    keep = use if later is None else max(use, later)
+    return min(refill, keep)
+
+
 def terminal_price(
     next_buys: Sequence[float | None], horizon_buys: Sequence[float], settings: PlannerSettings
 ) -> float:
-    """PLN per stored kWh at the end: cheapest refill of the next window / efficiency x coef."""
-    known = sorted(b for b in next_buys if b is not None) or sorted(horizon_buys)
-    if not known:
-        return 0.0
-    cheapest = known[:CHEAPEST_HOURS]
+    """PLN per stored kWh left at the end of the horizon, x the strategy's coef (D-153).
+
+    ``next_buys`` are the BUY prices of the hours right after the horizon, in order; they are
+    read in windows of 24 h, up to TERMINAL_WINDOWS, until one has no known price. With none
+    known, the horizon's own prices stand in for the next window.
+    """
+    windows: list[list[float]] = []
+    for i in range(0, len(next_buys), HOURS_PER_DAY):
+        known = [b for b in next_buys[i : i + HOURS_PER_DAY] if b is not None]
+        if not known:
+            break
+        windows.append(known)
+        if len(windows) == TERMINAL_WINDOWS:
+            break
+    if not windows:
+        if not horizon_buys:
+            return 0.0
+        windows = [list(horizon_buys)]
+    value: float | None = None
+    for window in reversed(windows):
+        value = _window_value(window, value, settings)
+    assert value is not None
     coef = params(settings.strategy, arbitrage=settings.arbitrage).v_term_coef
-    return sum(cheapest) / len(cheapest) / settings.eff_charge * coef
+    return value * coef
 
 
 def _reason(
@@ -343,6 +379,7 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
 ) -> Plan | PlanError:
     """Plan the horizon; fail-closed on missing SOC, prices or consumption.
 
+    ``next_buys`` are the BUY prices of the hours right after ``horizon`` (the next two days).
     ``grid_kwh`` is the estimated grid-origin energy in the battery now (never sold, D-085).
     ``reserve`` is a SOC floor per horizon hour (cheap-day reserve, D-086; 0 = none).
     Single-window arbitrage (D-088) splits the days in ``tz`` and starts from ``sale_phase``
@@ -363,7 +400,9 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
         notes.insert(0, "horizon_truncated")
     inputs = [_inputs(h, settings, pv) for h, pv in zip(usable, pvs, strict=True)]
     battery = _battery(settings)
-    v_term = terminal_price(next_buys, [i.buy_eff for i in inputs], settings)
+    # A horizon cut short (unknown data) ends early: its own later hours come next (D-153).
+    after = [h.buy_eff for h in horizon[len(usable) :]]
+    v_term = terminal_price([*after, *next_buys], [i.buy_eff for i in inputs], settings)
     e0 = settings.capacity_kwh * soc_now / 100
     reserve_soc = [
         max(r, settings.floor_soc) if r else 0
@@ -434,6 +473,7 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
         cost=best.cost,
         terminal_value=best.terminal_value,
         notes=tuple(notes),
+        v_term=v_term,
     )
 
 
@@ -495,12 +535,18 @@ def _sell_stop(soc_end: float, settings: PlannerSettings) -> int:
 def plan_schedule(
     plan: Plan, profiles: Profiles, settings: PlannerSettings, tz: tzinfo
 ) -> DaySchedule:
-    """Build the daily template for the next 24 h (each local hour: its first planned hour)."""
+    """Build the daily template for the next 24 h (each local hour: its first planned hour).
+
+    On the 25-hour day (back to winter time) the first 24 plan hours repeat one local hour and
+    miss the last one: the plan's next hour fills it.
+    """
     hours: list[HourSetting | None] = [None] * HOURS_PER_DAY
-    for planned in plan.hours[:HOURS_PER_DAY]:
+    for planned in plan.hours:
         local = planned.start.astimezone(tz).hour
         if hours[local] is None:
             hours[local] = hour_setting(planned, profiles, settings)
+        if all(h is not None for h in hours):
+            break
     normal = replace(profiles.normal, tou_soc=settings.floor_soc)
     return DaySchedule(tuple(h if h is not None else normal for h in hours))
 

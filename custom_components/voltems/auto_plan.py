@@ -26,7 +26,6 @@ from .planner.auto import (
     make_plan,
     plan_schedule,
     schedule_cost,
-    terminal_price,
 )
 from .planner.auto_settings import AutoSettings, planner_settings
 from .planner.deposit import effective_buy
@@ -108,7 +107,7 @@ class Prepared:
     settings: PlannerSettings
     signature: str
     horizon: list[PlanHourInput]
-    next_buys: list[float | None]
+    next_buys: list[float | None]  # BUY of the two days after the horizon, hour by hour
     reserve: list[int] | None
     storm: bool
 
@@ -128,12 +127,14 @@ def prepare(inputs: ScheduleInputs, auto: AutoSettings, *, storm: bool) -> Prepa
     end = horizon_end(inputs.now, inputs.tz)
     horizon = build_horizon(inputs.now, end, hours, sell_estimates(history, inputs.tz), inputs.tz)
     next_day = end.astimezone(inputs.tz).date()
+    # The two days after the horizon value the energy left at its end (D-153).
+    next_days = (next_day, next_day + timedelta(days=1))
     return Prepared(
         auto=auto,
         settings=settings,
         signature=settings_signature(inputs, auto) + (STORM_MARK if storm else ""),
         horizon=horizon,
-        next_buys=effective_buys(inputs, inputs.price_day(next_day)),
+        next_buys=[b for day in next_days for b in effective_buys(inputs, inputs.price_day(day))],
         reserve=reserve(inputs, auto, horizon, storm=storm),
         storm=storm,
     )
@@ -210,7 +211,7 @@ def compute(
         return missing[0], ""
     planned_at = time.perf_counter()
     schedule = plan_schedule(result, inputs.profiles, settings, inputs.tz)
-    v_term = terminal_price(prepared.next_buys, [h.buy_eff for h in result.hours], settings)
+    v_term = result.v_term  # the price the DP valued the end with (D-153)
     fitted = fit_slots(
         schedule,
         result,
