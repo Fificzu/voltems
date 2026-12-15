@@ -5,6 +5,8 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+## [1.0.3] - 2026-12-15
+
 ### Naprawiono
 
 - **AUTO używa baterii na taryfie jednostrefowej (G11):** przy stałej cenie prądu plan trzymał
