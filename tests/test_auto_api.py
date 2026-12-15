@@ -116,7 +116,7 @@ async def test_auto_plans_in_shadow_mode(
 
 
 @pytest.mark.freeze_time(EARLY_IN_THE_HOUR)
-async def test_energy_left_is_valued_by_the_two_days_after_the_horizon(
+async def test_energy_left_is_valued_by_the_days_after_the_horizon(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
     sunsynk_device: str,
@@ -124,7 +124,7 @@ async def test_energy_left_is_valued_by_the_two_days_after_the_horizon(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # D-153: the horizon ends with 10.11; 11.11 (a holiday, wholly off-peak in G12w) and the
-    # weekday 12.11 value the energy left, hour by hour, from the tariff.
+    # weekdays 12.11 and 13.11 value the energy left, hour by hour, from the tariff.
     seen: list[auto_plan.Prepared] = []
 
     def spy(*args: Any, **kwargs: Any) -> auto_plan.Prepared:
@@ -139,10 +139,11 @@ async def test_energy_left_is_valued_by_the_two_days_after_the_horizon(
     await hass.async_block_till_done()
     assert seen
     buys = seen[-1].next_buys
-    assert len(buys) == 48
+    assert len(buys) == 72
     assert all(b is not None for b in buys)
     assert len(set(buys[:24])) == 1  # the holiday: one zone
-    assert len(set(buys[24:])) == 2  # the weekday: off-peak and peak
+    assert buys[24:48] == buys[48:]  # two weekdays alike
+    assert len(set(buys[24:])) == 2  # off-peak and peak
 
 
 @pytest.mark.freeze_time(EARLY_IN_THE_HOUR)

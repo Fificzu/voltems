@@ -425,8 +425,11 @@ def test_terminal_price_carries_the_weekend_to_monday() -> None:
     alone = pytest.approx(_use(OFFPEAK) * 0.9)
     assert terminal_price(sunday, [], SETTINGS) == alone
     assert terminal_price([*sunday, *([None] * 24)], [], SETTINGS) == alone
-    # Only two windows: a third day does not count.
-    assert terminal_price([*sunday, *sunday, *monday], [], SETTINGS) == alone
+    # Thursday: Saturday and Sunday lie between the horizon and Monday's charging night.
+    carried = pytest.approx(refill)
+    assert terminal_price([*sunday, *sunday, *monday], [], SETTINGS) == carried
+    # Only three windows: a fourth day does not count.
+    assert terminal_price([*sunday, *sunday, *sunday, *monday], [], SETTINGS) == alone
 
 
 @pytest.mark.parametrize("strategy", list(Strategy))

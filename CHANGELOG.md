@@ -5,6 +5,22 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+### Naprawiono
+
+- **AUTO używa baterii na taryfie jednostrefowej (G11):** przy stałej cenie prądu plan trzymał
+  baterię przez cały horyzont zamiast zasilać nią dom, a strategia Bezpieczeństwo ładowała ją
+  dodatkowo z sieci do 100 % na koniec horyzontu. Energia zostająca w baterii jest teraz warta
+  tyle, ile naprawdę zaoszczędzi, i nigdy więcej niż koszt jej uzupełnienia z sieci. Plan
+  patrzy przy tym na trzy kolejne doby, więc np. przed tanim weekendem G12w trzyma baterię na
+  poniedziałek tak samo w czwartek, w piątek i w sobotę.
+- **Zmiana czasu na zimowy:** w dniu, który ma 25 godzin, jedna godzina harmonogramu AUTO
+  dostawała domyślną normalną pracę zamiast godziny z planu.
+
+### Zmieniono
+
+- **Strategia Bezpieczeństwo** nie zawyża już wartości energii na końcu horyzontu. Jej
+  ostrożność to pesymistyczna prognoza PV (p10) i rezerwa wyższa o 20 pp.
+
 ## [1.0.2] - 2026-12-12
 
 ### Zmieniono

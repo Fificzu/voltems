@@ -2,7 +2,7 @@
 
 Pure functions. The horizon runs from the current hour to the end of tomorrow; BUY prices come
 from the tariff (known days ahead), unknown SELL hours are estimated by the caller. Energy left
-in the battery at the end is valued by the BUY prices of the next two windows (the cheaper of
+in the battery at the end is valued by the BUY prices of the next three windows (the cheaper of
 refilling it and using it, D-153), so the plan neither empties the battery at the horizon nor
 charges for nothing (D-071: no night charging before a weekend that is cheap all day).
 """
@@ -35,7 +35,9 @@ from .strategies import ArbitrageMode, Strategy, params
 
 CHEAPEST_HOURS: Final = 4  # v_term: refill at the mean of a window's cheapest BUY hours
 DEAREST_HOURS: Final = 4  # v_term: use against the mean of a window's dearest BUY hours
-TERMINAL_WINDOWS: Final = 2  # v_term: windows (24 h each) after the horizon it looks at
+# v_term: windows (24 h each) after the horizon it looks at; three reach Monday from Thursday
+# (D-153: a G12w weekend between the horizon and the next charging night).
+TERMINAL_WINDOWS: Final = 3
 MAX_MERGES: Final = 30
 HOLD_PRICE_STEP: Final = 0.01  # PLN/kWh: a later price this much higher explains a hold
 RESERVE_AT_PP: Final = 5.0  # SOC this close to the cheap-day reserve counts as at it
@@ -379,7 +381,8 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
 ) -> Plan | PlanError:
     """Plan the horizon; fail-closed on missing SOC, prices or consumption.
 
-    ``next_buys`` are the BUY prices of the hours right after ``horizon`` (the next two days).
+    ``next_buys`` are the BUY prices of the hours right after ``horizon`` (the next
+    TERMINAL_WINDOWS days).
     ``grid_kwh`` is the estimated grid-origin energy in the battery now (never sold, D-085).
     ``reserve`` is a SOC floor per horizon hour (cheap-day reserve, D-086; 0 = none).
     Single-window arbitrage (D-088) splits the days in ``tz`` and starts from ``sale_phase``

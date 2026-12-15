@@ -17,6 +17,7 @@ from typing import Any, Final
 from .data.prices import PriceHour
 from .planner.auto import (
     RESERVE_AT_PP,
+    TERMINAL_WINDOWS,
     Plan,
     PlanError,
     PlanHourInput,
@@ -107,7 +108,7 @@ class Prepared:
     settings: PlannerSettings
     signature: str
     horizon: list[PlanHourInput]
-    next_buys: list[float | None]  # BUY of the two days after the horizon, hour by hour
+    next_buys: list[float | None]  # BUY of the days after the horizon, hour by hour
     reserve: list[int] | None
     storm: bool
 
@@ -127,8 +128,8 @@ def prepare(inputs: ScheduleInputs, auto: AutoSettings, *, storm: bool) -> Prepa
     end = horizon_end(inputs.now, inputs.tz)
     horizon = build_horizon(inputs.now, end, hours, sell_estimates(history, inputs.tz), inputs.tz)
     next_day = end.astimezone(inputs.tz).date()
-    # The two days after the horizon value the energy left at its end (D-153).
-    next_days = (next_day, next_day + timedelta(days=1))
+    # The days after the horizon value the energy left at its end (D-153).
+    next_days = [next_day + timedelta(days=i) for i in range(TERMINAL_WINDOWS)]
     return Prepared(
         auto=auto,
         settings=settings,
