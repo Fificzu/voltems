@@ -5,6 +5,25 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+## [1.0.5] - 2026-12-17
+
+### Naprawiono
+
+- **Brak zapisów przy nieaktualnych danych falownika:** naprawy programu i nastawy godzinowe
+  czekają, aż dane znów będą aktualne (wcześniej sprawdzała to tylko wysyłka).
+- **Uczciwy wynik wysyłki AUTO:** wysyłka liczy się jako udana dopiero, gdy falownik przyjął
+  program i nastawy bieżącej godziny. Błąd nastaw nie jest już zgłaszany jako „AUTO wysłało plan”.
+- **Sprzedaż według planu AUTO, gdy nowszy plan czeka:** wysłany plan AUTO nie dostaje już progu
+  opłacalności sprzedaży z trybu Manual.
+- **Stop sprzedaży bez „wojny” o tryb pracy:** po zejściu do SOC stopu falownik pracuje normalnie
+  do końca godziny. SOC wahający się wokół stopu nie wstrzymuje już napraw z powiadomieniem o błędzie.
+- **Limit zapisów nie przerywa wycofania:** zapis rusza tylko, gdy w dziennym limicie zmieści się
+  też jego ewentualne wycofanie. Licznik zapisów dnia przeżywa restart HA.
+- **AUTO wysyła tylko świeży plan:** po restarcie, nieudanym przeliczeniu albo zmianie ustawień
+  w trakcie obliczeń falownik zostaje przy ostatnim programie, aż powstanie aktualny plan.
+- **Arbitraż w jednym oknie:** łączenie programów nie przenosi już ładowania z sieci do drogiej
+  strefy.
+
 ## [1.0.4] - 2026-12-17
 
 ### Naprawiono
