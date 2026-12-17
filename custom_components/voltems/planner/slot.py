@@ -10,7 +10,8 @@ threshold and left the battery idle in a charging slot already above its target.
 - Sell: only at a known price above zero that reaches the hour's threshold (and, in Manual,
   the sale floor, D-130); the sale runs down to the stop SOC (at least the slot SOC). Below the
   threshold, or at an unknown price, the runtime keeps normal work without PV export (fail
-  closed).
+  closed). An hour that starts at or below its stop SOC is normal work with PV export, like the
+  runtime's ``effective_state`` (D-156); reaching the stop within the hour is not split off.
 - Anything else: normal work with the slot SOC as the floor; PV export by price, always or
   never.
 
@@ -68,6 +69,10 @@ def slot_run(
     if setting.mode is Mode.SELL:
         threshold = setting.min_sell_price or 0.0
         if sell is not None and sell > 0 and sell >= threshold and sell_floor_ok:
+            stop_pct = setting.sell_stop_soc
+            if stop_pct is not None and e_kwh * 100 <= stop_pct * capacity_kwh:
+                # At the stop the runtime works normally, the sale's PV export kept (D-156).
+                return SlotRun(Action.SELF_USE, slot, None, selling=False, export_allowed=True)
             stop = capacity_kwh * max(setting.tou_soc, setting.sell_stop_soc or 0) / 100
             return SlotRun(Action.BATTERY_SELL, stop, None, selling=True, export_allowed=True)
         return SlotRun(Action.SELF_USE, slot, None, selling=False, export_allowed=False)

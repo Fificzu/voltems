@@ -9,9 +9,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Final, Protocol
 
-from .auto import PlannerSettings
-from .model import Installation
-from .power import NOMINAL_VOLTAGE, discharge_kw
+from .auto import ActionLimits, PlannerSettings
+from .model import HourSetting, Installation
+from .power import NOMINAL_VOLTAGE, charge_kw, discharge_kw
 from .settings import Profiles
 from .strategies import ArbitrageMode, Strategy
 
@@ -123,6 +123,15 @@ def _arbitrage_mode(raw: Any) -> ArbitrageMode:
     return ArbitrageMode(raw)
 
 
+def _limits(profile: HourSetting, voltage: float, slot_power_w: int | None) -> ActionLimits:
+    """Return what a profile's hours allow (kW), as the inverter applies it."""
+    return ActionLimits(
+        charge_kw=charge_kw(profile.charge_current_a, voltage),
+        discharge_kw=discharge_kw(profile.discharge_current_a, voltage, slot_power_w),
+        export_kw=profile.export_limit_w / 1000,
+    )
+
+
 def planner_settings(  # noqa: PLR0913 - explicit inputs of a pure function
     auto: AutoSettings,
     *,
@@ -132,10 +141,15 @@ def planner_settings(  # noqa: PLR0913 - explicit inputs of a pure function
     soc_min: int,
     voltage: float | None,
 ) -> PlannerSettings:
-    """Planner limits from the mode profiles (what the inverter will be told) and the battery."""
+    """Planner limits from the mode profiles (what the inverter will be told) and the battery.
+
+    Each action plans with its own profile's limits (D-156): a sale never exports more than
+    the Sell profile allows (before, the larger of the Sell and Normal limits).
+    """
     v = voltage if voltage and voltage > 0 else NOMINAL_VOLTAGE
     slot_power_w = installation.slot_power_w if installation else None
     normal, charge, sell = profiles.normal, profiles.charge, profiles.sell
+    normal_limits = _limits(normal, v, slot_power_w)
     return PlannerSettings(
         strategy=auto.strategy,
         arbitrage=auto.arbitrage,
@@ -145,11 +159,13 @@ def planner_settings(  # noqa: PLR0913 - explicit inputs of a pure function
         sell_margin_pln_kwh=battery.sell_margin_pln_kwh,
         min_export_price=normal.min_sell_price or 0.0,
         min_sell_price=sell.min_sell_price or 0.0,
-        max_charge_kw=normal.charge_current_a * v / 1000,
-        max_discharge_kw=discharge_kw(normal.discharge_current_a, v, slot_power_w),
-        max_grid_charge_kw=(charge.grid_charge_current_a or 0.0) * v / 1000,
-        max_export_kw=max(sell.export_limit_w, normal.export_limit_w) / 1000,
+        max_charge_kw=normal_limits.charge_kw,
+        max_discharge_kw=normal_limits.discharge_kw,
+        max_grid_charge_kw=charge_kw(charge.grid_charge_current_a, v),
+        max_export_kw=normal_limits.export_kw,
         voltage_v=v,
         slot_power_w=slot_power_w,
         soc_min=soc_min,
+        charge_limits=_limits(charge, v, slot_power_w),
+        sell_limits=_limits(sell, v, slot_power_w),
     )

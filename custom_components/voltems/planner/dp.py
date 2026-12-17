@@ -20,7 +20,7 @@ Every hour is simulated for the whole state grid at once with numpy (the same ph
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final
 
@@ -258,6 +258,18 @@ def _hour_options(
     ]
 
 
+type ActionHours = Mapping[Action, Sequence[HourInputs]]
+
+
+def _hour_inputs(
+    hours: Sequence[HourInputs], action_hours: ActionHours | None, t: int, action: Action
+) -> HourInputs:
+    """Hour ``t``'s inputs for ``action``: its own profile's limits when given (D-156)."""
+    if action_hours is not None and action in action_hours:
+        return action_hours[action][t]
+    return hours[t]
+
+
 def _shortfall(floor: float, battery: Battery, e_end: Array) -> Array | float:
     if floor > battery.floor_kwh:
         return RESERVE_SHORTFALL_PLN_KWH * np.maximum(0.0, floor - e_end)
@@ -278,6 +290,7 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
     charge_ok: Sequence[bool] | None = None,
     sale_days: Sequence[int] | None = None,
     phase0: int = BEFORE_WINDOW,
+    action_hours: ActionHours | None = None,
 ) -> DpResult:
     """Cheapest plan for ``hours`` starting with ``e0`` kWh, ``g0`` of them from the grid.
 
@@ -285,7 +298,8 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
     ``track_origin`` forbids selling grid energy (arbitrage off). ``floors`` raise the floor
     per hour (kWh, e.g. a reserve on cheap days). ``charge_ok`` limits grid charging to some
     hours. ``sale_days`` (a local day key per hour) allows one sale window per day, starting
-    from ``phase0`` (D-088).
+    from ``phase0`` (D-088). ``action_hours`` replaces ``hours`` for some actions (grid charging
+    and sales with their own profiles' power limits, D-156); prices, PV and load are the same.
     """
     hour_floors = list(floors) if floors is not None else [0.0] * len(hours)
     charge = list(charge_ok) if charge_ok is not None else [True] * len(hours)
@@ -301,6 +315,7 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
             charge_ok=charge,
             days=list(sale_days),
             phase0=phase0,
+            action_hours=action_hours,
         )
     ne = round(battery.max_kwh / STEP_KWH) + 1
     e_axis = np.minimum(np.arange(ne) * STEP_KWH, battery.max_kwh)[:, None]
@@ -316,8 +331,9 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
         inputs, floor = hours[t], hour_floors[t]
         best = np.full((ne, ng), np.inf)
         for action, level in _hour_options(options, _sell_ok(inputs, min_sell_price), charge[t]):
+            hin = _hour_inputs(hours, action_hours, t, action)
             res = simulate_batch(
-                e_axis, g_state, action, level, inputs, battery, floor_kwh=floor, track_origin=track
+                e_axis, g_state, action, level, hin, battery, floor_kwh=floor, track_origin=track
             )
             value = (
                 res.objective + INTERVENTION_PENALTY[action] + _interp(future, res.e_end, res.g_end)
@@ -337,8 +353,9 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
         e_arr: Array = np.array([[e]])
         g_arr: Array = np.array([[g]])
         for action, level in _hour_options(options, _sell_ok(inputs, min_sell_price), charge[t]):
+            hin = _hour_inputs(hours, action_hours, t, action)
             res = simulate_batch(
-                e_arr, g_arr, action, level, inputs, battery, floor_kwh=floor, track_origin=track
+                e_arr, g_arr, action, level, hin, battery, floor_kwh=floor, track_origin=track
             )
             score = float(
                 (
@@ -395,6 +412,7 @@ def _optimize_window(  # noqa: PLR0913 - explicit inputs of a pure function
     charge_ok: Sequence[bool],
     days: Sequence[int],
     phase0: int,
+    action_hours: ActionHours | None = None,
 ) -> DpResult:
     """``optimize`` with one battery sale window per local day (single-window arbitrage, D-088).
 
@@ -415,7 +433,8 @@ def _optimize_window(  # noqa: PLR0913 - explicit inputs of a pure function
         inputs, floor = hours[t], floors[t]
         best = np.full((ne, PHASES), np.inf)
         for action, level in _hour_options(options, _sell_ok(inputs, min_sell_price), charge_ok[t]):
-            res = simulate_batch(e_axis, zero, action, level, inputs, battery, floor_kwh=floor)
+            hin = _hour_inputs(hours, action_hours, t, action)
+            res = simulate_batch(e_axis, zero, action, level, hin, battery, floor_kwh=floor)
             base = (
                 res.objective + INTERVENTION_PENALTY[action] + _shortfall(floor, battery, res.e_end)
             )
@@ -440,8 +459,9 @@ def _optimize_window(  # noqa: PLR0913 - explicit inputs of a pure function
             after = next_phase(phase, action, new_day=new_day(t))
             if after is None:
                 continue
+            hin = _hour_inputs(hours, action_hours, t, action)
             res = simulate_batch(
-                np.array([[e]]), zero, action, level, inputs, battery, floor_kwh=floor
+                np.array([[e]]), zero, action, level, hin, battery, floor_kwh=floor
             )
             table = tables[t + 1][:, after : after + 1]
             score = float(

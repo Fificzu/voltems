@@ -79,3 +79,12 @@ def test_limits_are_the_hours_own() -> None:
     assert inputs.max_export_kwh == pytest.approx(3.0 * 0.5)
     assert inputs.sell == 0.0
     assert inputs.export_allowed is run.export_allowed
+
+
+def test_hour_starting_at_its_stop_works_normally_like_the_runtime() -> None:
+    # D-156: effective_state switches a sale at or below its stop to normal work (PV export of
+    # the sale kept); the slot SOC is the floor again, so the battery covers the house.
+    normal = SlotRun(Action.SELF_USE, 2.0, None, selling=False, export_allowed=True)
+    assert slot_run(5.0, SELL, 1.5, capacity_kwh=CAP) == normal  # at the 50 % stop
+    assert slot_run(4.0, SELL, 1.5, capacity_kwh=CAP) == normal
+    assert slot_run(5.1, SELL, 1.5, capacity_kwh=CAP).action is Action.BATTERY_SELL

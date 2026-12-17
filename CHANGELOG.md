@@ -5,6 +5,15 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+### Naprawiono
+
+- **Sprzedaż AUTO w limicie profilu Sprzedaży:** godziny sprzedaży dostawały większy z limitów
+  eksportu profili Sprzedaży i Normalnego, więc mogły eksportować więcej, niż pozwala profil
+  Sprzedaży. Plan liczy też ładowanie z sieci i sprzedaż z prądami ich własnych profili, tak jak
+  potem wykonuje je falownik.
+- **Symulacja godziny sprzedaży zaczynającej się na SOC stopu:** falownik pracuje wtedy normalnie
+  (bateria zasila dom, PV ładuje baterię), a symulacja AUTO i szacunek Manual zakładały sprzedaż.
+
 ## [1.0.5] - 2026-12-17
 
 ### Naprawiono

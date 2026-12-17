@@ -79,8 +79,22 @@ class PlanHourInput:
 
 
 @dataclass(frozen=True, slots=True)
+class ActionLimits:
+    """Power limits (kW) of one mode profile: what the inverter gets in that mode's hours."""
+
+    charge_kw: float  # PV charging (and grid charging on top of it)
+    discharge_kw: float  # delivered, after battery losses (D-123)
+    export_kw: float
+
+
+@dataclass(frozen=True, slots=True)
 class PlannerSettings:
-    """Everything that shapes a plan besides the hourly inputs."""
+    """Everything that shapes a plan besides the hourly inputs.
+
+    ``max_*`` are the Normal profile's limits (normal work, hold). Grid charging and battery
+    sales run with the Charge and Sell profiles' limits (``charge_limits``, ``sell_limits``;
+    None = the Normal profile's), as the schedule hours AUTO builds from them (D-156).
+    """
 
     strategy: Strategy
     arbitrage: ArbitrageMode
@@ -99,6 +113,16 @@ class PlannerSettings:
     eff_charge: float = EFF_CHARGE
     eff_discharge: float = EFF_DISCHARGE
     soc_min: int = 0
+    charge_limits: ActionLimits | None = None
+    sell_limits: ActionLimits | None = None
+
+    def limits(self, action: Action) -> ActionLimits:
+        """Power limits of the profile that runs ``action`` (D-156)."""
+        if action is Action.GRID_CHARGE and self.charge_limits is not None:
+            return self.charge_limits
+        if action is Action.BATTERY_SELL and self.sell_limits is not None:
+            return self.sell_limits
+        return ActionLimits(self.max_charge_kw, self.max_discharge_kw, self.max_export_kw)
 
     @property
     def floor_soc(self) -> int:
@@ -203,20 +227,26 @@ def _battery(settings: PlannerSettings) -> Battery:
     )
 
 
-def _inputs(hour: PlanHourInput, settings: PlannerSettings, pv: float) -> HourInputs:
-    """Hour inputs; the current hour counts only the part still ahead (D-126)."""
+def _inputs(
+    hour: PlanHourInput, settings: PlannerSettings, pv: float, action: Action = Action.SELF_USE
+) -> HourInputs:
+    """Hour inputs with the limits of ``action``'s profile (D-156).
+
+    The current hour counts only the part still ahead (D-126).
+    """
     sell = hour.sell if hour.sell is not None else 0.0
     f = hour.fraction
+    limits = settings.limits(action)
     return HourInputs(
         pv_kwh=pv * f,
         load_kwh=(hour.load or 0.0) * f,
         buy=hour.buy or 0.0,
         sell=sell,
         export_allowed=hour.sell is not None and sell > 0 and sell >= settings.min_export_price,
-        max_charge_kwh=settings.max_charge_kw * f,
-        max_discharge_kwh=settings.max_discharge_kw * f,
+        max_charge_kwh=limits.charge_kw * f,
+        max_discharge_kwh=limits.discharge_kw * f,
         max_grid_charge_kwh=settings.max_grid_charge_kw * f,
-        max_export_kwh=settings.max_export_kw * f,
+        max_export_kwh=limits.export_kw * f,
         buy_distribution=hour.buy_distribution or 0.0,
         deposit=hour.deposit_value,
     )
@@ -407,6 +437,11 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
     if len(usable) < len(horizon):
         notes.insert(0, "horizon_truncated")
     inputs = [_inputs(h, settings, pv) for h, pv in zip(usable, pvs, strict=True)]
+    # Grid charging and sales run with their own profiles' limits (D-156).
+    action_inputs = {
+        action: [_inputs(h, settings, pv, action) for h, pv in zip(usable, pvs, strict=True)]
+        for action in (Action.GRID_CHARGE, Action.BATTERY_SELL)
+    }
     battery = _battery(settings)
     # A horizon cut short (unknown data) ends early: its own later hours come next (D-153).
     after = [h.buy_eff for h in horizon[len(usable) :]]
@@ -440,6 +475,7 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
             charge_ok=charge_ok,
             sale_days=sale_days,
             phase0=sale_phase,
+            action_hours=action_inputs,
         )
         if best is None or result.objective < best.objective - 1e-9:
             best = result
@@ -499,7 +535,8 @@ def hour_setting(hour: PlannedHour, profiles: Profiles, settings: PlannerSetting
     On cheap days the reserve raises the floor (the slot SOC), so the house runs on the grid
     while the battery waits at the reserve (D-086).
 
-    A sale gets the full export limit: the stop SOC sets how much it sells (D-135). A stop at
+    A sale gets the Sell profile's full export limit: the stop SOC sets how much it sells (D-135,
+    D-156: the profile's limit, never more than the user set there). A stop at
     the slot SOC is left out: the inverter keeps the floor itself, and the runtime would switch
     to normal work at once, charging the battery with the PV the plan exports (D-136). With the
     plan's level as the limit, a house using less than forecast left the sale short and the
@@ -519,7 +556,6 @@ def hour_setting(hour: PlannedHour, profiles: Profiles, settings: PlannerSetting
         return replace(
             profiles.sell,
             tou_soc=floor,
-            export_limit_w=round(settings.max_export_kw * 1000),
             sell_stop_soc=stop if stop > floor else None,
             min_sell_price=settings.min_sell_price,
         )

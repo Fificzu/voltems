@@ -80,3 +80,28 @@ def test_unknown_voltage_falls_back_to_nominal_and_no_installation_means_no_cap(
     assert settings.voltage_v == pytest.approx(51.2)
     assert settings.max_discharge_kw == pytest.approx(200 * 51.2 / 1000)
     assert settings.slot_power_w is None
+
+
+def test_each_action_plans_with_its_own_profiles_limits() -> None:
+    # D-156: a sale exports what the Sell profile allows, not the larger of Sell and Normal.
+    profiles = replace(
+        PROFILES,
+        normal=replace(PROFILES.normal, export_limit_w=7500),
+        charge=replace(PROFILES.charge, charge_current_a=50.0, discharge_current_a=60.0),
+        sell=replace(PROFILES.sell, export_limit_w=3000, discharge_current_a=100.0),
+    )
+    settings = planner_settings(
+        AutoSettings(),
+        battery=BATTERY,
+        profiles=profiles,
+        installation=Installation(WorkMode.ZERO_EXPORT_LOAD, 8000),
+        soc_min=15,
+        voltage=50.0,
+    )
+    assert settings.max_export_kw == pytest.approx(7.5)  # Normal: PV export in normal work
+    assert settings.sell_limits is not None
+    assert settings.sell_limits.export_kw == pytest.approx(3.0)
+    assert settings.sell_limits.discharge_kw == pytest.approx(5.0)
+    assert settings.charge_limits is not None
+    assert settings.charge_limits.charge_kw == pytest.approx(2.5)
+    assert settings.charge_limits.discharge_kw == pytest.approx(3.0)

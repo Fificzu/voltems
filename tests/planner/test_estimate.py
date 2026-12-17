@@ -184,3 +184,14 @@ def test_battery_sale_of_the_current_hour_counts_only_its_part_of_the_pv() -> No
     # 1.25 kWh exported in the quarter (5 kW limit): 1.0 of PV, 0.25 from the battery.
     assert estimate.hours[0].grid_export == pytest.approx(1.25)
     assert estimate.sold_from_battery == pytest.approx(0.25)
+
+
+def test_sale_starting_at_its_stop_charges_the_battery_from_pv() -> None:
+    """D-156: at its stop the runtime works normally, so PV charges the battery, not the grid."""
+    rows = hours(load=0.0)
+    rows[12] = replace(rows[12], pv=3.0, sell=2.4)
+    estimate = run(day(h12=SELL), rows, soc=20.0)  # SELL stops at 20 %
+    assert estimate is not None
+    assert not estimate.hours[12].selling
+    assert estimate.hours[12].soc_end > 40.0
+    assert estimate.hours[12].grid_export == pytest.approx(0.0)
