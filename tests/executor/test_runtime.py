@@ -90,7 +90,7 @@ class Rig:
         self.fields = self.inverter.add_controls()
         self.lock = TransactionLock()
         self.events: list[GuardEvent] = []
-        guard = Guard(
+        self.guard = guard = Guard(
             sink=sink or self.inverter,
             lookup=self.inverter.read,
             allowed=lambda _: True,
@@ -190,6 +190,14 @@ async def test_failed_mode_switch_rolls_back_the_export_limit() -> None:
     assert result.reason == "readback_timeout"
     assert rig.state("export_limit_power") == "7500"  # restored
     assert rig.state("work_mode") == "Zero Export"
+
+
+async def test_run_without_room_for_its_rollback_writes_nothing() -> None:
+    rig = Rig()
+    rig.guard._daily_limit = 3  # a sale needs 2 writes + 2 undos (D-155)
+    result = await rig.apply(SELL)
+    assert result == RuntimeResult(RuntimeStatus.REJECTED, "daily_limit")
+    assert not rig.inverter.calls
 
 
 async def test_busy_lock_refuses() -> None:

@@ -118,6 +118,8 @@ class Target:
     schedule: DaySchedule | None
     program: ToUProgram | None
     state: RuntimeState | None  # global fields of the current hour (sell stop applied)
+    # Set when the current hour is a sale whose stop SOC is reached (D-155): (local hour, stop).
+    sell_stop: tuple[datetime, int | None] | None = None
 
 
 class HaInverterIO:
@@ -198,6 +200,9 @@ class ControlService:
         self._auto_failures = 0
         self._auto_reported: AutoSend | None = None
         self._sale_logged: tuple[datetime, str] | None = None  # (local hour, outcome), D-140
+        # D-155: sales whose stop SOC was reached, (local hour, stop): normal work to the end
+        # of that hour, so a SOC around the stop does not flip the work mode back and forth.
+        self._sell_stopped: set[tuple[datetime, int | None]] = set()
         self.guard = Guard(
             sink=_OwnWriteSink(production_sink(hass), self._mark_own),
             lookup=self.io.read,
@@ -237,18 +242,31 @@ class ControlService:
         # the first check (the log and notifications run by then); never written (D-106).
         self._pending_probe = pending if isinstance(pending, dict) else None
         self._armed = bool(raw.get("armed"))
+        writes = raw.get("writes")
+        if isinstance(writes, dict):
+            # D-155: the daily write limit survives a restart.
+            try:
+                day = date.fromisoformat(str(writes["day"]))
+                count = int(writes["count"])
+            except KeyError, TypeError, ValueError:
+                pass
+            else:
+                self.guard.restore_counter(day, count)
         return bool(raw.get("enabled")) and WRITES_UNLOCKED
 
-    async def _async_save(self) -> None:
+    def _data(self) -> dict[str, Any]:
         held = self.probe.holding
-        await self._store.async_save(
-            {
-                "enabled": self.runtime.controls.control_enabled,
-                "confirmed": self._confirmed,
-                "armed": self._armed,
-                "probe": held.to_dict() if held is not None else None,
-            }
-        )
+        day, count = self.guard.counter
+        return {
+            "enabled": self.runtime.controls.control_enabled,
+            "confirmed": self._confirmed,
+            "armed": self._armed,
+            "probe": held.to_dict() if held is not None else None,
+            "writes": {"day": day.isoformat(), "count": count},
+        }
+
+    async def _async_save(self) -> None:
+        await self._store.async_save(self._data())
 
     @callback
     def async_start(self) -> CALLBACK_TYPE:
@@ -294,8 +312,9 @@ class ControlService:
             # while AUTO's newest schedule waits for its send (D-139).
             applied = self.runtime.schedule.applied
             schedule = applied.hours if applied is not None else None
-            auto = self.runtime.controls.mode == "auto"
-            source = "auto" if auto and schedule == self.runtime.auto.schedule else "manual"
+            # Stored with the send (D-155): AUTO's sent schedule stays AUTO's while a newer
+            # plan waits, so it never gets the Manual sale margin on top.
+            source = applied.source if applied is not None else "manual"
         elif self.runtime.controls.mode == "auto":
             schedule, source = self.runtime.auto.schedule, "auto"
         else:
@@ -305,6 +324,7 @@ class ControlService:
             return Target(source, None, None, None)
         result, installation = ctx.compile(schedule)
         state: RuntimeState | None = None
+        sell_stop: tuple[datetime, int | None] | None = None
         if installation is not None:
             today = ctx.prices_today()
             # A Manual Sell hour needs the sale margin too; AUTO's plan already weighed it.
@@ -321,9 +341,16 @@ class ControlService:
             )
             reading = self.runtime.coordinator.data.read.state
             soc = reading.battery_soc if reading is not None else None
-            hour = with_day_constants(states[dt_util.now().hour], states)
+            now = dt_util.now()
+            hour = with_day_constants(states[now.hour], states)
             state = effective_state(hour, soc, installation.normal_variant)
-        return Target(source, schedule, result.program, state)
+            if hour.work_mode is WorkMode.SELLING_FIRST:
+                key = (now.replace(minute=0, second=0, microsecond=0), hour.sell_stop_soc)
+                if key in self._sell_stopped:
+                    state = replace(hour, work_mode=installation.normal_variant)
+                if soc is not None and state.work_mode is not WorkMode.SELLING_FIRST:
+                    sell_stop = key
+        return Target(source, schedule, result.program, state, sell_stop)
 
     def _entities(self) -> ToUEntities | None:
         return ToUEntities.from_mapping(self.runtime.coordinator.mapping)
@@ -502,12 +529,22 @@ class ControlService:
             run = await applier.async_apply(target.state, self.runtime.tou.values)
             self._audit_txn("runtime", run.status.value, run.reason, len(run.written))
             self._audit_sale(target.state)
+            self._latch_sell_stop(target)
             result["runtime"] = run.status.value
             result["runtime_written"] = len(run.written)
             result["runtime_reason"] = run.reason
             self._applied_hour = dt_util.now().replace(minute=0, second=0, microsecond=0)
+        result["ok"] = send_ok(result)
         self.last_result = result
         return result
+
+    def _latch_sell_stop(self, target: Target) -> None:
+        """Keep normal work to the end of the hour once a sale reached its stop (D-155)."""
+        if target.sell_stop is None:
+            return
+        hour = target.sell_stop[0]
+        self._sell_stopped = {k for k in self._sell_stopped if k[0] == hour}
+        self._sell_stopped.add(target.sell_stop)
 
     async def _mark_applied(self, target: Target) -> None:
         if target.schedule is None or target.program is None or target.source == "safe":
@@ -519,10 +556,11 @@ class ControlService:
             current is not None
             and current.program == target.program
             and current.hours == target.schedule
+            and current.source == target.source
         ):
             return
         await self.runtime.schedule.async_set_applied(
-            AppliedSchedule(target.schedule, target.program, dt_util.utcnow())
+            AppliedSchedule(target.schedule, target.program, dt_util.utcnow(), target.source)
         )
 
     def restore_blockers(self) -> list[Blocker]:
@@ -710,7 +748,7 @@ class ControlService:
         await self._report_pending_probe()
         if not self.enabled or self.lock.active is not None:
             return
-        if self._grid_hold():
+        if self._held():
             return
         if not self._armed:
             return  # D-108: nothing automatic before the first send
@@ -729,7 +767,9 @@ class ControlService:
                 self._record(self.tou_policy, now, tou.status.value)
         hour = dt_util.as_local(now).replace(minute=0, second=0, microsecond=0)
         scheduled = hour != self._applied_hour  # a new hour: its globals are due, not a repair
-        if not scheduled:
+        # The sale reached its stop: an expected change of the work mode, not a repair (D-155).
+        stop = target.sell_stop is not None and target.sell_stop not in self._sell_stopped
+        if not scheduled and not stop:
             try:
                 drift = bool(
                     plan_runtime_writes(
@@ -747,10 +787,11 @@ class ControlService:
                 return
         run = await applier.async_apply(target.state, self.runtime.tou.values)
         self._audit_txn("runtime", run.status.value, run.reason, len(run.written))
+        self._latch_sell_stop(target)
         if scheduled:
             self._audit_sale(target.state)
             self._applied_hour = hour
-        else:
+        elif not stop:
             self._record(self.runtime_policy, now, run.status.value)
 
     async def _auto_send(self, now: datetime) -> None:
@@ -759,8 +800,8 @@ class ControlService:
         if self.runtime.controls.mode != "auto":
             self._auto_failures, self._auto_reported = 0, None  # a fresh start in AUTO
             return
-        if auto is None:
-            return
+        if auto is None or not self.runtime.auto.sendable(now):
+            return  # D-155: only a plan made by a successful run that is still current
         applied = self.runtime.schedule.applied
         sent = applied.hours if applied is not None else None
         local = dt_util.as_local(now)
@@ -790,7 +831,7 @@ class ControlService:
         hours = differing_hours(auto, sent)
         self._auto_last_send = local
         result = await self.async_send(TargetKind.SEND, automatic=True)
-        ok = result.get("status") in (TxnStatus.COMMITTED.value, TxnStatus.NOTHING_TO_DO.value)
+        ok = send_ok(result)  # D-155: the program and the hour's globals both
         self._auto_failures = 0 if ok else self._auto_failures + 1
         if ok:
             self._auto_reported = None
@@ -804,11 +845,21 @@ class ControlService:
                     "hours": len(hours),
                     "written": int(result.get("tou_written", 0))
                     + int(result.get("runtime_written", 0)),
-                    "status": str(result.get("status", "")),
+                    "status": _send_status(result),
                 },
                 details={"differing_hours": hours, "blocked": result.get("blocked", [])},
             )
         )
+
+    def _held(self) -> bool:
+        """Nothing automatic now: off-grid, unknown grid or inverter data not OK.
+
+        D-155 fail-closed: no repair, hourly globals or AUTO send on stale or missing inverter
+        data (the guard checks only the written entity itself). That episode is logged by the
+        notifier (``inverter_data_stale``); the grid's here.
+        """
+        grid_held = self._grid_hold()
+        return grid_held or self.runtime.coordinator.data.status.value != "ok"
 
     def _grid_hold(self) -> bool:
         """Off-grid or an unknown grid state: nothing automatic; each change logged once (D-144).
@@ -870,6 +921,9 @@ class ControlService:
     @callback
     def _on_guard_event(self, event: GuardEvent) -> None:
         sent = event.outcome == "sent"
+        if sent:
+            # D-155: the count survives a restart (at most the limit's 200 saves a day).
+            self.hass.async_create_task(self._async_save(), "voltems_control_save")
         if event.outcome == Rejection.DAILY_LIMIT.value and self._limit_day != event.ts.date():
             # Once a day: the following refusals are in the log as plain write events.
             self._limit_day = event.ts.date()
@@ -986,3 +1040,20 @@ def _probe_params(plan: dict[str, Any]) -> dict[str, Any]:
         "value": text(plan.get("after")),
         "before": text(plan.get("before")),
     }
+
+
+def send_ok(result: dict[str, Any]) -> bool:
+    """Tell whether a send succeeded: the program and the hour's globals both (D-155)."""
+    tou_ok = result.get("tou") in (TxnStatus.COMMITTED.value, TxnStatus.NOTHING_TO_DO.value)
+    runtime_ok = result.get("runtime") in (
+        RuntimeStatus.APPLIED.value,
+        RuntimeStatus.NOTHING_TO_DO.value,
+    )
+    return tou_ok and runtime_ok
+
+
+def _send_status(result: dict[str, Any]) -> str:
+    """Return the status of the stage that decided a send: the globals' after the program's."""
+    if result.get("tou") in (TxnStatus.COMMITTED.value, TxnStatus.NOTHING_TO_DO.value):
+        return str(result.get("runtime", ""))
+    return str(result.get("status", ""))

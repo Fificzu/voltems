@@ -27,7 +27,15 @@ from ..adapter.mapping import EntitySnapshot, FieldMapping
 from ..adapter.tou import Value
 from ..planner.instruction import RUNTIME_FIELDS
 from ..planner.model import RuntimeState, WorkMode
-from .guard import Guard, GuardRejected, Transaction, TransactionBusy, TransactionLock, WriteRequest
+from .guard import (
+    Guard,
+    GuardRejected,
+    Rejection,
+    Transaction,
+    TransactionBusy,
+    TransactionLock,
+    WriteRequest,
+)
 from .tou_writer import InverterIO
 
 DEFAULT_READBACK_TIMEOUT: Final = 30.0
@@ -232,6 +240,9 @@ class RuntimeApplier:
             return RuntimeResult(RuntimeStatus.REJECTED, str(err))
         if not plan:
             return RuntimeResult(RuntimeStatus.NOTHING_TO_DO)
+        if not self._guard.has_budget(len(plan)):
+            # Refused before any write: the limit must not cut off a rollback.
+            return RuntimeResult(RuntimeStatus.REJECTED, Rejection.DAILY_LIMIT.value)
         try:
             txn = self._lock.begin(TXN_KIND)
         except TransactionBusy:

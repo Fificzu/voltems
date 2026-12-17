@@ -6,6 +6,7 @@ from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from itertools import pairwise
 import math
+import random
 import time
 from zoneinfo import ZoneInfo
 
@@ -28,6 +29,7 @@ from custom_components.voltems.planner.auto import (
     PlannerSettings,
     cheapest_zone_hours,
     fit_slots,
+    forbidden_charge_hours,
     grid_sale_tolerance,
     hour_setting,
     make_plan,
@@ -953,6 +955,63 @@ def _busy(schedule: DaySchedule) -> DaySchedule:
     for h in range(5, 24, 2):
         hours[h] = replace(hours[h], tou_soc=hours[h].tou_soc + 1)
     return DaySchedule(tuple(hours))
+
+
+def _busy_single_window_plan() -> tuple[Plan, PlannerSettings]:
+    """17.12 review, scenario 6: a varied day that needs merging, single-window arbitrage."""
+    rng = random.Random(6)
+    settings = replace(
+        SETTINGS,
+        arbitrage=ArbitrageMode.SINGLE,
+        max_charge_kw=9.216,
+        max_grid_charge_kw=5.12,
+        max_discharge_kw=8,
+        slot_power_w=8000,
+    )
+    start = datetime(2026, 12, 14, tzinfo=TZ)
+    rows = [
+        replace(
+            h,
+            load=rng.choice([0.4, 1, 1.5, 2, 3]),
+            sell=rng.choice([0.4, 0.4, 0.4, 1.3, 1.8, 2.4]),
+            pv_p50=SUNNY[j % 24] * 0.3,
+        )
+        for j, h in enumerate(horizon(start, 48))
+    ]
+    p = make_plan(rows[0].start, 40, rows, [OFFPEAK] * 24, settings, tz=TZ, grid_kwh=12)
+    assert isinstance(p, Plan)
+    return p, settings
+
+
+def test_merging_never_lets_single_window_charge_in_the_peak() -> None:
+    # 17.12 review: a merge copied a night charge (to 100 %, 100 A) over 6-7 on a G12w workday.
+    # The replay started those hours at the target, so it cost nothing; any SOC below it would
+    # charge from the grid at the peak price, which single-window arbitrage forbids (D-155).
+    p, settings = _busy_single_window_plan()
+    assert not all(h.charge_ok for h in p.hours), "the peak forbids grid charging"
+    schedule = plan_schedule(p, PROFILES, settings, TZ)
+
+    def fit(plan: Plan) -> DaySchedule:
+        fitted = fit_slots(
+            schedule,
+            plan,
+            settings=settings,
+            tz=TZ,
+            installation=INSTALL,
+            limits=LIMITS,
+            capabilities=CAPS,
+            v_term=plan.v_term,
+        )
+        assert fitted is not None
+        assert fitted.merges > 0
+        return fitted.schedule
+
+    # Without the rule (every hour allowed) the cheapest merges do carry the charge over.
+    unaware = replace(p, hours=tuple(replace(h, charge_ok=True) for h in p.hours))
+    assert forbidden_charge_hours(fit(unaware), p, TZ) > 0
+    fitted = fit(p)
+    assert forbidden_charge_hours(fitted, p, TZ) == 0
+    assert any(h.grid_charge for h in fitted.hours), "the night charge itself stays"
 
 
 def test_merging_keeps_the_charge_that_fills_the_reserve() -> None:

@@ -187,6 +187,36 @@ async def test_daily_limit_resets_on_the_next_day() -> None:
     assert h.guard.sent_today == 1
 
 
+async def test_budget_keeps_room_for_a_rollback() -> None:
+    # 17.12 review (D-155): a transaction must not start when the limit could cut off the
+    # rollback of its own writes; one write needs two places (the write and its undo).
+    h = Harness()  # limit 3
+    assert h.guard.has_budget(1)
+    assert not h.guard.has_budget(2)
+    await h.write("switch.deye_solar_export", True)
+    assert h.guard.has_budget(1)
+    await h.write("switch.deye_solar_export", True)
+    assert not h.guard.has_budget(1)
+    assert h.guard.has_budget(0)
+
+
+async def test_write_count_survives_a_restart_of_the_same_day_only() -> None:
+    h = Harness()
+    await h.write("switch.deye_solar_export", True)
+    day, count = h.guard.counter
+    assert (day, count) == (h.now.date(), 1)
+    restarted = Harness()
+    restarted.guard.restore_counter(day, 3)
+    assert await rejected(restarted, "switch.deye_solar_export", True) is Rejection.DAILY_LIMIT
+    other = Harness()
+    other.guard.restore_counter(day - timedelta(days=1), 3)  # yesterday's count: dropped
+    assert other.guard.sent_today == 0
+    other.guard.restore_counter(day, 0)  # never lowers today's count
+    await other.write("switch.deye_solar_export", True)
+    other.guard.restore_counter(day, 0)
+    assert other.guard.sent_today == 1
+
+
 async def test_dry_run_sink_refuses_everything() -> None:
     h = Harness(DryRunSink())
     assert await rejected(h, "number.deye_prog1_capacity", 30.0) is Rejection.DRY_RUN

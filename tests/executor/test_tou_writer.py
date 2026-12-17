@@ -116,6 +116,19 @@ async def test_incomplete_readback_refuses_before_any_write() -> None:
     assert not rig.inverter.calls
 
 
+async def test_transaction_without_room_for_its_rollback_writes_nothing() -> None:
+    # 17.12 review: with two writes left the 4-write change wrote two fields, then the limit
+    # refused the third and both undos: FAILED, a program neither old nor new (D-155).
+    rig = Rig(BEFORE)
+    rig.guard._daily_limit = 7  # 4 writes + 4 undos do not fit
+    result = await rig.write(CURRENT_PROGRAM)
+    assert result == TxnResult(TxnStatus.REJECTED, "daily_limit")
+    assert not rig.inverter.calls
+    assert rig.inverter.program() == BEFORE
+    rig.guard._daily_limit = 8
+    assert (await rig.write(CURRENT_PROGRAM)).status is TxnStatus.COMMITTED
+
+
 async def test_dry_run_sink_leaves_the_inverter_untouched() -> None:
     rig = Rig(BEFORE, sink=DryRunSink())
     result = await rig.write(CURRENT_PROGRAM)

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime, tzinfo
+from datetime import UTC, datetime, timedelta, tzinfo
 import math
 import statistics
 from typing import Any, Final
@@ -131,6 +131,9 @@ class PlannedHour:
     fraction: float = 1.0  # share of the hour planned (the current hour: what is left, D-126)
     buy_distribution: float | None = None  # cash part of BUY (D-131)
     deposit_value: float = 1.0  # what a zloty of deposit is worth (D-131)
+    # Grid charging allowed this hour (single-window arbitrage: the cheapest zone only, D-088).
+    # Slot fitting must not carry a charging slot into an hour where it is not (D-155).
+    charge_ok: bool = True
 
     @property
     def buy_eff(self) -> float:
@@ -466,6 +469,7 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
                 fraction=hour.fraction,
                 buy_distribution=hour.buy_distribution,
                 deposit_value=hour.deposit_value,
+                charge_ok=charge_ok[t] if charge_ok is not None else True,
             )
         )
     if any(r and h.soc_end < r - RESERVE_AT_PP for r, h in zip(reserve_soc, planned, strict=True)):
@@ -668,6 +672,28 @@ class FittedSchedule:
     schedule: DaySchedule
     merges: int
     loss_pln: float
+    # Hours of the first day where the schedule allows grid charging the plan may not use.
+    forbidden_charge: int = 0
+
+
+def forbidden_charge_hours(schedule: DaySchedule, plan: Plan, tz: tzinfo) -> int:
+    """Hours of the plan's first 24 where ``schedule`` allows grid charging the plan forbids.
+
+    Single-window arbitrage charges only in the cheapest zone (D-088). A merged slot that
+    carries a charging setting into the expensive zone charges there as soon as the SOC is
+    below its target, even when the replay starts at the target and shows no cost (D-155).
+    Only the first day counts: later hours repeat the template and are replanned before then.
+    """
+    if not plan.hours:
+        return 0
+    end = plan.hours[0].start + timedelta(hours=HOURS_PER_DAY)
+    return sum(
+        1
+        for planned in plan.hours
+        if planned.start < end
+        and not planned.charge_ok
+        and schedule.hours[planned.start.astimezone(tz).hour].grid_charge
+    )
 
 
 def merge_candidates(schedule: DaySchedule) -> list[DaySchedule]:
@@ -705,7 +731,8 @@ def fit_slots(  # noqa: PLR0913 - pure, explicit inputs
 
     Merging copies the neighbour's hour setting over a range; the candidate that raises the
     simulated cost least wins, a sale of grid energy (D-087) and a missed reserve (D-152)
-    counting as a cost. ``None`` when it cannot be made to fit.
+    counting as a cost. Before any cost, the fewest hours with grid charging the plan forbids
+    (D-155): a strategy rule, not a price. ``None`` when it cannot be made to fit.
     """
     base_cost = schedule_cost(schedule, plan, settings, tz, v_term).cost
     current = schedule
@@ -715,14 +742,18 @@ def fit_slots(  # noqa: PLR0913 - pure, explicit inputs
         )
         if compiled.ok:
             loss = schedule_cost(current, plan, settings, tz, v_term).cost - base_cost
-            return FittedSchedule(current, merges, max(0.0, loss))
+            forbidden = forbidden_charge_hours(current, plan, tz)
+            return FittedSchedule(current, merges, max(0.0, loss), forbidden)
         if any(issue.code != "too_many_ranges" for issue in compiled.issues):
             return None  # a value problem merging cannot fix
         ranges = hour_ranges(current)
         if len(ranges) <= 1:
             return None
-        best: tuple[float, DaySchedule] | None = None
+        best: tuple[int, float, DaySchedule] | None = None
         for candidate in merge_candidates(current):
+            forbidden = forbidden_charge_hours(candidate, plan, tz)
+            if best is not None and forbidden > best[0]:
+                continue  # breaks a rule a kept candidate does not: no need to price it
             run = schedule_cost(candidate, plan, settings, tz, v_term)
             cost = (
                 run.cost
@@ -730,8 +761,8 @@ def fit_slots(  # noqa: PLR0913 - pure, explicit inputs
                 + RESERVE_SHORT_PENALTY_PLN_KWH * run.reserve_short_kwh
                 + run.penalty
             )
-            if best is None or cost < best[0] - 1e-9:
-                best = (cost, candidate)
+            if best is None or forbidden < best[0] or cost < best[1] - 1e-9:
+                best = (forbidden, cost, candidate)
         assert best is not None
-        current = best[1]
+        current = best[2]
     return None

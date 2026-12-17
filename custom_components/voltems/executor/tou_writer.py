@@ -22,13 +22,23 @@ from typing import Final, Protocol
 from ..adapter.mapping import EntitySnapshot
 from ..adapter.tou import ToUEntities, read_program
 from ..planner.model import ToUProgram, parse_hmm
-from .guard import Guard, GuardRejected, Transaction, TransactionBusy, TransactionLock, WriteRequest
+from .guard import (
+    Guard,
+    GuardRejected,
+    Rejection,
+    Transaction,
+    TransactionBusy,
+    TransactionLock,
+    WriteRequest,
+)
 from .write_order import WriteOrderError, plan_time_writes
 
 DEFAULT_READBACK_TIMEOUT: Final = 30.0
 # The add-on did not offer the start time in time: its window was not republished (D-128).
 TIME_WINDOW_STALE: Final = "time_window_stale"
 TXN_KIND: Final = "tou"
+# The day's writes leave no room for this transaction and its rollback.
+DAILY_LIMIT: Final = Rejection.DAILY_LIMIT.value
 
 
 class InverterIO(Protocol):
@@ -224,6 +234,8 @@ class ToUWriter:
             return TxnResult(TxnStatus.REJECTED, "write_order")
         if not plan:
             return TxnResult(TxnStatus.NOTHING_TO_DO)
+        if not self._guard.has_budget(len(plan)):
+            return TxnResult(TxnStatus.REJECTED, DAILY_LIMIT)
         done: list[FieldWrite] = []
         for write in plan:
             try:

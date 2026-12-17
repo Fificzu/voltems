@@ -30,6 +30,7 @@ from ..adapter.mapping import UNAVAILABLE_STATES, EntitySnapshot
 from .guard import (
     Guard,
     GuardRejected,
+    Rejection,
     Transaction,
     TransactionBusy,
     TransactionLock,
@@ -323,6 +324,9 @@ class ProbeRunner:
 
     async def async_run(self, plan: ProbePlan) -> ProbeResult:
         """Write ``plan.after``, confirm it, then restore now or hold the lock until later."""
+        if not self._guard.has_budget(1):
+            # The restore must fit in the day's limit too.
+            return ProbeResult(ProbeStatus.REJECTED, plan, Rejection.DAILY_LIMIT.value)
         try:
             txn = self._lock.begin(TXN_KIND)
         except TransactionBusy:

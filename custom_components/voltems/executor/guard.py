@@ -245,6 +245,27 @@ class Guard:
         self._roll_day()
         return self._sent_today
 
+    @property
+    def counter(self) -> tuple[date, int]:
+        """Today's date and write count (persisted: a restart must not reset the limit)."""
+        self._roll_day()
+        assert self._day is not None
+        return self._day, self._sent_today
+
+    def restore_counter(self, day: date, count: int) -> None:
+        """Continue a persisted count; another day's count is dropped."""
+        self._roll_day()
+        if day == self._day and count > self._sent_today:
+            self._sent_today = count
+
+    def has_budget(self, writes: int) -> bool:
+        """Whether ``writes`` and a rollback of all of them fit in today's limit.
+
+        A transaction asks before its first write: the limit must never cut off the rollback
+        of a half-written transaction, which would leave the inverter in a mixed state.
+        """
+        return self.sent_today + 2 * writes <= self._daily_limit
+
     def _roll_day(self) -> None:
         today = self._now().date()
         if today != self._day:

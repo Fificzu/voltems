@@ -29,6 +29,7 @@ _LOGGER = logging.getLogger(__name__)
 STORAGE_KEY: Final = "voltems.schedule"
 STORAGE_VERSION: Final = 1
 DRAFT_SAVE_DELAY: Final = 2.0
+SOURCES: Final = frozenset({"auto", "manual"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +39,9 @@ class AppliedSchedule:
     hours: DaySchedule
     program: ToUProgram
     at: datetime
+    # Who made it: "auto" or "manual" (D-155). Stored, not derived from equality with AUTO's
+    # newest plan: while that plan waits for its send, the sent AUTO schedule is still AUTO's.
+    source: str = "manual"
 
     def to_dict(self) -> dict[str, Any]:
         """Serialise."""
@@ -45,15 +49,21 @@ class AppliedSchedule:
             "hours": schedule_to_list(self.hours),
             "program": program_to_list(self.program),
             "at": self.at.isoformat(),
+            "source": self.source,
         }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> AppliedSchedule:
-        """Deserialise; raises on malformed data."""
+        """Deserialise; raises on malformed data (no source: stored before D-155, Manual)."""
+        source = str(data.get("source", "manual"))
+        if source not in SOURCES:
+            msg = f"unknown source {source}"
+            raise ValueError(msg)
         return cls(
             schedule_from_list(data["hours"]),
             program_from_list(data["program"]),
             datetime.fromisoformat(str(data["at"])),
+            source,
         )
 
 

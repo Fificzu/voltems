@@ -39,7 +39,7 @@ class Rig:
         self.lock = TransactionLock()
         self.events: list[GuardEvent] = []
         self.control = True
-        guard = Guard(
+        self.guard = guard = Guard(
             sink=self.inverter,
             lookup=self.inverter.read,
             allowed=lambda _: True,
@@ -165,6 +165,15 @@ async def test_refused_write_changes_nothing() -> None:
     result = await rig.runner.async_run(rig.plan("prog1_capacity", 35))
     assert result.status is ProbeStatus.REJECTED
     assert result.reason == "control_off"
+    assert rig.inverter.calls == []
+    assert rig.lock.active is None
+
+
+async def test_no_test_write_without_room_for_its_restore() -> None:
+    rig = Rig()
+    rig.guard._daily_limit = 1  # the write fits, its restore would not (D-155)
+    result = await rig.runner.async_run(rig.plan("prog1_capacity", 35))
+    assert (result.status, result.reason) == (ProbeStatus.REJECTED, "daily_limit")
     assert rig.inverter.calls == []
     assert rig.lock.active is None
 

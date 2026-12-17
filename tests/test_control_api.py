@@ -17,16 +17,31 @@ from pytest_homeassistant.common import async_fire_time_changed
 from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.voltems.audit.model import EventType
+from custom_components.voltems.coordinator import Status
 from custom_components.voltems.executor import control as control_module
 from custom_components.voltems.executor import guard as guard_module
 from custom_components.voltems.executor.checklist import Blocker
-from custom_components.voltems.executor.control import GRID_UNKNOWN_GRACE, ControlService
+from custom_components.voltems.executor.control import (
+    GRID_UNKNOWN_GRACE,
+    ControlService,
+    TargetKind,
+)
 from custom_components.voltems.executor.guard import GuardEvent, Rejection, WriteRequest
+from custom_components.voltems.executor.runtime import RuntimeApplier, RuntimeResult, RuntimeStatus
 from custom_components.voltems.executor.write_order import window_options
-from custom_components.voltems.planner.model import DaySchedule, format_hmm, parse_hmm
+from custom_components.voltems.planner.model import (
+    DaySchedule,
+    SlotCharge,
+    ToUProgram,
+    ToUSlot,
+    format_hmm,
+    parse_hmm,
+)
+from custom_components.voltems.planner.schedule_store import AppliedSchedule
 from custom_components.voltems.schedule_context import ScheduleContext
 
 from .conftest import async_setup_voltems
+from .planner.test_auto import PROFILES
 
 
 async def call(ws: Any, type_: str, **data: Any) -> dict[str, Any]:
@@ -696,6 +711,12 @@ async def test_sale_hour_logs_the_price_and_the_thresholds(
     assert sales() == count
 
 
+def _fresh_auto(runtime: Any) -> None:
+    """AUTO's plan as made by a successful run just now (sendable, D-155)."""
+    runtime.auto.error = None
+    runtime.auto.valid_at = dt_util.utcnow()
+
+
 @pytest.mark.usefixtures("unlocked")
 async def test_auto_with_control_sends_its_schedule_when_it_matters(
     freezer: FrozenDateTimeFactory,
@@ -728,10 +749,14 @@ async def test_auto_with_control_sends_its_schedule_when_it_matters(
     def sent_keys() -> list[str]:
         return [e.key for e in runtime.audit.events([EventType.PLAN], 50) if "auto_s" in e.key]
 
+    async def tick() -> None:  # with a plan of a recent successful run (D-155)
+        _fresh_auto(runtime)
+        await control._tick(dt_util.utcnow())
+
     runtime.controls.mode = "auto"
     runtime.auto.schedule = auto_with(h10=60, h11=60)
     before = len(services)
-    await control._tick(dt_util.utcnow())
+    await tick()
     assert len(services) > before, "the current hour differs: sent at once"
     assert runtime.schedule.applied is not None
     assert runtime.schedule.applied.hours == runtime.auto.schedule
@@ -740,24 +765,24 @@ async def test_auto_with_control_sends_its_schedule_when_it_matters(
     assert "auto_tou" in kinds
 
     before = len(services)
-    await control._tick(dt_util.utcnow())
+    await tick()
     assert len(services) == before  # in sync: nothing
 
     runtime.auto.schedule = auto_with(h10=60, h11=60, h16=70)
-    await control._tick(dt_util.utcnow())
+    await tick()
     assert len(services) == before  # only a later hour differs: waits
 
     runtime.auto.schedule = auto_with(h10=65, h11=65)  # still within six ranges
     freezer.move_to("2026-12-02 10:20:00+01:00")
-    await control._tick(dt_util.utcnow())
+    await tick()
     assert len(services) == before  # 10 min after the last AUTO send: too soon
 
     freezer.move_to("2026-12-02 10:59:00+01:00")
-    await control._tick(dt_util.utcnow())
+    await tick()
     assert len(services) == before  # the hour edge
 
     freezer.move_to("2026-12-02 10:45:00+01:00")
-    await control._tick(dt_util.utcnow())
+    await tick()
     assert len(services) > before
     assert runtime.schedule.applied.hours == runtime.auto.schedule
     assert sent_keys() == ["auto_sent", "auto_sent"]
@@ -798,6 +823,7 @@ async def test_auto_sends_pause_after_failures_and_say_so_once(
                 for i, h in enumerate(applied.hours.hours)
             )
         )
+        _fresh_auto(runtime)
         await control._tick(dt_util.utcnow())
     keys = [e.key for e in runtime.audit.events(None, 100) if e.key.startswith("auto_send")]
     assert keys.count("auto_send_failed") == 3
@@ -900,3 +926,208 @@ async def test_coinciding_checks_run_once(
     gate.set()
     await first
     assert runs == 1
+
+
+# ── D-155: fail-closed ticks, honest results, sale stop ─────────────────
+
+SOC = "sensor.deye_battery_soc"
+EXPORT = "number.deye_export_limit_power"
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_stale_data_stops_repairs_and_hourly_globals(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, sunsynk_device: str
+) -> None:
+    # 17.12 review: with stale data the hourly check still wrote the export limit.
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    services = _fake_inverter_services(hass)
+    await _night_charge_draft(hass, entry)
+    ws = await hass_ws_client(hass)
+    await _enabled(hass, ws)
+    assert (await call(ws, "control/send"))["result"]["ok"] is True
+    runtime = entry.runtime_data
+    control: ControlService = runtime.control
+    applied = runtime.schedule.applied
+    assert applied is not None
+    hours = tuple(replace(h, export_limit_w=1000) for h in applied.hours.hours)
+    await runtime.schedule.async_set_applied(replace(applied, hours=DaySchedule(hours)))
+    sent = len(services)
+
+    good = runtime.coordinator.data
+    runtime.coordinator.data = replace(good, status=Status.STALE)
+    control._applied_hour = None  # the hourly globals are due
+    await control._tick(dt_util.utcnow())
+    assert len(services) == sent, "nothing is written on stale data"
+
+    runtime.coordinator.data = good
+    await control._tick(dt_util.utcnow())
+    assert [c.data["entity_id"] for c in services[sent:]] == [EXPORT]
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_auto_send_with_failed_globals_is_a_failure(
+    freezer: FrozenDateTimeFactory,
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    sunsynk_device: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 17.12 review: ToU "nothing_to_do" + globals "failed" was logged as "auto_sent".
+    await hass.config.async_set_time_zone("Europe/Warsaw")
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    _fake_inverter_services(hass)
+    ws = await hass_ws_client(hass)
+    await _enabled(hass, ws)
+    await call(ws, "control/send")
+    freezer.move_to("2026-12-02 10:10:00+01:00")
+    runtime = entry.runtime_data
+    control = runtime.control
+    applied = runtime.schedule.applied
+    assert applied is not None
+
+    async def failed(*_a: Any, **_k: Any) -> RuntimeResult:
+        return RuntimeResult(RuntimeStatus.FAILED, "readback_timeout")
+
+    monkeypatch.setattr(RuntimeApplier, "async_apply", failed)
+    runtime.controls.mode = "auto"
+    runtime.auto.schedule = DaySchedule(
+        tuple(replace(h, export_limit_w=1000) for h in applied.hours.hours)
+    )
+    _fresh_auto(runtime)
+    await control._tick(dt_util.utcnow())
+    assert control.last_result is not None
+    assert control.last_result["ok"] is False
+    event = next(e for e in runtime.audit.events([EventType.PLAN], 10) if "auto_s" in e.key)
+    assert (event.key, event.params["status"]) == ("auto_send_failed", "failed")
+    assert control._auto_failures == 1
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_auto_sends_only_a_plan_of_a_recent_successful_run(
+    freezer: FrozenDateTimeFactory,
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    sunsynk_device: str,
+) -> None:
+    await hass.config.async_set_time_zone("Europe/Warsaw")
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    services = _fake_inverter_services(hass)
+    ws = await hass_ws_client(hass)
+    await _enabled(hass, ws)
+    await call(ws, "control/send")
+    freezer.move_to("2026-12-02 10:10:00+01:00")
+    runtime = entry.runtime_data
+    control = runtime.control
+    applied = runtime.schedule.applied
+    assert applied is not None
+    hours = list(applied.hours.hours)
+    hours[10] = replace(hours[10], tou_soc=60)
+    runtime.controls.mode = "auto"
+    runtime.auto.schedule = DaySchedule(tuple(hours))
+    before = len(services)
+
+    runtime.auto.valid_at = None  # restored after a restart, not made by a run yet
+    await control._tick(dt_util.utcnow())
+    _fresh_auto(runtime)
+    runtime.auto.error = "no_prices"  # the last run failed: the old plan is only shown
+    await control._tick(dt_util.utcnow())
+    runtime.auto.error = None
+    runtime.auto.valid_at = dt_util.utcnow() - timedelta(minutes=36)  # the planner stalled
+    await control._tick(dt_util.utcnow())
+    assert len(services) == before
+
+    _fresh_auto(runtime)
+    await control._tick(dt_util.utcnow())
+    assert len(services) > before
+    sent = runtime.schedule.applied
+    assert sent is not None
+    assert sent.source == "auto"
+
+    # A newer plan that differs only later waits; the sent one is still AUTO's, so the
+    # hourly globals never get the Manual sale margin on top (they did by equality).
+    later = list(hours)
+    later[18] = replace(later[18], tou_soc=70)
+    runtime.auto.schedule = DaySchedule(tuple(later))
+    assert control.target(TargetKind.ACTIVE).source == "auto"
+
+
+def test_applied_schedule_keeps_its_source_and_reads_old_data_as_manual() -> None:
+    hours = DaySchedule((PROFILES.normal,) * 24)
+    program = ToUProgram(tuple(ToUSlot(m, 20, 8000, SlotCharge.NONE) for m in range(0, 1440, 240)))
+    auto = AppliedSchedule(hours, program, dt_util.utcnow(), "auto")
+    assert AppliedSchedule.from_dict(auto.to_dict()) == auto
+    old = {k: v for k, v in auto.to_dict().items() if k != "source"}
+    assert AppliedSchedule.from_dict(old).source == "manual"
+    with pytest.raises(ValueError, match="unknown source"):
+        AppliedSchedule.from_dict({**auto.to_dict(), "source": "safe"})
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_sale_stop_switches_to_normal_once_and_stays_for_the_hour(
+    freezer: FrozenDateTimeFactory,
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    sunsynk_device: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 17.12 review: a SOC around the stop flipped the work mode as "repairs"; three in an hour
+    # paused every repair with an error. Reaching the stop is an expected change (D-155).
+    await hass.config.async_set_time_zone("Europe/Warsaw")
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    services = _fake_inverter_services(hass)
+    runtime = entry.runtime_data
+    ws = await hass_ws_client(hass)
+    await _enabled(hass, ws)
+    freezer.move_to("2026-12-02 10:10:00+01:00")  # after the login (the token would expire)
+
+    def day(date: Any) -> list[SimpleNamespace]:
+        start = dt_util.start_of_local_day(date)
+        return [
+            SimpleNamespace(
+                start=dt_util.as_utc(start + timedelta(hours=h)),
+                buy_final_pln_kwh=0.59,
+                sell_final_pln_kwh=1.5,
+                buy_distribution_pln_kwh=0.15,
+                zone=None,
+            )
+            for h in range(24)
+        ]
+
+    monkeypatch.setattr(runtime.prices, "day", day)
+    monkeypatch.setattr(ScheduleContext, "sell_floors", lambda *_a, **_k: [1.2] * 24)
+    ctx = ScheduleContext(hass, entry, runtime)
+    sale = replace(ctx.profiles.sell, tou_soc=20, sell_stop_soc=50, min_sell_price=1.1)
+    runtime.schedule.async_set_draft(DaySchedule((sale,) * 24))
+    control: ControlService = runtime.control
+    work_mode = runtime.coordinator.mapping.fields["work_mode"].entity_id
+
+    async def soc(value: float) -> None:
+        hass.states.async_set(SOC, str(value), hass.states.get(SOC).attributes)  # type: ignore[union-attr]
+        await runtime.coordinator.async_refresh()
+
+    def mode() -> str:
+        state = hass.states.get(work_mode)
+        assert state is not None
+        return state.state
+
+    await soc(80)
+    assert (await call(ws, "control/send"))["result"]["ok"] is True
+    selling = mode()
+    assert selling == "Allow Export"
+
+    await soc(49)  # the stop is reached within the hour
+    await control._tick(dt_util.utcnow())
+    normal = mode()
+    assert normal != selling
+    assert not control.runtime_policy.attempts, "not a repair"
+
+    writes = len(services)
+    for value in (52, 49, 53):  # PV lifts the SOC over the stop and back: no flipping
+        await soc(value)
+        await control._tick(dt_util.utcnow())
+    assert len(services) == writes
+    assert mode() == normal
+
+    freezer.move_to("2026-12-02 11:00:05+01:00")  # a new hour: the sale may start again
+    await control._tick(dt_util.utcnow())
+    assert mode() == selling

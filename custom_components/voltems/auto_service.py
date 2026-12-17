@@ -73,6 +73,9 @@ SELL_HISTORY_DAYS: Final = 7
 STORM_HINTS: Final = ("burz", "storm", "alert", "ostrzez", "ostrzeż", "warning", "imgw", "meteo")
 MAX_STORM_CANDIDATES: Final = 300
 PREVIEW_TTL: Final = timedelta(minutes=5)  # AUTO preview in Manual (D-125)
+# D-155: AUTO sends its plan only while the last successful run is this recent (two missed
+# 15-minute replans and it waits for a new one).
+SEND_VALID_FOR: Final = 2 * REPLAN_EVERY + timedelta(minutes=5)
 GRID_ESTIMATE_DAYS: Final = 3  # history for the grid energy in the battery (D-085)
 
 
@@ -122,6 +125,9 @@ class AutoService:
         self._issue = IssueGrace()  # a failure is logged only when it lasts (D-076)
         self._issue_timer: CALLBACK_TYPE | None = None
         self._data_ok = False
+        # Last run that made or confirmed the adopted plan (in memory, D-155): a plan restored
+        # after a restart or kept after a failed run is shown, but not sent.
+        self.valid_at: datetime | None = None
         self._preview: tuple[tuple[Any, ...], datetime, dict[str, Any]] | None = None
         self._preview_schedule: DaySchedule | None = None
         self._unsub_storm: CALLBACK_TYPE | None = None
@@ -140,6 +146,20 @@ class AutoService:
     def settings(self) -> AutoSettings:
         """Current AUTO settings."""
         return AutoSettings.from_dict(self.entry.options.get(OPT_AUTO))
+
+    def sendable(self, now: datetime) -> bool:
+        """Whether control may send the adopted schedule now (D-155).
+
+        Only a plan made or confirmed by a successful run of this process, recently, with no
+        failure since: after a restart, a failed run (no prices, no SOC) or a stalled planner
+        the inverter keeps the last sent program rather than an old plan.
+        """
+        return (
+            self.schedule is not None
+            and self.error is None
+            and self.valid_at is not None
+            and now - self.valid_at <= SEND_VALID_FOR
+        )
 
     @property
     def runtime(self) -> VoltemsRuntimeData:
@@ -347,7 +367,13 @@ class AutoService:
             return
         now = dt_util.utcnow()
         self.checked_at = now
+        asked = self._request_key()
         computed = await self._async_compute(now)
+        if self._request_key() != asked:
+            # Settings, mode or storm changed while planning (D-155): the result answers an
+            # old question. Never adopted; the change itself asks for a new run.
+            self._trigger()
+            return
         if isinstance(computed, tuple):
             self._fail(*computed)
             return
@@ -363,6 +389,7 @@ class AutoService:
             v_term=computed.result.v_term,
         )
         self.error = None
+        self.valid_at = now
         self._observe_issue()
         if reason is None:
             self._record_hour(now, inputs.soc)
@@ -500,7 +527,12 @@ class AutoService:
                 details={"program": [format_hmm(t) for t in result.program.times]},
             )
 
+    def _request_key(self) -> tuple[Any, ...]:
+        """Return what a run plans for besides the data: a change makes its result stale."""
+        return (self.mode, repr(self.entry.options.get(OPT_AUTO)), self.storm_active())
+
     def _fail(self, code: str, detail: str = "") -> None:
+        self.valid_at = None
         if code != self.error:
             _LOGGER.info("AUTO plan not made: %s %s", code, detail)
         self.error = code
