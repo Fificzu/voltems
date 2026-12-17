@@ -5,6 +5,8 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+## [1.0.7] - 2026-12-17
+
 ### Naprawiono
 
 - **Mniej fałszywych odchyleń SOC:** plan przyjęty w trakcie godziny jest porównywany z SOC od
