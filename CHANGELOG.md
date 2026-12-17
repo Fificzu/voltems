@@ -5,6 +5,18 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+### Naprawiono
+
+- **AUTO nie usuwa opłacalnej sprzedaży przy dopasowaniu do 6 programów:** symulacja
+  harmonogramu zakładała, że godzina sprzedaży sprzedaje także następnego dnia, nawet po cenie
+  poniżej progu albo nieznanej, choć falownik wtedy nie sprzedaje. Przez to łączenie programów
+  mogło usunąć dzisiejszą sprzedaż, a AUTO niepotrzebnie wymieniać plan. Symulacja uwzględnia
+  też, że slot ładowania powyżej swojego celu zasila dom z baterii, i liczy z limitów mocy
+  każdej godziny. Oczekiwany SOC (kontrola odchyleń, SOC falownika w panelu) jest dokładniejszy.
+- **Szacunek szkicu Manual:** godzina sprzedaży zablokowana przez minimalną cenę nie eksportuje
+  już nadwyżki PV (jak falownik), a „sprzedane z baterii” w bieżącej godzinie liczy tylko jej
+  pozostałą część.
+
 ## [1.0.3] - 2026-12-15
 
 ### Naprawiono

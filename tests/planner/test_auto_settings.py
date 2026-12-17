@@ -62,6 +62,7 @@ def test_planner_limits_come_from_the_profiles_and_the_battery() -> None:
     assert settings.wear_pln_kwh == pytest.approx(0.06)
     assert settings.max_charge_kw == pytest.approx(180 * 51.2 / 1000)
     assert settings.max_discharge_kw == pytest.approx(8.0)  # capped by the slot power
+    assert settings.slot_power_w == 8000  # the replay caps each hour's discharge (D-154)
     assert settings.max_grid_charge_kw == pytest.approx(100 * 51.2 / 1000)
     assert settings.max_export_kw == pytest.approx(7.5)
     assert settings.min_sell_price == pytest.approx(PROFILES.sell.min_sell_price or 0.0)
@@ -78,3 +79,4 @@ def test_unknown_voltage_falls_back_to_nominal_and_no_installation_means_no_cap(
     )
     assert settings.voltage_v == pytest.approx(51.2)
     assert settings.max_discharge_kw == pytest.approx(200 * 51.2 / 1000)
+    assert settings.slot_power_w is None

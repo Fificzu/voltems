@@ -20,7 +20,7 @@ from ..adapter.capabilities import Capabilities
 from .compiler import compile_tou, hour_ranges
 from .deposit import effective_buy
 from .dp import DpResult, Step, optimize
-from .model import HOURS_PER_DAY, DaySchedule, HourSetting, Installation, Limits, Mode, PvExport
+from .model import HOURS_PER_DAY, DaySchedule, HourSetting, Installation, Limits, PvExport
 from .settings import Profiles
 from .simulate import (
     EFF_CHARGE,
@@ -31,6 +31,7 @@ from .simulate import (
     origin_after,
     simulate_hour,
 )
+from .slot import HourFlows, slot_inputs, slot_run
 from .strategies import ArbitrageMode, Strategy, params
 
 CHEAPEST_HOURS: Final = 4  # v_term: refill at the mean of a window's cheapest BUY hours
@@ -94,6 +95,7 @@ class PlannerSettings:
     max_grid_charge_kw: float
     max_export_kw: float
     voltage_v: float = 51.2
+    slot_power_w: int | None = None  # ToU slot power: caps the discharge (D-123)
     eff_charge: float = EFF_CHARGE
     eff_discharge: float = EFF_DISCHARGE
     soc_min: int = 0
@@ -554,24 +556,6 @@ def plan_schedule(
     return DaySchedule(tuple(h if h is not None else normal for h in hours))
 
 
-def _control(
-    setting: HourSetting, settings: PlannerSettings
-) -> tuple[Action, float, float, float | None]:
-    """How the inverter behaves in an hour of a schedule: action, level, floor, charge target."""
-    cap = settings.capacity_kwh
-    floor = cap * setting.tou_soc / 100
-    if setting.mode is Mode.CHARGE and setting.grid_charge:
-        amps = setting.grid_charge_current_a or 0.0
-        level = min(1.0, amps * settings.voltage_v / 1000 / max(settings.max_grid_charge_kw, 1e-6))
-        return Action.GRID_CHARGE, level, 0.0, floor
-    if setting.mode is Mode.SELL:
-        level = min(1.0, setting.export_limit_w / 1000 / max(settings.max_export_kw, 1e-6))
-        if setting.sell_stop_soc is not None:  # the sale stops there (runtime, D-060)
-            floor = max(floor, cap * setting.sell_stop_soc / 100)
-        return Action.BATTERY_SELL, level, floor, None
-    return Action.SELF_USE, 1.0, floor, None
-
-
 @dataclass(frozen=True, slots=True)
 class ScheduleRun:
     """A schedule replayed over the plan's hours."""
@@ -610,6 +594,10 @@ def schedule_cost(
     The inverter does not know where the energy came from, so a sale runs to the slot's stop
     SOC. Without arbitrage the grid energy it takes is counted (D-087), starting from the plan's
     estimate of the grid energy in the battery now (D-085).
+
+    Each hour runs like in the inverter (``slot.slot_run``, shared with the Manual estimate,
+    D-154): no sale below the hour's threshold or at an unknown price, a charging slot above
+    its target covers the house, and the limits are the hour's own.
     """
     battery = _battery(settings)
     first = plan.hours[0] if plan.hours else None
@@ -625,23 +613,27 @@ def schedule_cost(
     for planned in plan.hours:
         socs.append(_pct(e, settings))
         setting = schedule.hours[planned.start.astimezone(tz).hour]
-        action, level, floor, target = _control(setting, settings)
-        hin = HourInputs(
-            pv_kwh=planned.pv,
+        run = slot_run(e, setting, planned.sell, capacity_kwh=settings.capacity_kwh)
+        flows = HourFlows(
+            pv_kwh=planned.pv,  # already the part of the hour planned (D-126)
             load_kwh=planned.load,
             buy=planned.buy,
-            sell=planned.sell or 0.0,
-            export_allowed=planned.sell is not None
-            and planned.sell > 0
-            and planned.sell >= settings.min_export_price,
-            max_charge_kwh=settings.max_charge_kw * planned.fraction,
-            max_discharge_kwh=settings.max_discharge_kw * planned.fraction,
-            max_grid_charge_kwh=settings.max_grid_charge_kw * planned.fraction,
-            max_export_kwh=settings.max_export_kw * planned.fraction,
+            sell=planned.sell,
             buy_distribution=planned.buy_distribution or 0.0,
             deposit=planned.deposit_value,
         )
-        result = simulate_hour(e, action, level, hin, battery, floor_kwh=floor, target_kwh=target)
+        hin = slot_inputs(
+            setting,
+            run,
+            flows,
+            fraction=planned.fraction,
+            voltage_v=settings.voltage_v,
+            slot_power_w=settings.slot_power_w,
+        )
+        floor = run.floor_kwh
+        result = simulate_hour(
+            e, run.action, 1.0, hin, battery, floor_kwh=floor, target_kwh=run.target_kwh
+        )
         if track:
             g, sold = origin_after(e, g, result, battery, floor)
             grid_sold += sold
@@ -678,6 +670,26 @@ class FittedSchedule:
     loss_pln: float
 
 
+def merge_candidates(schedule: DaySchedule) -> list[DaySchedule]:
+    """Every merge of two neighbouring ranges: one range takes its neighbour's hour setting.
+
+    The donor is the neighbour's hour at the border: the range after gives its first hour, the
+    range before its last. A range may mix Sell and Normal hours of one slot SOC, so its far end
+    is not what borders the target (D-154).
+    """
+    ranges = hour_ranges(schedule)
+    candidates: list[DaySchedule] = []
+    for i, rng in enumerate(ranges):
+        other = ranges[(i + 1) % len(ranges)]
+        for target, border in ((rng, other.start_min // 60), (other, rng.end_min // 60 - 1)):
+            donor = schedule.hours[border % HOURS_PER_DAY]
+            hours = list(schedule.hours)
+            for minute in range(target.start_min, target.end_min, 60):
+                hours[(minute // 60) % HOURS_PER_DAY] = donor
+            candidates.append(DaySchedule(tuple(hours)))
+    return candidates
+
+
 def fit_slots(  # noqa: PLR0913 - pure, explicit inputs
     schedule: DaySchedule,
     plan: Plan,
@@ -710,23 +722,16 @@ def fit_slots(  # noqa: PLR0913 - pure, explicit inputs
         if len(ranges) <= 1:
             return None
         best: tuple[float, DaySchedule] | None = None
-        for i, rng in enumerate(ranges):
-            other = ranges[(i + 1) % len(ranges)]
-            for source, target in ((other, rng), (rng, other)):
-                donor = current.hours[(source.start_min // 60) % HOURS_PER_DAY]
-                hours = list(current.hours)
-                for minute in range(target.start_min, target.end_min, 60):
-                    hours[(minute // 60) % HOURS_PER_DAY] = donor
-                candidate = DaySchedule(tuple(hours))
-                run = schedule_cost(candidate, plan, settings, tz, v_term)
-                cost = (
-                    run.cost
-                    + GRID_SALE_PENALTY_PLN_KWH * run.grid_sold_kwh
-                    + RESERVE_SHORT_PENALTY_PLN_KWH * run.reserve_short_kwh
-                    + run.penalty
-                )
-                if best is None or cost < best[0] - 1e-9:
-                    best = (cost, candidate)
+        for candidate in merge_candidates(current):
+            run = schedule_cost(candidate, plan, settings, tz, v_term)
+            cost = (
+                run.cost
+                + GRID_SALE_PENALTY_PLN_KWH * run.grid_sold_kwh
+                + RESERVE_SHORT_PENALTY_PLN_KWH * run.reserve_short_kwh
+                + run.penalty
+            )
+            if best is None or cost < best[0] - 1e-9:
+                best = (cost, candidate)
         assert best is not None
         current = best[1]
     return None

@@ -163,3 +163,24 @@ def test_sell_floor_keeps_a_thin_sale_normal() -> None:
     assert not at(2.5).hours[14].selling
     assert not at(None).hours[14].selling
     assert at(2.3).hours[14].selling
+
+
+def test_sale_held_by_its_floor_exports_no_pv_like_the_runtime() -> None:
+    """D-154: compile_runtime turns PV export off in a blocked Sell hour (fail closed)."""
+    rows = hours(load=0.0)
+    rows[12] = replace(rows[12], pv=3.0, sell=2.4, sell_floor=2.5)
+    estimate = run(day(h12=SELL), rows, soc=100.0)
+    assert estimate is not None
+    assert not estimate.hours[12].selling
+    assert estimate.hours[12].grid_export == pytest.approx(0.0)
+
+
+def test_battery_sale_of_the_current_hour_counts_only_its_part_of_the_pv() -> None:
+    """D-154: the hour under way simulates a quarter of its PV, so its surplus is a quarter."""
+    rows = hours(load=0.0)
+    rows[0] = replace(rows[0], pv=4.0, sell=2.4, fraction=0.25)
+    estimate = run(day(h0=SELL), rows, soc=80.0)
+    assert estimate is not None
+    # 1.25 kWh exported in the quarter (5 kW limit): 1.0 of PV, 0.25 from the battery.
+    assert estimate.hours[0].grid_export == pytest.approx(1.25)
+    assert estimate.sold_from_battery == pytest.approx(0.25)

@@ -3,9 +3,10 @@
 The draft is a daily cycle, so the 24 hours from now each take the setting of their local hour
 (an hour already gone today runs tomorrow). Every hour is simulated with the planner's own
 hour model (``simulate_hour``) from the forecasts (PV p50, consumption) and the final prices,
-the way the inverter would follow the slot: the slot SOC is the floor (charge target when
-charging from the grid), selling only above the hour's price threshold (like the runtime
-rule), PV export by price, always or never.
+the way the inverter would follow the slot (``slot.slot_run``, shared with AUTO, D-154): the
+slot SOC is the floor (charge target when charging from the grid), selling only above the
+hour's price threshold and sale floor (like the runtime rule), PV export by price, always or
+never.
 
 The same horizon simulated with Normal operation all day is the baseline. The difference,
 with the battery energy left at the end valued at the cheapest refill price, is the gain of
@@ -22,9 +23,9 @@ from datetime import datetime, tzinfo
 from typing import Any, Final
 
 from .deposit import effective_buy
-from .model import DaySchedule, HourSetting, Mode, PvExport
-from .power import charge_kw, discharge_kw
-from .simulate import EFF_CHARGE, EFF_DISCHARGE, Action, Battery, HourInputs, simulate_hour
+from .model import DaySchedule
+from .simulate import EFF_CHARGE, EFF_DISCHARGE, Battery, simulate_hour
+from .slot import HourFlows, slot_inputs, slot_run
 
 HOURS: Final = 24
 
@@ -128,34 +129,6 @@ class EstimateLimits:
     slot_power_w: int | None = None  # ToU slot power: caps the discharge (D-123)
 
 
-def _pv_export(setting: HourSetting, sell: float | None) -> bool:
-    if setting.pv_export is PvExport.ALWAYS:
-        return True
-    if setting.pv_export is PvExport.NEVER:
-        return False
-    return sell is not None and sell > 0 and sell >= (setting.min_sell_price or 0.0)
-
-
-def _step(
-    e: float, setting: HourSetting, hour: EstimateHour, limits: EstimateLimits
-) -> tuple[Action, float | None, float | None, bool]:
-    """Return the action, floor and target (kWh) of an hour, as the inverter follows the slot."""
-    capacity = limits.capacity_kwh
-    slot = capacity * setting.tou_soc / 100
-    if setting.mode is Mode.CHARGE and setting.grid_charge:
-        if e >= slot:
-            return Action.SELF_USE, slot, None, False  # above the target: the slot is a floor
-        return Action.GRID_CHARGE, None, slot, False
-    if setting.mode is Mode.SELL:
-        threshold = setting.min_sell_price or 0.0
-        floor_ok = hour.sell_floor is not None and (hour.sell or 0.0) >= hour.sell_floor
-        if hour.sell is not None and hour.sell > 0 and hour.sell >= threshold and floor_ok:
-            stop = max(setting.tou_soc, setting.sell_stop_soc or 0)
-            return Action.BATTERY_SELL, capacity * stop / 100, None, True
-        # Below the threshold (or unknown): the runtime keeps normal work (fail-closed).
-    return Action.SELF_USE, slot, None, False
-
-
 def _simulate(
     schedule: DaySchedule,
     hours: Sequence[EstimateHour],
@@ -175,24 +148,30 @@ def _simulate(
     for hour in hours:
         setting = schedule.hours[hour.start.astimezone(tz).hour]
         f = hour.fraction
-        action, floor, target, selling = _step(e, setting, hour, limits)
-        inputs = HourInputs(
+        floor_ok = hour.sell_floor is not None and (hour.sell or 0.0) >= hour.sell_floor
+        run = slot_run(
+            e, setting, hour.sell, capacity_kwh=limits.capacity_kwh, sell_floor_ok=floor_ok
+        )
+        flows = HourFlows(
             pv_kwh=(hour.pv or 0.0) * f,
             load_kwh=(hour.load or 0.0) * f,
             buy=hour.buy or 0.0,
-            sell=hour.sell or 0.0,
-            export_allowed=_pv_export(setting, hour.sell),
-            max_charge_kwh=charge_kw(setting.charge_current_a, limits.voltage_v) * f,
-            max_discharge_kwh=discharge_kw(
-                setting.discharge_current_a, limits.voltage_v, limits.slot_power_w
-            )
-            * f,
-            max_grid_charge_kwh=charge_kw(setting.grid_charge_current_a, limits.voltage_v) * f,
-            max_export_kwh=setting.export_limit_w / 1000 * f,
+            sell=hour.sell,
             buy_distribution=hour.buy_distribution or 0.0,
             deposit=hour.deposit_value,
         )
-        result = simulate_hour(e, action, 1.0, inputs, battery, floor_kwh=floor, target_kwh=target)
+        inputs = slot_inputs(
+            setting,
+            run,
+            flows,
+            fraction=f,
+            voltage_v=limits.voltage_v,
+            slot_power_w=limits.slot_power_w,
+        )
+        result = simulate_hour(
+            e, run.action, 1.0, inputs, battery, floor_kwh=run.floor_kwh, target_kwh=run.target_kwh
+        )
+        selling = run.selling
         out.append(
             EstimatedHour(
                 hour.start,
@@ -242,7 +221,9 @@ def estimate_schedule(  # noqa: PLR0913 - every input explicit
     sold = 0.0
     for row, hour in zip(draft, hours, strict=True):
         if row.selling:
-            sold += max(0.0, row.grid_export - max(0.0, (hour.pv or 0.0) - (hour.load or 0.0)))
+            # The current hour simulates only the part ahead: so does its PV surplus.
+            surplus = max(0.0, (hour.pv or 0.0) - (hour.load or 0.0)) * hour.fraction
+            sold += max(0.0, row.grid_export - surplus)
     return ScheduleEstimate(
         hours=tuple(draft),
         cost=cost,

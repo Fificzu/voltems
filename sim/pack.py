@@ -62,6 +62,7 @@ MODULES: Final = (
     "planner/sell_floor",
     "planner/settings",
     "planner/simulate",
+    "planner/slot",
     "planner/strategies",
     "stats/model",
 )

@@ -150,5 +150,6 @@ def planner_settings(  # noqa: PLR0913 - explicit inputs of a pure function
         max_grid_charge_kw=(charge.grid_charge_current_a or 0.0) * v / 1000,
         max_export_kw=max(sell.export_limit_w, normal.export_limit_w) / 1000,
         voltage_v=v,
+        slot_power_w=slot_power_w,
         soc_min=soc_min,
     )
