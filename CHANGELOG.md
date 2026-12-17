@@ -5,6 +5,8 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+## [1.0.6] - 2026-12-17
+
 ### Naprawiono
 
 - **Sprzedaż AUTO w limicie profilu Sprzedaży:** godziny sprzedaży dostawały większy z limitów
