@@ -343,6 +343,20 @@ def _hold_reason(
     return "hold_wear", {"buy": buy, "wear": s.wear_pln_kwh}
 
 
+def _reserve_served(t: int, steps: Sequence[Step], reserve_soc: Sequence[int]) -> int:
+    """Reserve (SOC %) the energy stored in hour ``t`` waits for; 0 when it is used before.
+
+    A charge serves the next reserve only if the battery is not discharged in between (D-157):
+    a night charge for tomorrow's peak is not for a cheap-day reserve 36 hours later.
+    """
+    for i in range(t, len(steps)):
+        if reserve_soc[i]:
+            return reserve_soc[i]
+        if i > t and steps[i].result.discharge > SELL_NOTHING_KWH:
+            return 0
+    return 0
+
+
 def _hour_reason(  # noqa: PLR0913, PLR0917 - the plan around the hour is needed
     t: int,
     steps: Sequence[Step],
@@ -354,7 +368,7 @@ def _hour_reason(  # noqa: PLR0913, PLR0917 - the plan around the hour is needed
     """Reason of hour ``t``: the cheap-day reserve first (D-086), then the action's own reason."""
     step = steps[t]
     soc_end = 100 * step.result.e_end / s.capacity_kwh
-    upcoming = next((r for r in reserve_soc[t:] if r), 0)
+    upcoming = _reserve_served(t, steps, reserve_soc)
     at_reserve = reserve_soc[t] and soc_end <= reserve_soc[t] + RESERVE_AT_PP
     if at_reserve and step.action in (Action.SELF_USE, Action.HOLD):
         return "reserve_hold", {"soc": reserve_soc[t]}
@@ -456,7 +470,9 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
     charge_ok: list[bool] | None = None
     sale_days: list[int] | None = None
     if strategy.single_window:
-        charge_ok = cheapest_zone_hours(usable)
+        # The cheapest zone of the whole horizon: a horizon cut short to peak hours would make
+        # the peak the cheapest zone (D-157).
+        charge_ok = cheapest_zone_hours(horizon)[: len(usable)]
         sale_days = [h.start.astimezone(tz).date().toordinal() for h in usable]
         if any(h.zone is None for h in usable):
             notes.append("zone_unknown")

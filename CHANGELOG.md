@@ -5,6 +5,18 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+### Naprawiono
+
+- **Mniej fałszywych odchyleń SOC:** plan przyjęty w trakcie godziny jest porównywany z SOC od
+  chwili, w której powstał, a nie od pełnej godziny. Wcześniej AUTO mogło niepotrzebnie
+  przeliczać i wymieniać plan.
+- **Sprzedaż niezależna od progu eksportu PV:** gdy próg eksportu nadwyżki PV był wyższy niż
+  próg sprzedaży z baterii, AUTO nie planowało sprzedaży, choć falownik by ją wykonał.
+- **Arbitraż w jednym oknie przy niepełnych danych:** gdy prognoza zużycia kończyła się w
+  szczycie, plan mógł uznać szczyt za najtańszą strefę i ładować w nim z sieci.
+- **Opis „ładowanie do rezerwy”** pojawia się tylko wtedy, gdy ładowana energia rzeczywiście czeka
+  na rezerwę.
+
 ## [1.0.6] - 2026-12-17
 
 ### Naprawiono

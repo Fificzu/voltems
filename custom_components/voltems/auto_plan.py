@@ -155,9 +155,17 @@ class Computed:
     soc_end: float | None = None  # SOC at the end of the last plan hour under ``schedule``
 
     def expected_soc(self) -> dict[str, float]:
-        """Hour start (ISO) -> SOC the fitted schedule should have then (drift reference)."""
+        """Moment (ISO) -> SOC the fitted schedule should have then (drift reference).
+
+        Each hour's start; the hour under way when planning (D-126) starts at the planning
+        moment itself, the SOC read then (D-157).
+        """
         path = self.soc_path or tuple(h.soc_start for h in self.plan.hours)
-        return {h.start.isoformat(): soc for h, soc in zip(self.plan.hours, path, strict=False)}
+        points: dict[str, float] = {}
+        for i, (hour, soc) in enumerate(zip(self.plan.hours, path, strict=False)):
+            at = self.plan.created if i == 0 and hour.fraction < 1 else hour.start
+            points[at.isoformat()] = soc
+        return points
 
     def fitted_ends(self) -> tuple[float, ...]:
         """SOC at the end of each plan hour under the fitted schedule (empty when unknown)."""
@@ -308,7 +316,7 @@ class Adopted:
 
     schedule: DaySchedule
     settings_key: str | None
-    expected_soc: Mapping[str, float]  # hour start (ISO) -> planned SOC at its start
+    expected_soc: Mapping[str, float]  # moment (ISO) -> planned SOC then (hour starts, D-157)
 
 
 def adopt_reason(  # noqa: PLR0913 - explicit inputs of a pure function
@@ -370,18 +378,25 @@ def _expected_now(adopted: Adopted, plan: Plan) -> float | None:
     """SOC the adopted schedule should have now, between its hour starts (D-150).
 
     AUTO runs every 15 minutes: within a charging hour the SOC read at :45 is far from the one
-    expected at the hour's start, so compare with the straight line to the next hour.
+    expected at the hour's start, so compare with the straight line to the next hour. A plan
+    adopted within the hour starts its line at the moment it was made (D-157): from 40 % at
+    14:45 to 55 % at 15:00, 14:46 expects 41 %, not 51.5 %.
     """
     if not plan.hours:
         return None
     first = plan.hours[0]
-    start = adopted.expected_soc.get(first.start.isoformat())
-    if start is None:
-        return None
-    end = adopted.expected_soc.get((first.start + timedelta(hours=1)).isoformat())
+    hour_end = first.start + timedelta(hours=1)
+    now = first.start + timedelta(hours=1 - first.fraction)
+    points = sorted((datetime.fromisoformat(k), v) for k, v in adopted.expected_soc.items())
+    before = [(t, v) for t, v in points if first.start <= t <= now]
+    if not before:
+        return None  # the adopted plan says nothing about this hour
+    t0, start = before[-1]
+    end = next(((t, v) for t, v in points if now < t <= hour_end), None)
     if end is None:
         return start
-    return start + (end - start) * (1 - first.fraction)
+    t1, soc1 = end
+    return start + (soc1 - start) * ((now - t0) / (t1 - t0))
 
 
 def _reaches_further(plan: Plan, adopted: Adopted) -> bool:

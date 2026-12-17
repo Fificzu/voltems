@@ -226,7 +226,12 @@ def _interp(table: Array, e: Array, g: Array) -> Array:
 
 
 def _sell_ok(inputs: HourInputs, min_sell_price: float) -> bool:
-    return inputs.export_allowed and inputs.sell >= min_sell_price
+    """Tell whether the battery may sell: SELL above zero and at least the sale threshold.
+
+    Not the PV export threshold of normal work (D-157): the runtime's Sell hour checks only its
+    own threshold. An unknown price is 0 in the inputs, so it never sells.
+    """
+    return inputs.sell > 0 and inputs.sell >= min_sell_price
 
 
 # Phases of the single sale window of a day (D-088).
