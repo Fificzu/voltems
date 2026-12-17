@@ -5,6 +5,8 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+## [1.0.4] - 2026-12-17
+
 ### Naprawiono
 
 - **AUTO nie usuwa opłacalnej sprzedaży przy dopasowaniu do 6 programów:** symulacja
