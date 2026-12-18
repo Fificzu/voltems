@@ -5,6 +5,8 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+## [1.0.8] - 2026-12-18
+
 ### Dodano
 
 - **Presety ha-solarman i ESPHome Lewa-Reka (eksperymentalne):** kreator sam dopasuje encje
