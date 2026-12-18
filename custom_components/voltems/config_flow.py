@@ -40,11 +40,14 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
+from homeassistant.util import dt as dt_util
 import probatio as vol
 
 from .adapter.fields import FieldGroup, catalog
 from .adapter.mapping import FieldStatus, InverterMapping, auto_map, features, validate
 from .adapter.preset import Preset, available_presets, load_preset
+from .adapter.reader import read_state
+from .adapter.signs import SignVerdict, check_signs
 from .const import (
     DOMAIN,
     OPT_BATTERY,
@@ -240,10 +243,22 @@ class _SetupSteps(ConfigEntryBaseFlow):
             tou=on if feats.tou else off,
             control=on if feats.control else off,
         )
+        signs = await self._signs_note(mapping)
         if not lines:
-            return f"{await async_t(self.hass, 'mapping_all_ok')}\n\n{summary}"
+            return f"{await async_t(self.hass, 'mapping_all_ok')}{signs}\n\n{summary}"
         problems = await async_t(self.hass, "mapping_problems")
-        return f"{problems}\n" + "\n".join(lines) + f"\n\n{summary}"
+        return f"{problems}\n" + "\n".join(lines) + f"{signs}\n\n{summary}"
+
+    async def _signs_note(self, mapping: InverterMapping) -> str:
+        """Warn when the current readings add up only with a power sign flipped (D-158)."""
+        result = read_state(mapping, state_lookup(self.hass), dt_util.utcnow())
+        if result.state is None:
+            return ""
+        s = result.state
+        verdict = check_signs(s.pv_power_w, s.grid_power_w, s.battery_power_w, s.load_power_w)
+        if verdict not in (SignVerdict.GRID_REVERSED, SignVerdict.BATTERY_REVERSED):
+            return ""
+        return "\n\n" + await async_t(self.hass, f"sign_{verdict.value}")
 
 
 def _fields_schema(mapping: InverterMapping) -> vol.Schema:

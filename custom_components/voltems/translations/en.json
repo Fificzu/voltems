@@ -621,6 +621,14 @@
         }
     },
     "issues": {
+        "sign_grid_reversed": {
+            "title": "VoltEMS: znak mocy sieci wygląda na odwrócony",
+            "description": "Od kilku minut bilans PV + sieć + bateria zgadza się ze zużyciem domu tylko wtedy, gdy odwrócić znak mocy sieci. VoltEMS zakłada: dodatnia moc sieci to pobór (import). Sprawdź pole \"Moc sieci\" i jego polaryzację (Ustawienia → Urządzenia i usługi → VoltEMS → Konfiguruj → Falownik). Zgłoszenie zniknie samo, gdy bilans się zgodzi."
+        },
+        "sign_battery_reversed": {
+            "title": "VoltEMS: znak mocy baterii wygląda na odwrócony",
+            "description": "Od kilku minut bilans PV + sieć + bateria zgadza się ze zużyciem domu tylko wtedy, gdy odwrócić znak mocy baterii. VoltEMS zakłada: dodatnia moc baterii to rozładowanie. Sprawdź pole \"Moc baterii\" i jego polaryzację (Ustawienia → Urządzenia i usługi → VoltEMS → Konfiguruj → Falownik). Zgłoszenie zniknie samo, gdy bilans się zgodzi."
+        },
         "not_configured": {
             "title": "Dokończ konfigurację VoltEMS",
             "description": "VoltEMS potrzebuje mapowania falownika (Ustawienia → Urządzenia i usługi → VoltEMS → Konfiguruj) oraz baterii i taryfy (panel VoltEMS → Ustawienia). Do tego czasu panel pokazuje tylko ekran konfiguracji."
@@ -651,6 +659,8 @@
         "features_summary": "Odczyt: {read} · Harmonogram ToU: {tou} · Sterowanie: {control}",
         "mapping_all_ok": "Wszystkie pola zmapowane poprawnie.",
         "mapping_problems": "Pola wymagające uwagi:",
+        "sign_grid_reversed": "Uwaga: przy obecnych odczytach bilans PV + sieć + bateria zgadza się z domem tylko po odwróceniu znaku mocy sieci. Sprawdź polaryzację pola \"Moc sieci\" (dodatnia = pobór z sieci).",
+        "sign_battery_reversed": "Uwaga: przy obecnych odczytach bilans PV + sieć + bateria zgadza się z domem tylko po odwróceniu znaku mocy baterii. Sprawdź polaryzację pola \"Moc baterii\" (dodatnia = rozładowanie).",
         "tariff_unverified": "niezweryfikowane",
         "solcast_not_configured": "nie skonfigurowano",
         "notify_title_errors": "VoltEMS: błąd",

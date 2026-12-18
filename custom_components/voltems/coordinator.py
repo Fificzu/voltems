@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Final
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event
@@ -30,6 +31,7 @@ from .adapter.mapping import (
     validate,
 )
 from .adapter.reader import IssueCode, ReadIssue, ReadResult, read_state
+from .adapter.signs import SignVerdict, SignWatch, check_signs
 from .audit.log import AuditLog
 
 if TYPE_CHECKING:
@@ -39,7 +41,7 @@ if TYPE_CHECKING:
     from .executor.control import ControlService
     from .executor.snapshot import SnapshotStore
     from .stats.service import StatsService
-from .const import SIGNAL_UPDATE
+from .const import DOMAIN, ISSUE_SIGN_PREFIX, SIGNAL_UPDATE
 from .data.forecast_service import ForecastService
 from .data.price_service import PriceService
 from .executor.monitor import ToUMonitor
@@ -138,6 +140,7 @@ class VoltemsCoordinator(DataUpdateCoordinator[VoltemsData]):
         self._statistics: Mapping[str, float | None] = {}
         self._statistics_key: tuple[datetime, frozenset[str]] | None = None
         self._statistics_at: datetime | None = None
+        self._signs = SignWatch()
 
     @property
     def watched_entities(self) -> list[str]:
@@ -209,7 +212,31 @@ class VoltemsCoordinator(DataUpdateCoordinator[VoltemsData]):
                 [describe_issue(i) for i in result.issues],
             )
             self._last_status = data.status
+        if result.state is not None:
+            self._check_signs(result)
         return data
+
+    def _check_signs(self, result: ReadResult) -> None:
+        """Raise or clear the Repairs issue of a reversed power sign (D-158)."""
+        s = result.state
+        assert s is not None
+        verdict = check_signs(s.pv_power_w, s.grid_power_w, s.battery_power_w, s.load_power_w)
+        if not self._signs.observe(verdict):
+            return
+        for reversed_ in (SignVerdict.GRID_REVERSED, SignVerdict.BATTERY_REVERSED):
+            issue_id = f"{ISSUE_SIGN_PREFIX}{reversed_.value}"
+            if self._signs.suspected is reversed_:
+                _LOGGER.warning("VoltEMS: %s power sign looks reversed", reversed_.value)
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    issue_id,
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key=issue_id,
+                )
+            else:
+                ir.async_delete_issue(self.hass, DOMAIN, issue_id)
 
 
 @dataclass(frozen=True, slots=True)

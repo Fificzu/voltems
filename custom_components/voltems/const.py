@@ -42,6 +42,8 @@ OPT_HEATING: Final = "heating"
 # ── Repairs ──────────────────────────────────────────────────────────────
 ISSUE_NOT_CONFIGURED: Final = "not_configured"
 ISSUE_TARIFF_MISSING: Final = "tariff_missing"
+# Sign of a mapped power looks reversed (D-158): issue id = translation key.
+ISSUE_SIGN_PREFIX: Final = "sign_"
 
 # ── Signals ──────────────────────────────────────────────────────────────
 # Fired after every coordinator update and control change; the panel subscription listens to it.
