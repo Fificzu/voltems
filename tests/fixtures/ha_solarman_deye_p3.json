@@ -1,0 +1,3124 @@
+{
+  "_comment": "Synthetic: built from ha-solarman@84982c5 deye_p3.yaml item names (unique_id = slugify(entry_id + '_' + name + '_' + platform)). Not captured from a real HA. Night, grid charging.",
+  "device": {
+    "identifiers": [
+      [
+        "solarman",
+        "01JQ8Z5Y2V3W4X5Y6Z7A8B9C0D"
+      ],
+      [
+        "solarman",
+        "2401010001"
+      ]
+    ],
+    "connections": [
+      [
+        "mac",
+        "aa:bb:cc:00:11:22"
+      ]
+    ],
+    "config_entry_domain": "solarman",
+    "config_entry_id": "01JQ8Z5Y2V3W4X5Y6Z7A8B9C0D",
+    "manufacturer": "Deye",
+    "model": "deye_p3",
+    "name": "Inverter"
+  },
+  "entities": [
+    {
+      "entity_id": "binary_sensor.inverter_battery_alarm",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_alarm_binary_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "binary_sensor.inverter_battery_fault",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_fault_binary_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "binary_sensor.inverter_generator",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_binary_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "binary_sensor.inverter_grid",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_binary_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_absorption",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_absorption_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_capacity",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_capacity_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_charging_efficiency",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_charging_efficiency_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_empty",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_empty_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_equalization",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_equalization_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_equalization_cycle",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_equalization_cycle_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_equalization_time",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_equalization_time_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_float",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_float_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_generator_charging_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_generator_charging_current_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_generator_charging_start",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_generator_charging_start_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_generator_charging_start_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_generator_charging_start_voltage_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_grid_charging_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_grid_charging_current_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_grid_charging_start",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_grid_charging_start_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_grid_charging_start_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_grid_charging_start_voltage_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_low_soc",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_low_soc_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_low_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_low_voltage_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_max_charging_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_max_charging_current_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_max_discharging_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_max_discharging_current_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_resistance",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_resistance_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_restart_soc",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_restart_soc_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_restart_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_restart_voltage_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_shutdown_soc",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_shutdown_soc_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_shutdown_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_shutdown_voltage_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_battery_temperature_compensation",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_temperature_compensation_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_export_surplus_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_export_surplus_power_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_generator_cooling_time",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_cooling_time_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_generator_min_pv_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_min_pv_power_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_generator_operating_time",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_operating_time_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_generator_peak_shaving",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_peak_shaving_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_grid_frequency_protection_high",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_frequency_protection_high_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_grid_frequency_protection_low",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_frequency_protection_low_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_grid_max_export_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_max_export_power_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_grid_max_import_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_max_import_power_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_grid_peak_shaving",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_peak_shaving_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_grid_reconnection_time",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_reconnection_time_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_grid_voltage_protection_high",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_voltage_protection_high_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_grid_voltage_protection_low",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_voltage_protection_low_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_1_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_1_power_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_1_soc",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_1_soc_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_1_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_1_voltage_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_2_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_2_power_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_2_soc",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_2_soc_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_2_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_2_voltage_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_3_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_3_power_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_3_soc",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_3_soc_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_3_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_3_voltage_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_4_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_4_power_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_4_soc",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_4_soc_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_4_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_4_voltage_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_5_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_5_power_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_5_soc",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_5_soc_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_5_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_5_voltage_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_6_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_6_power_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_6_soc",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_6_soc_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_program_6_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_6_voltage_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_pv_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv_power_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_self_check_time",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_self_check_time_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_smartload_off",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_smartload_off_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_smartload_off_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_smartload_off_voltage_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_smartload_on",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_smartload_on_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_smartload_on_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_smartload_on_voltage_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "number.inverter_zero_export_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_zero_export_power_number",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_ac_coupling",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_ac_coupling_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_battery_bms_type",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_bms_type_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_battery_control_mode",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_control_mode_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_battery_operation_mode",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_operation_mode_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_charging_signal",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_charging_signal_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_energy_pattern",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_energy_pattern_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_grid_frequency",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_frequency_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_grid_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_voltage_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_io_mode",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_io_mode_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_program_1_charging",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_1_charging_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_program_2_charging",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_2_charging_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_program_3_charging",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_3_charging_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_program_4_charging",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_4_charging_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_program_5_charging",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_5_charging_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_program_6_charging",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_6_charging_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_time_of_use",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_time_of_use_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "select.inverter_work_mode",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_work_mode_select",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_bms_charging_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_bms_charging_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_bms_charging_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_bms_charging_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_bms_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_bms_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_bms_discharging_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_bms_discharging_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_bms_discharging_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_bms_discharging_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_bms_max_charging_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_bms_max_charging_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_bms_max_discharging_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_bms_max_discharging_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_bms_other_symbol",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_bms_other_symbol_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_bms_soc",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_bms_soc_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_bms_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_bms_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_capacity",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_capacity_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_corrected_capacity",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_corrected_capacity_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_soh",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_soh_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_state",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_state_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_temperature",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_temperature_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_battery_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_dc_temperature",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_dc_temperature_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device_afci_version",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_afci_version_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device_alarm",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_alarm_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device_communication_board_firmware_version",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_communication_board_firmware_version_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device_control_board_firmware_version",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_control_board_firmware_version_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device_fault",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_fault_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device_mcu_board_version",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_mcu_board_version_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device_mcu_version",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_mcu_version_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device_modbus_address",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_modbus_address_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device_mppts",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_mppts_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device_phases",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_phases_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device_protocol_version",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_protocol_version_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device_rated_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_rated_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device_relay",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_relay_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device_self_check",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_self_check_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device_serial_number",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_serial_number_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_device_state",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_device_state_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_external_ct1_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_external_ct1_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_external_ct1_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_external_ct1_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_external_ct2_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_external_ct2_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_external_ct2_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_external_ct2_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_external_ct3_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_external_ct3_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_external_ct3_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_external_ct3_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_external_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_external_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_generator_energy",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_energy_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_generator_energy_today",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_energy_today_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_generator_l1_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_l1_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_generator_l1_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_l1_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_generator_l2_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_l2_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_generator_l2_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_l2_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_generator_l3_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_l3_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_generator_l3_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_l3_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_generator_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_grid_frequency",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_frequency_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_grid_l1_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_l1_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_grid_l1_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_l1_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_grid_l2_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_l2_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_grid_l2_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_l2_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_grid_l3_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_l3_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_grid_l3_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_l3_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_grid_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_grid_power_factor",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_power_factor_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_internal_ct1_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_internal_ct1_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_internal_ct1_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_internal_ct1_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_internal_ct2_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_internal_ct2_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_internal_ct2_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_internal_ct2_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_internal_ct3_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_internal_ct3_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_internal_ct3_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_internal_ct3_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_internal_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_internal_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_load_consumption_l1_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_load_consumption_l1_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_load_consumption_l2_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_load_consumption_l2_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_load_consumption_l3_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_load_consumption_l3_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_load_consumption_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_load_consumption_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_load_frequency",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_load_frequency_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_load_l1_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_load_l1_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_load_l1_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_load_l1_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_load_l2_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_load_l2_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_load_l2_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_load_l2_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_load_l3_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_load_l3_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_load_l3_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_load_l3_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_load_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_load_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_load_ups_l1_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_load_ups_l1_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_load_ups_l2_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_load_ups_l2_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_load_ups_l3_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_load_ups_l3_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_load_ups_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_load_ups_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_output_frequency",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_output_frequency_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_output_l1_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_output_l1_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_output_l1_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_output_l1_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_output_l1_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_output_l1_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_output_l2_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_output_l2_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_output_l2_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_output_l2_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_output_l2_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_output_l2_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_output_l3_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_output_l3_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_output_l3_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_output_l3_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_output_l3_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_output_l3_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_power_losses",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_power_losses_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv1_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv1_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv1_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv1_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv1_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv1_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv2_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv2_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv2_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv2_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv2_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv2_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv3_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv3_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv3_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv3_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv3_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv3_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv4_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv4_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv4_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv4_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv4_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv4_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv5_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv5_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv5_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv5_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv5_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv5_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv6_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv6_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv6_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv6_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv6_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv6_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv7_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv7_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv7_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv7_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv7_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv7_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv8_current",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv8_current_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv8_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv8_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv8_voltage",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv8_voltage_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_pv_power",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_pv_power_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_temperature",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_temperature_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_today_battery_charge",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_today_battery_charge_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_today_battery_discharge",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_today_battery_discharge_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_today_battery_life_cycles",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_today_battery_life_cycles_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_today_energy_export",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_today_energy_export_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_today_energy_import",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_today_energy_import_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_today_load_consumption",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_today_load_consumption_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_today_losses",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_today_losses_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_today_production",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_today_production_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_total_battery_charge",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_total_battery_charge_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_total_battery_discharge",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_total_battery_discharge_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_total_battery_life_cycles",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_total_battery_life_cycles_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_total_energy_export",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_total_energy_export_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_total_energy_import",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_total_energy_import_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_total_load_consumption",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_total_load_consumption_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_total_losses",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_total_losses_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "sensor.inverter_total_production",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_total_production_sensor",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.inverter_battery_generator_charging",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_generator_charging_switch",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.inverter_battery_grid_charging",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_grid_charging_switch",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.inverter_battery_wake_up",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_battery_wake_up_switch",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.inverter_export_asymmetry",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_export_asymmetry_switch",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.inverter_export_surplus",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_export_surplus_switch",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.inverter_generator",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_switch",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.inverter_generator_grid_side",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_grid_side_switch",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.inverter_generator_on_grid",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_on_grid_switch",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.inverter_generator_peak_shaving",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_generator_peak_shaving_switch",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.inverter_grid_peak_shaving",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_grid_peak_shaving_switch",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.inverter_microinverter_export_cut_off",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_microinverter_export_cut_off_switch",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.inverter_mppt_multi_point_scanning",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_mppt_multi_point_scanning_switch",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "switch.inverter_off_grid",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_off_grid_switch",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "time.inverter_program_1_time",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_1_time_time",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "time.inverter_program_2_time",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_2_time_time",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "time.inverter_program_3_time",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_3_time_time",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "time.inverter_program_4_time",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_4_time_time",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "time.inverter_program_5_time",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_5_time_time",
+      "platform": "solarman",
+      "disabled": false
+    },
+    {
+      "entity_id": "time.inverter_program_6_time",
+      "unique_id": "01jq8z5y2v3w4x5y6z7a8b9c0d_program_6_time_time",
+      "platform": "solarman",
+      "disabled": false
+    }
+  ],
+  "states": {
+    "binary_sensor.inverter_battery_alarm": {
+      "state": "on",
+      "attributes": {}
+    },
+    "binary_sensor.inverter_battery_fault": {
+      "state": "on",
+      "attributes": {}
+    },
+    "binary_sensor.inverter_generator": {
+      "state": "on",
+      "attributes": {}
+    },
+    "binary_sensor.inverter_grid": {
+      "state": "on",
+      "attributes": {}
+    },
+    "number.inverter_battery_absorption": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 38,
+        "max": 61,
+        "step": 0.1
+      }
+    },
+    "number.inverter_battery_capacity": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "Ah",
+        "min": 0,
+        "max": 2000,
+        "step": 1
+      }
+    },
+    "number.inverter_battery_charging_efficiency": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "%",
+        "min": 0,
+        "max": 1000,
+        "step": 1
+      }
+    },
+    "number.inverter_battery_empty": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 38,
+        "max": 61,
+        "step": 0.1
+      }
+    },
+    "number.inverter_battery_equalization": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 38,
+        "max": 61,
+        "step": 0.1
+      }
+    },
+    "number.inverter_battery_equalization_cycle": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "d",
+        "min": 0,
+        "max": 90,
+        "step": 1
+      }
+    },
+    "number.inverter_battery_equalization_time": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "h",
+        "min": 0,
+        "max": 10,
+        "step": 1
+      }
+    },
+    "number.inverter_battery_float": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 38,
+        "max": 61,
+        "step": 0.1
+      }
+    },
+    "number.inverter_battery_generator_charging_current": {
+      "state": "120",
+      "attributes": {
+        "unit_of_measurement": "A",
+        "min": 0,
+        "max": 240,
+        "step": 1
+      }
+    },
+    "number.inverter_battery_generator_charging_start": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1
+      }
+    },
+    "number.inverter_battery_generator_charging_start_voltage": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 0,
+        "max": 63,
+        "step": 0.1
+      }
+    },
+    "number.inverter_battery_grid_charging_current": {
+      "state": "120",
+      "attributes": {
+        "unit_of_measurement": "A",
+        "min": 0,
+        "max": 350,
+        "step": 1
+      }
+    },
+    "number.inverter_battery_grid_charging_start": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1
+      }
+    },
+    "number.inverter_battery_grid_charging_start_voltage": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 0,
+        "max": 63,
+        "step": 0.1
+      }
+    },
+    "number.inverter_battery_low_soc": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1
+      }
+    },
+    "number.inverter_battery_low_voltage": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 38,
+        "max": 61,
+        "step": 0.1
+      }
+    },
+    "number.inverter_battery_max_charging_current": {
+      "state": "120",
+      "attributes": {
+        "unit_of_measurement": "A",
+        "min": 0,
+        "max": 350,
+        "step": 1
+      }
+    },
+    "number.inverter_battery_max_discharging_current": {
+      "state": "120",
+      "attributes": {
+        "unit_of_measurement": "A",
+        "min": 0,
+        "max": 350,
+        "step": 1
+      }
+    },
+    "number.inverter_battery_resistance": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "mΩ",
+        "min": 0,
+        "max": 6000,
+        "step": 1
+      }
+    },
+    "number.inverter_battery_restart_soc": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1
+      }
+    },
+    "number.inverter_battery_restart_voltage": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 38,
+        "max": 61,
+        "step": 0.1
+      }
+    },
+    "number.inverter_battery_shutdown_soc": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1
+      }
+    },
+    "number.inverter_battery_shutdown_voltage": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 38,
+        "max": 61,
+        "step": 0.1
+      }
+    },
+    "number.inverter_battery_temperature_compensation": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "mV/*C",
+        "min": 0,
+        "max": 50,
+        "step": 0.1
+      }
+    },
+    "number.inverter_export_surplus_power": {
+      "state": "7500",
+      "attributes": {
+        "unit_of_measurement": "W",
+        "min": 0,
+        "max": 30000,
+        "step": 1
+      }
+    },
+    "number.inverter_generator_cooling_time": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "h",
+        "min": 0,
+        "max": 24,
+        "step": 1
+      }
+    },
+    "number.inverter_generator_min_pv_power": {
+      "state": "7500",
+      "attributes": {
+        "unit_of_measurement": "W",
+        "min": 0,
+        "max": 8000,
+        "step": 1
+      }
+    },
+    "number.inverter_generator_operating_time": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "h",
+        "min": 0,
+        "max": 24,
+        "step": 1
+      }
+    },
+    "number.inverter_generator_peak_shaving": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "W",
+        "min": 0,
+        "max": 22000,
+        "step": 1
+      }
+    },
+    "number.inverter_grid_frequency_protection_high": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "Hz",
+        "min": 0,
+        "max": 6500,
+        "step": 1
+      }
+    },
+    "number.inverter_grid_frequency_protection_low": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "Hz",
+        "min": 0,
+        "max": 6500,
+        "step": 1
+      }
+    },
+    "number.inverter_grid_max_export_power": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "W",
+        "min": 0,
+        "max": 8000,
+        "step": 1
+      }
+    },
+    "number.inverter_grid_max_import_power": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "W",
+        "min": 0,
+        "max": 8000,
+        "step": 1
+      }
+    },
+    "number.inverter_grid_peak_shaving": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "W",
+        "min": 0,
+        "max": 80000,
+        "step": 1
+      }
+    },
+    "number.inverter_grid_reconnection_time": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "s",
+        "min": 0,
+        "max": 300,
+        "step": 1
+      }
+    },
+    "number.inverter_grid_voltage_protection_high": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 0,
+        "max": 2900,
+        "step": 1
+      }
+    },
+    "number.inverter_grid_voltage_protection_low": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 0,
+        "max": 2900,
+        "step": 1
+      }
+    },
+    "number.inverter_program_1_power": {
+      "state": "8000",
+      "attributes": {
+        "unit_of_measurement": "W",
+        "min": 0,
+        "max": 32000,
+        "step": 1
+      }
+    },
+    "number.inverter_program_1_soc": {
+      "state": "100",
+      "attributes": {
+        "unit_of_measurement": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1
+      }
+    },
+    "number.inverter_program_1_voltage": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 0,
+        "max": 63,
+        "step": 0.1
+      }
+    },
+    "number.inverter_program_2_power": {
+      "state": "8000",
+      "attributes": {
+        "unit_of_measurement": "W",
+        "min": 0,
+        "max": 32000,
+        "step": 1
+      }
+    },
+    "number.inverter_program_2_soc": {
+      "state": "20",
+      "attributes": {
+        "unit_of_measurement": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1
+      }
+    },
+    "number.inverter_program_2_voltage": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 0,
+        "max": 63,
+        "step": 0.1
+      }
+    },
+    "number.inverter_program_3_power": {
+      "state": "8000",
+      "attributes": {
+        "unit_of_measurement": "W",
+        "min": 0,
+        "max": 32000,
+        "step": 1
+      }
+    },
+    "number.inverter_program_3_soc": {
+      "state": "20",
+      "attributes": {
+        "unit_of_measurement": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1
+      }
+    },
+    "number.inverter_program_3_voltage": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 0,
+        "max": 63,
+        "step": 0.1
+      }
+    },
+    "number.inverter_program_4_power": {
+      "state": "8000",
+      "attributes": {
+        "unit_of_measurement": "W",
+        "min": 0,
+        "max": 32000,
+        "step": 1
+      }
+    },
+    "number.inverter_program_4_soc": {
+      "state": "20",
+      "attributes": {
+        "unit_of_measurement": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1
+      }
+    },
+    "number.inverter_program_4_voltage": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 0,
+        "max": 63,
+        "step": 0.1
+      }
+    },
+    "number.inverter_program_5_power": {
+      "state": "8000",
+      "attributes": {
+        "unit_of_measurement": "W",
+        "min": 0,
+        "max": 32000,
+        "step": 1
+      }
+    },
+    "number.inverter_program_5_soc": {
+      "state": "20",
+      "attributes": {
+        "unit_of_measurement": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1
+      }
+    },
+    "number.inverter_program_5_voltage": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 0,
+        "max": 63,
+        "step": 0.1
+      }
+    },
+    "number.inverter_program_6_power": {
+      "state": "8000",
+      "attributes": {
+        "unit_of_measurement": "W",
+        "min": 0,
+        "max": 32000,
+        "step": 1
+      }
+    },
+    "number.inverter_program_6_soc": {
+      "state": "100",
+      "attributes": {
+        "unit_of_measurement": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1
+      }
+    },
+    "number.inverter_program_6_voltage": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 0,
+        "max": 63,
+        "step": 0.1
+      }
+    },
+    "number.inverter_pv_power": {
+      "state": "7500",
+      "attributes": {
+        "unit_of_measurement": "W",
+        "min": 0,
+        "max": 32000,
+        "step": 1
+      }
+    },
+    "number.inverter_self_check_time": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "s",
+        "min": 0,
+        "max": 1000,
+        "step": 1
+      }
+    },
+    "number.inverter_smartload_off": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1
+      }
+    },
+    "number.inverter_smartload_off_voltage": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 38,
+        "max": 63,
+        "step": 0.1
+      }
+    },
+    "number.inverter_smartload_on": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1
+      }
+    },
+    "number.inverter_smartload_on_voltage": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "V",
+        "min": 38,
+        "max": 63,
+        "step": 0.1
+      }
+    },
+    "number.inverter_zero_export_power": {
+      "state": "10",
+      "attributes": {
+        "unit_of_measurement": "W",
+        "min": [
+          -20,
+          0
+        ],
+        "max": 500,
+        "step": [
+          1,
+          10
+        ]
+      }
+    },
+    "select.inverter_ac_coupling": {
+      "state": "Disabled",
+      "attributes": {
+        "options": [
+          "Disabled"
+        ]
+      }
+    },
+    "select.inverter_battery_bms_type": {
+      "state": "PYLON",
+      "attributes": {
+        "options": [
+          "PYLON",
+          "Tianbangda",
+          "KOK",
+          "Keith",
+          "Toppai",
+          "Peneng 485",
+          "Jeris 485",
+          "Sunwoda 485",
+          "Xinrui 485",
+          "Tianbangda 485",
+          "Shenggao Electric CAN"
+        ]
+      }
+    },
+    "select.inverter_battery_control_mode": {
+      "state": "Lead-Battery, four-stage charging method",
+      "attributes": {
+        "options": [
+          "Lead-Battery, four-stage charging method",
+          "Lithium"
+        ]
+      }
+    },
+    "select.inverter_battery_operation_mode": {
+      "state": "Voltage",
+      "attributes": {
+        "options": [
+          "Voltage",
+          "Capacity",
+          "No Battery"
+        ]
+      }
+    },
+    "select.inverter_charging_signal": {
+      "state": "Normal",
+      "attributes": {
+        "options": [
+          "Normal",
+          "Grid",
+          "Generator",
+          "Both"
+        ]
+      }
+    },
+    "select.inverter_energy_pattern": {
+      "state": "Battery First",
+      "attributes": {
+        "options": [
+          "Battery First",
+          "Load First"
+        ]
+      }
+    },
+    "select.inverter_grid_frequency": {
+      "state": "50 Hz",
+      "attributes": {
+        "options": [
+          "50 Hz",
+          "60 Hz"
+        ]
+      }
+    },
+    "select.inverter_grid_voltage": {
+      "state": "LN:220VAC LL:380VAC",
+      "attributes": {
+        "options": [
+          "LN:220VAC LL:380VAC",
+          "LN:230VAC LL:398VAC",
+          "LN:240VAC LL:415VAC",
+          "LN:120VAC LL:208VAC",
+          "LN:133VAC LL:220VAC",
+          "LN:100VAC LL:173VAC"
+        ]
+      }
+    },
+    "select.inverter_io_mode": {
+      "state": "Generator",
+      "attributes": {
+        "options": [
+          "Generator",
+          "SmartLoad",
+          "Microinverter"
+        ]
+      }
+    },
+    "select.inverter_program_1_charging": {
+      "state": "Grid",
+      "attributes": {
+        "options": [
+          "Disabled",
+          "Grid",
+          "Generator",
+          "Both"
+        ]
+      }
+    },
+    "select.inverter_program_2_charging": {
+      "state": "Disabled",
+      "attributes": {
+        "options": [
+          "Disabled",
+          "Grid",
+          "Generator",
+          "Both"
+        ]
+      }
+    },
+    "select.inverter_program_3_charging": {
+      "state": "Disabled",
+      "attributes": {
+        "options": [
+          "Disabled",
+          "Grid",
+          "Generator",
+          "Both"
+        ]
+      }
+    },
+    "select.inverter_program_4_charging": {
+      "state": "Disabled",
+      "attributes": {
+        "options": [
+          "Disabled",
+          "Grid",
+          "Generator",
+          "Both"
+        ]
+      }
+    },
+    "select.inverter_program_5_charging": {
+      "state": "Disabled",
+      "attributes": {
+        "options": [
+          "Disabled",
+          "Grid",
+          "Generator",
+          "Both"
+        ]
+      }
+    },
+    "select.inverter_program_6_charging": {
+      "state": "Grid",
+      "attributes": {
+        "options": [
+          "Disabled",
+          "Grid",
+          "Generator",
+          "Both"
+        ]
+      }
+    },
+    "select.inverter_time_of_use": {
+      "state": "Week",
+      "attributes": {
+        "options": [
+          "Disabled",
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday",
+          "Weekdays",
+          "Weekend",
+          "Week -Monday",
+          "Week -Tuesday",
+          "Week -Wednesday",
+          "Week -Thursday",
+          "Week -Friday",
+          "Week -Saturday",
+          "Week -Sunday",
+          "Week"
+        ]
+      }
+    },
+    "select.inverter_work_mode": {
+      "state": "Zero Export To CT",
+      "attributes": {
+        "options": [
+          "Export First",
+          "Zero Export To Load",
+          "Zero Export To CT"
+        ]
+      }
+    },
+    "sensor.inverter_battery": {
+      "state": "42",
+      "attributes": {
+        "unit_of_measurement": "%"
+      }
+    },
+    "sensor.inverter_battery_bms_charging_current": {
+      "state": "-55.2",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_battery_bms_charging_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_battery_bms_current": {
+      "state": "-55.2",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_battery_bms_discharging_current": {
+      "state": "-55.2",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_battery_bms_discharging_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_battery_bms_max_charging_current": {
+      "state": "-55.2",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_battery_bms_max_discharging_current": {
+      "state": "-55.2",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_battery_bms_other_symbol": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_battery_bms_soc": {
+      "state": "50",
+      "attributes": {
+        "unit_of_measurement": "%"
+      }
+    },
+    "sensor.inverter_battery_bms_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_battery_capacity": {
+      "state": "12.3",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.inverter_battery_corrected_capacity": {
+      "state": "ok",
+      "attributes": {
+        "unit_of_measurement": "Ah"
+      }
+    },
+    "sensor.inverter_battery_current": {
+      "state": "-55.2",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_battery_power": {
+      "state": "-3000",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_battery_soh": {
+      "state": "50",
+      "attributes": {
+        "unit_of_measurement": "%"
+      }
+    },
+    "sensor.inverter_battery_state": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_battery_temperature": {
+      "state": "24.5",
+      "attributes": {
+        "unit_of_measurement": "°C"
+      }
+    },
+    "sensor.inverter_battery_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_dc_temperature": {
+      "state": "24.5",
+      "attributes": {
+        "unit_of_measurement": "°C"
+      }
+    },
+    "sensor.inverter_device": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_device_afci_version": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_device_alarm": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_device_communication_board_firmware_version": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_device_control_board_firmware_version": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_device_fault": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_device_mcu_board_version": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_device_mcu_version": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_device_modbus_address": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_device_mppts": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_device_phases": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_device_protocol_version": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_device_rated_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_device_relay": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_device_self_check": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_device_serial_number": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_device_state": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_external_ct1_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_external_ct1_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_external_ct2_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_external_ct2_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_external_ct3_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_external_ct3_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_external_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_generator_energy": {
+      "state": "12.3",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.inverter_generator_energy_today": {
+      "state": "12.3",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.inverter_generator_l1_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_generator_l1_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_generator_l2_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_generator_l2_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_generator_l3_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_generator_l3_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_generator_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_grid_frequency": {
+      "state": "ok",
+      "attributes": {
+        "unit_of_measurement": "Hz"
+      }
+    },
+    "sensor.inverter_grid_l1_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_grid_l1_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_grid_l2_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_grid_l2_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_grid_l3_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_grid_l3_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_grid_power": {
+      "state": "4300",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_grid_power_factor": {
+      "state": "50",
+      "attributes": {
+        "unit_of_measurement": "%"
+      }
+    },
+    "sensor.inverter_internal_ct1_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_internal_ct1_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_internal_ct2_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_internal_ct2_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_internal_ct3_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_internal_ct3_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_internal_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_load_consumption_l1_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_load_consumption_l2_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_load_consumption_l3_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_load_consumption_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_load_frequency": {
+      "state": "ok",
+      "attributes": {
+        "unit_of_measurement": "Hz"
+      }
+    },
+    "sensor.inverter_load_l1_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_load_l1_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_load_l2_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_load_l2_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_load_l3_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_load_l3_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_load_power": {
+      "state": "1200",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_load_ups_l1_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_load_ups_l2_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_load_ups_l3_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_load_ups_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_output_frequency": {
+      "state": "ok",
+      "attributes": {
+        "unit_of_measurement": "Hz"
+      }
+    },
+    "sensor.inverter_output_l1_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_output_l1_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_output_l1_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_output_l2_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_output_l2_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_output_l2_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_output_l3_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_output_l3_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_output_l3_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_power_losses": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_pv1_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_pv1_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_pv1_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_pv2_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_pv2_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_pv2_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_pv3_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_pv3_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_pv3_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_pv4_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_pv4_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_pv4_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_pv5_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_pv5_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_pv5_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_pv6_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_pv6_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_pv6_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_pv7_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_pv7_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_pv7_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_pv8_current": {
+      "state": "1.0",
+      "attributes": {
+        "unit_of_measurement": "A"
+      }
+    },
+    "sensor.inverter_pv8_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_pv8_voltage": {
+      "state": "230.1",
+      "attributes": {
+        "unit_of_measurement": "V"
+      }
+    },
+    "sensor.inverter_pv_power": {
+      "state": "0",
+      "attributes": {
+        "unit_of_measurement": "W"
+      }
+    },
+    "sensor.inverter_temperature": {
+      "state": "24.5",
+      "attributes": {
+        "unit_of_measurement": "°C"
+      }
+    },
+    "sensor.inverter_today_battery_charge": {
+      "state": "12.3",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.inverter_today_battery_discharge": {
+      "state": "12.3",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.inverter_today_battery_life_cycles": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_today_energy_export": {
+      "state": "12.3",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.inverter_today_energy_import": {
+      "state": "12.3",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.inverter_today_load_consumption": {
+      "state": "12.3",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.inverter_today_losses": {
+      "state": "12.3",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.inverter_today_production": {
+      "state": "12.3",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.inverter_total_battery_charge": {
+      "state": "1234.5",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.inverter_total_battery_discharge": {
+      "state": "1234.5",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.inverter_total_battery_life_cycles": {
+      "state": "ok",
+      "attributes": {}
+    },
+    "sensor.inverter_total_energy_export": {
+      "state": "1234.5",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.inverter_total_energy_import": {
+      "state": "1234.5",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.inverter_total_load_consumption": {
+      "state": "1234.5",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.inverter_total_losses": {
+      "state": "1234.5",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "sensor.inverter_total_production": {
+      "state": "1234.5",
+      "attributes": {
+        "unit_of_measurement": "kWh"
+      }
+    },
+    "switch.inverter_battery_generator_charging": {
+      "state": "on",
+      "attributes": {}
+    },
+    "switch.inverter_battery_grid_charging": {
+      "state": "on",
+      "attributes": {}
+    },
+    "switch.inverter_battery_wake_up": {
+      "state": "on",
+      "attributes": {}
+    },
+    "switch.inverter_export_asymmetry": {
+      "state": "on",
+      "attributes": {}
+    },
+    "switch.inverter_export_surplus": {
+      "state": "on",
+      "attributes": {}
+    },
+    "switch.inverter_generator": {
+      "state": "on",
+      "attributes": {}
+    },
+    "switch.inverter_generator_grid_side": {
+      "state": "on",
+      "attributes": {}
+    },
+    "switch.inverter_generator_on_grid": {
+      "state": "on",
+      "attributes": {}
+    },
+    "switch.inverter_generator_peak_shaving": {
+      "state": "on",
+      "attributes": {}
+    },
+    "switch.inverter_grid_peak_shaving": {
+      "state": "on",
+      "attributes": {}
+    },
+    "switch.inverter_microinverter_export_cut_off": {
+      "state": "on",
+      "attributes": {}
+    },
+    "switch.inverter_mppt_multi_point_scanning": {
+      "state": "on",
+      "attributes": {}
+    },
+    "switch.inverter_off_grid": {
+      "state": "on",
+      "attributes": {}
+    },
+    "time.inverter_program_1_time": {
+      "state": "00:00:00",
+      "attributes": {}
+    },
+    "time.inverter_program_2_time": {
+      "state": "05:00:00",
+      "attributes": {}
+    },
+    "time.inverter_program_3_time": {
+      "state": "08:00:00",
+      "attributes": {}
+    },
+    "time.inverter_program_4_time": {
+      "state": "13:00:00",
+      "attributes": {}
+    },
+    "time.inverter_program_5_time": {
+      "state": "17:00:00",
+      "attributes": {}
+    },
+    "time.inverter_program_6_time": {
+      "state": "21:00:00",
+      "attributes": {}
+    }
+  }
+}

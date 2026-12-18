@@ -1,0 +1,194 @@
+{
+    "id": "ha_solarman",
+    "experimental": true,
+    "_comment": "davidrapan/ha-solarman, profiles deye_p3 (3F LV/HV) and deye_hybrid (1F). unique_id = slugify(entry_id + '_' + key), key = slugify(name + '_' + platform). Built from the definitions in ha-solarman@84982c5 (2026-11-20); not yet verified on a real inverter (D-158).",
+    "source": {
+        "platform": "solarman",
+        "unique_id": "{entry_id}_{key}"
+    },
+    "capabilities": {
+        "tou_slots": 6,
+        "time_step_min": 15,
+        "time_window_constrained": false,
+        "soc_min": 0
+    },
+    "fields": {
+        "battery_soc": {
+            "key": "battery_sensor"
+        },
+        "battery_power": {
+            "key": "battery_power_sensor",
+            "polarity": "positive_is_discharge"
+        },
+        "pv_power": {
+            "key": "pv_power_sensor"
+        },
+        "grid_power": {
+            "key": "grid_power_sensor",
+            "polarity": "positive_is_import"
+        },
+        "load_power": {
+            "key": "load_power_sensor"
+        },
+        "pv_energy": {
+            "key": "total_production_sensor"
+        },
+        "load_energy": {
+            "key": "total_load_consumption_sensor"
+        },
+        "grid_import_energy": {
+            "key": "total_energy_import_sensor"
+        },
+        "grid_export_energy": {
+            "key": "total_energy_export_sensor"
+        },
+        "battery_charge_energy": {
+            "key": "total_battery_charge_sensor"
+        },
+        "battery_discharge_energy": {
+            "key": "total_battery_discharge_sensor"
+        },
+        "battery_temperature": {
+            "key": "battery_temperature_sensor"
+        },
+        "battery_voltage": {
+            "key": "battery_voltage_sensor"
+        },
+        "battery_current": {
+            "key": "battery_current_sensor"
+        },
+        "inverter_temperature_dc": {
+            "key": "dc_temperature_sensor"
+        },
+        "inverter_temperature_ac": {
+            "key": "temperature_sensor"
+        },
+        "pv1_power": {
+            "key": "pv1_power_sensor"
+        },
+        "pv2_power": {
+            "key": "pv2_power_sensor"
+        },
+        "pv3_power": {
+            "key": "pv3_power_sensor"
+        },
+        "pv4_power": {
+            "key": "pv4_power_sensor"
+        },
+        "grid_l1_power": {
+            "key": "grid_l1_power_sensor",
+            "polarity": "positive_is_import"
+        },
+        "grid_l2_power": {
+            "key": "grid_l2_power_sensor",
+            "polarity": "positive_is_import"
+        },
+        "grid_l3_power": {
+            "key": "grid_l3_power_sensor",
+            "polarity": "positive_is_import"
+        },
+        "grid_l1_voltage": {
+            "key": "grid_l1_voltage_sensor"
+        },
+        "grid_l2_voltage": {
+            "key": "grid_l2_voltage_sensor"
+        },
+        "grid_l3_voltage": {
+            "key": "grid_l3_voltage_sensor"
+        },
+        "load_l1_power": {
+            "key": "load_l1_power_sensor"
+        },
+        "load_l2_power": {
+            "key": "load_l2_power_sensor"
+        },
+        "load_l3_power": {
+            "key": "load_l3_power_sensor"
+        },
+        "fault": {
+            "key": "device_fault_sensor"
+        },
+        "grid_connected": {
+            "key": "grid_binary_sensor"
+        },
+        "day_pv_energy": {
+            "key": "today_production_sensor"
+        },
+        "day_load_energy": {
+            "key": "today_load_consumption_sensor"
+        },
+        "day_grid_import_energy": {
+            "key": "today_energy_import_sensor"
+        },
+        "day_grid_export_energy": {
+            "key": "today_energy_export_sensor"
+        },
+        "day_battery_charge_energy": {
+            "key": "today_battery_charge_sensor"
+        },
+        "day_battery_discharge_energy": {
+            "key": "today_battery_discharge_sensor"
+        },
+        "prog{n}_time": {
+            "key": "program_{n}_time_time",
+            "domain": "time"
+        },
+        "prog{n}_capacity": {
+            "key": "program_{n}_soc_number"
+        },
+        "prog{n}_power": {
+            "key": "program_{n}_power_number"
+        },
+        "prog{n}_charge": {
+            "key": "program_{n}_charging_select",
+            "values": {
+                "none": "Disabled",
+                "grid": "Grid",
+                "gen": "Generator",
+                "grid_gen": "Both"
+            }
+        },
+        "use_timer": {
+            "key": "time_of_use_select",
+            "domain": "select",
+            "values": {
+                "on": "Week",
+                "off": "Disabled"
+            }
+        },
+        "work_mode": {
+            "key": "work_mode_select",
+            "values": {
+                "selling_first": "Export First",
+                "zero_export_load": "Zero Export To Load",
+                "zero_export_ct": "Zero Export To CT"
+            }
+        },
+        "solar_export": {
+            "key": "export_surplus_switch"
+        },
+        "export_limit_power": {
+            "key": "export_surplus_power_number"
+        },
+        "grid_charge_enabled": {
+            "key": "battery_grid_charging_switch"
+        },
+        "grid_charge_battery_current": {
+            "key": "battery_grid_charging_current_number"
+        },
+        "battery_max_charge_current": {
+            "key": "battery_max_charging_current_number"
+        },
+        "battery_max_discharge_current": {
+            "key": "battery_max_discharging_current_number"
+        },
+        "priority_load": {
+            "key": "energy_pattern_select",
+            "domain": "select",
+            "values": {
+                "on": "Load First",
+                "off": "Battery First"
+            }
+        }
+    }
+}

@@ -1,0 +1,193 @@
+{
+    "id": "lewa_reka",
+    "experimental": true,
+    "_comment": "Lewa-Reka/esphome-deye-inverter (ESPHome over RS485), packages deye_hybrid_3p (LV/HV) and deye_hybrid_1p. ESPHome unique_id v3 = '{MAC}/{device_id}/{type}/{name}', the inverter entities are on the main device (id 0). Alternatives: three-phase name first, single-phase second. Built from Lewa-Reka@6c3f918 (v0.15.1); not yet verified on a real inverter (D-158).",
+    "source": {
+        "platform": "esphome",
+        "unique_id": "{mac}/0/{key}"
+    },
+    "capabilities": {
+        "tou_slots": 6,
+        "time_step_min": 15,
+        "time_window_constrained": false,
+        "soc_min": 0
+    },
+    "fields": {
+        "battery_soc": {
+            "key": "sensor/Battery"
+        },
+        "battery_power": {
+            "key": "sensor/Battery Power",
+            "polarity": "positive_is_discharge"
+        },
+        "pv_power": {
+            "key": "sensor/PV Power"
+        },
+        "grid_power": {
+            "key": "sensor/Grid Power",
+            "polarity": "positive_is_import"
+        },
+        "load_power": {
+            "key": "sensor/Load Power"
+        },
+        "pv_energy": {
+            "key": "sensor/Total PV Production"
+        },
+        "load_energy": {
+            "key": "sensor/Total Consumption"
+        },
+        "grid_import_energy": {
+            "key": "sensor/Total Energy Bought"
+        },
+        "grid_export_energy": {
+            "key": "sensor/Total Energy Sold"
+        },
+        "battery_charge_energy": {
+            "key": "sensor/Total Battery Charge"
+        },
+        "battery_discharge_energy": {
+            "key": "sensor/Total Battery Discharge"
+        },
+        "battery_temperature": {
+            "key": "sensor/Battery Temperature"
+        },
+        "battery_voltage": {
+            "key": "sensor/Battery Voltage"
+        },
+        "battery_current": {
+            "key": "sensor/Battery Current"
+        },
+        "inverter_temperature_dc": {
+            "key": "sensor/DC Temperature"
+        },
+        "inverter_temperature_ac": {
+            "key": "sensor/AC Temperature"
+        },
+        "pv1_power": {
+            "key": "sensor/PV1 Power"
+        },
+        "pv2_power": {
+            "key": "sensor/PV2 Power"
+        },
+        "pv3_power": {
+            "key": "sensor/PV3 Power"
+        },
+        "pv4_power": {
+            "key": "sensor/PV4 Power"
+        },
+        "grid_l1_power": {
+            "key": "sensor/Grid L1 Power",
+            "polarity": "positive_is_import"
+        },
+        "grid_l2_power": {
+            "key": "sensor/Grid L2 Power",
+            "polarity": "positive_is_import"
+        },
+        "grid_l3_power": {
+            "key": "sensor/Grid L3 Power",
+            "polarity": "positive_is_import"
+        },
+        "grid_l1_voltage": {
+            "key": "sensor/Grid L1 Voltage"
+        },
+        "grid_l2_voltage": {
+            "key": "sensor/Grid L2 Voltage"
+        },
+        "grid_l3_voltage": {
+            "key": "sensor/Grid L3 Voltage"
+        },
+        "load_l1_power": {
+            "key": "sensor/Load L1 Power"
+        },
+        "load_l2_power": {
+            "key": "sensor/Load L2 Power"
+        },
+        "load_l3_power": {
+            "key": "sensor/Load L3 Power"
+        },
+        "grid_connected": {
+            "key": [
+                "binary_sensor/AC Grid Relay",
+                "binary_sensor/Grid Connected Status"
+            ],
+            "domain": "binary_sensor"
+        },
+        "day_pv_energy": {
+            "key": "sensor/Daily PV Production"
+        },
+        "day_load_energy": {
+            "key": "sensor/Daily Load Consumption"
+        },
+        "day_grid_import_energy": {
+            "key": "sensor/Daily Energy Bought"
+        },
+        "day_grid_export_energy": {
+            "key": "sensor/Daily Energy Sold"
+        },
+        "day_battery_charge_energy": {
+            "key": "sensor/Daily Battery Charge"
+        },
+        "day_battery_discharge_energy": {
+            "key": "sensor/Daily Battery Discharge"
+        },
+        "prog{n}_time": {
+            "key": "time/Time of Use {n} Start",
+            "domain": "time"
+        },
+        "prog{n}_capacity": {
+            "key": "number/Time of Use {n} SoC"
+        },
+        "prog{n}_power": {
+            "key": "number/Time of Use {n} Out Power"
+        },
+        "prog{n}_charge": {
+            "key": [
+                "switch/Time of Use {n} Grid Charge",
+                "switch/Time of Use {n} Charge Enable"
+            ],
+            "domain": "switch",
+            "values": {
+                "grid": "on",
+                "none": "off"
+            }
+        },
+        "prog{n}_sell": {
+            "key": [
+                "switch/Time of Use {n} Sell",
+                "switch/Time of Use {n} Sell Mode"
+            ]
+        },
+        "use_timer": {
+            "key": "switch/Time of Use"
+        },
+        "work_mode": {
+            "key": "select/System Work Mode",
+            "values": {
+                "selling_first": "Selling First",
+                "zero_export_load": "Zero Export To Load",
+                "zero_export_ct": "Zero Export To CT"
+            }
+        },
+        "solar_export": {
+            "key": "switch/Solar Sell"
+        },
+        "export_limit_power": {
+            "key": "number/Max Sell Power"
+        },
+        "grid_charge_enabled": {
+            "key": "switch/Battery Grid Charging"
+        },
+        "grid_charge_battery_current": {
+            "key": "number/Maximum Battery Grid Charge Current"
+        },
+        "battery_max_charge_current": {
+            "key": "number/Maximum Battery Charge Current"
+        },
+        "battery_max_discharge_current": {
+            "key": "number/Maximum Battery Discharge Current"
+        },
+        "priority_load": {
+            "key": "switch/Load Priority"
+        }
+    }
+}
