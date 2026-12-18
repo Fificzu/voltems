@@ -5,6 +5,8 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+## [1.0.9] - 2026-12-18
+
 ### Naprawiono
 
 - **Ponowne dodanie integracji zaczyna od wyłączonego sterowania:** po usunięciu VoltEMS
