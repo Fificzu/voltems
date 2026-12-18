@@ -560,7 +560,11 @@ def hour_setting(hour: PlannedHour, profiles: Profiles, settings: PlannerSetting
     """
     floor = max(settings.floor_soc, hour.reserve_soc)
     if hour.action is Action.GRID_CHARGE:
-        amps = math.ceil(hour.level * settings.max_grid_charge_kw * 1000 / settings.voltage_v)
+        # The level is a share of the profile's current: float error must not round it up
+        # past the profile (3 A at 45.2 V gave 4 A).
+        amps = math.ceil(
+            hour.level * settings.max_grid_charge_kw * 1000 / settings.voltage_v - 1e-6
+        )
         return replace(
             profiles.charge,
             tou_soc=_clamp_soc(math.ceil(hour.soc_end - 1e-6), settings),
