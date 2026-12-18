@@ -51,8 +51,11 @@ class Rig:
         timeout: float = 0.2,
         delay: float = 0.0,
         window_delay: float = 0.0,
+        free_times: bool = False,
     ) -> None:
-        self.inverter = FakeInverter(start, delay=delay, window_delay=window_delay)
+        self.inverter = FakeInverter(
+            start, delay=delay, window_delay=window_delay, free_times=free_times
+        )
         self.lock = TransactionLock()
         self.events: list[GuardEvent] = []
         self.guard = Guard(
@@ -242,3 +245,46 @@ def test_any_change_commits_or_restores_the_start(
             assert rig.inverter.program() == start
 
     asyncio.run(run())
+
+
+# ── ha-solarman / ESPHome: free start times, a switch for grid charge, Sell (D-158) ─────
+
+
+async def test_free_times_and_switch_charge_commit() -> None:
+    rig = Rig(CURRENT_PROGRAM, free_times=True)
+    result = await rig.write(BEFORE)
+
+    assert result.status is TxnStatus.COMMITTED
+    assert rig.inverter.program() == BEFORE
+    calls = {c.entity_id: c.value for c in rig.inverter.calls}
+    assert calls["time.deye_time_of_use_2_start"] == "01:00:00"
+    assert calls["switch.deye_time_of_use_2_grid_charge"] is True
+    assert not any("_sell" in c.entity_id for c in rig.inverter.calls)
+
+
+async def test_value_a_switch_cannot_hold_writes_nothing() -> None:
+    rig = Rig(CURRENT_PROGRAM, free_times=True)
+    first = CURRENT_PROGRAM.slots[0]
+    target = ToUProgram((replace(first, charge=SlotCharge.GEN), *CURRENT_PROGRAM.slots[1:]))
+
+    result = await rig.write(target)
+
+    assert (result.status, result.reason) == (TxnStatus.REJECTED, "not_an_option")
+    assert rig.inverter.calls == []
+
+
+async def test_slot_selling_blocks_the_program() -> None:
+    rig = Rig(CURRENT_PROGRAM, free_times=True)
+    sell = rig.inverter.entities.slots[2].sell
+    assert sell is not None
+    rig.inverter.set_state(sell, "on")
+
+    result = await rig.write(BEFORE)
+
+    assert (result.status, result.reason) == (TxnStatus.REJECTED, "tou_sell_active")
+    assert rig.inverter.calls == []
+
+    rig.inverter.set_state(sell, "unavailable")  # unreadable Sell: fail-closed too
+    result = await rig.write(BEFORE)
+    assert (result.status, result.reason) == (TxnStatus.REJECTED, "readback_incomplete")
+    assert rig.inverter.calls == []

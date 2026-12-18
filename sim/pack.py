@@ -29,6 +29,7 @@ MODULES: Final = (
     "schedule_view",
     "setup_logic",
     "adapter/capabilities",
+    "adapter/codec",
     "adapter/fields",
     "adapter/mapping",
     "adapter/preset",

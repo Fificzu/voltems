@@ -7,8 +7,9 @@ from dataclasses import replace
 
 import pytest
 
-from custom_components.voltems.adapter.fields import FieldGroup, Polarity, catalog
+from custom_components.voltems.adapter.fields import Polarity, catalog
 from custom_components.voltems.adapter.mapping import (
+    DeviceIds,
     EntitySnapshot,
     Features,
     FieldMapping,
@@ -30,7 +31,7 @@ Lookup = Callable[[str], EntitySnapshot | None]
 @pytest.fixture
 def mapping(sunsynk: SunsynkDevice) -> InverterMapping:
     serial = serial_from_identifiers(sunsynk.identifiers, "mqtt")
-    return auto_map(load_preset("sunsynk_kellerza"), serial, sunsynk.entities)
+    return auto_map(load_preset("sunsynk_kellerza"), DeviceIds(serial=serial), sunsynk.entities)
 
 
 def test_serial_comes_from_device_identifier(sunsynk: SunsynkDevice) -> None:
@@ -45,11 +46,13 @@ def test_preset_fills_every_field_without_manual_fixes(
     statuses = validate(mapping, lookup)
     groups = catalog(mapping.capabilities.tou_slots)
 
-    assert set(mapping.fields) == set(groups)
+    # The reference add-on's firmware has no per-slot Sell switch (optional, D-158).
+    sell = {f"prog{n}_sell" for n in range(1, 7)}
+    assert set(mapping.fields) == set(groups) - sell
     not_ok = {
         name: status
         for name, status in statuses.items()
-        if status is not FieldStatus.OK and groups[name].group is not FieldGroup.READ_OPTIONAL
+        if status is not FieldStatus.OK and groups[name].needed
     }
     assert not_ok == {}
     # Two PV strings in the reference; unused 3/4 are reported, not hidden, and block nothing.
@@ -72,7 +75,7 @@ def test_matching_survives_renamed_entity_ids(sunsynk: SunsynkDevice) -> None:
     renamed = [
         replace(e, entity_id=e.entity_id.replace("deye_", "falownik_")) for e in sunsynk.entities
     ]
-    result = auto_map(load_preset("sunsynk_kellerza"), SERIAL, renamed)
+    result = auto_map(load_preset("sunsynk_kellerza"), DeviceIds(serial=SERIAL), renamed)
     assert result.fields["battery_soc"].entity_id == "sensor.falownik_battery_soc"
 
 
@@ -84,7 +87,7 @@ def test_other_platforms_and_disabled_entities_are_ignored(sunsynk: SunsynkDevic
         replace(e, disabled=True) if e.entity_id == "sensor.deye_pv_power" else e
         for e in sunsynk.entities
     ]
-    result = auto_map(load_preset("sunsynk_kellerza"), SERIAL, [decoy, *disabled])
+    result = auto_map(load_preset("sunsynk_kellerza"), DeviceIds(serial=SERIAL), [decoy, *disabled])
 
     assert result.fields["battery_soc"].entity_id == "sensor.deye_battery_soc"
     assert "pv_power" not in result.fields
@@ -93,12 +96,12 @@ def test_other_platforms_and_disabled_entities_are_ignored(sunsynk: SunsynkDevic
 
 def test_wrong_or_missing_serial_maps_nothing(sunsynk: SunsynkDevice) -> None:
     preset = load_preset("sunsynk_kellerza")
-    assert auto_map(preset, "9999999999", sunsynk.entities).fields == {}
+    assert auto_map(preset, DeviceIds(serial="9999999999"), sunsynk.entities).fields == {}
     assert auto_map(preset, None, sunsynk.entities).fields == {}
 
 
 def test_custom_preset_maps_nothing(sunsynk: SunsynkDevice, lookup: Lookup) -> None:
-    custom = auto_map(load_preset("custom"), SERIAL, sunsynk.entities)
+    custom = auto_map(load_preset("custom"), DeviceIds(serial=SERIAL), sunsynk.entities)
     statuses = validate(custom, lookup)
 
     assert custom.fields == {}

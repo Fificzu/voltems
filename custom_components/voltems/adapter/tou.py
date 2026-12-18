@@ -10,34 +10,44 @@ from dataclasses import dataclass
 import math
 from typing import Final
 
-from ..planner.model import Limits, SlotCharge, ToUProgram, ToUSlot, format_hmm, parse_hmm
+from ..planner.model import Limits, SlotCharge, ToUProgram, ToUSlot, parse_hmm
+from .codec import CodecError, Value, decode, domain_of, encode, time_state, values_fit
 from .fields import FieldDef, FieldGroup, catalog
 from .mapping import UNAVAILABLE_STATES, EntitySnapshot, FieldMapping, InverterMapping
 
 Lookup = Callable[[str], EntitySnapshot | None]
 
+_CHARGE_DEF: Final = catalog(1)["prog1_charge"]
+_TIME_DEF: Final = catalog(1)["prog1_time"]
+_SELL_DEF: Final = catalog(1)["prog1_sell"]
+
 
 @dataclass(frozen=True, slots=True)
 class SlotEntities:
-    """Entities of one ToU slot."""
+    """Entities of one ToU slot (``sell``: read only, newer firmware, D-158)."""
 
     time: str
     capacity: str
     power: str
     charge: str
+    sell: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class ToUEntities:
-    """All ToU entities plus how canonical charge values map to source options."""
+    """All ToU entities plus how canonical charge values map to source values."""
 
     slots: tuple[SlotEntities, ...]
     # canonical (SlotCharge value) -> source option, e.g. "grid" -> "Allow Grid"
+    # ("on"/"off" when the charge is a switch)
     charge_options: Mapping[str, str]
 
     @classmethod
     def from_mapping(cls, mapping: InverterMapping) -> ToUEntities | None:
-        """Entities for every slot, or ``None`` when any slot field is unmapped."""
+        """Entities for every slot, or ``None`` when any slot field is unmapped or unusable.
+
+        Every slot must use the same domains and value map (one source integration).
+        """
         slots: list[SlotEntities] = []
         values: Mapping[str, str] | None = None
         for n in range(1, mapping.capabilities.tou_slots + 1):
@@ -45,22 +55,61 @@ class ToUEntities:
             if any(f is None for f in fields):
                 return None
             time, capacity, power, charge = (f.entity_id for f in fields if f is not None)
-            slots.append(SlotEntities(time, capacity, power, charge))
+            sell = mapping.fields.get(f"prog{n}_sell")
+            slots.append(
+                SlotEntities(time, capacity, power, charge, sell.entity_id if sell else None)
+            )
             charge_field = fields[3]
-            if charge_field is None or charge_field.values is None:
+            assert charge_field is not None
+            if values is not None and charge_field.values != values:
                 return None
             values = charge_field.values
-        if values is None:
+        if not slots or values is None:
+            return None
+        first = slots[0]
+        if any(
+            domain_of(s.time) != domain_of(first.time)
+            or domain_of(s.charge) != domain_of(first.charge)
+            for s in slots
+        ):
+            return None
+        if domain_of(first.time) not in _TIME_DEF.domains or not values_fit(
+            _CHARGE_DEF, domain_of(first.charge), values
+        ):
             return None
         return cls(tuple(slots), dict(values))
 
-    def charge_option(self, charge: SlotCharge) -> str:
-        """Source option for a canonical charge value."""
-        return self.charge_options[charge.value]
+    @property
+    def time_domain(self) -> str:
+        """``select`` (Sunsynk add-on: offered options) or ``time`` (free value)."""
+        return domain_of(self.slots[0].time)
+
+    @property
+    def charge_domain(self) -> str:
+        """``select`` or ``switch``."""
+        return domain_of(self.slots[0].charge)
+
+    def charge_option(self, charge: SlotCharge) -> str | bool:
+        """Source value for a canonical charge value; raises ``CodecError`` when none."""
+        source = encode(_CHARGE_DEF, self.slots[0].charge, self.charge_options, charge.value)
+        assert not isinstance(source, float)
+        return source
+
+    def charge_of(self, state: str) -> SlotCharge | None:
+        """Canonical charge of a source state (``None``: unknown)."""
+        key = decode(_CHARGE_DEF, self.slots[0].charge, self.charge_options, state)
+        try:
+            return SlotCharge(key) if isinstance(key, str) else None
+        except ValueError:
+            return None
+
+    def time_value(self, minute: int) -> str:
+        """Source value of a start time on a free ``time`` entity."""
+        return time_state(minute)
 
     @property
     def entity_ids(self) -> tuple[str, ...]:
-        """Every entity of the program, slot by slot."""
+        """Every writable entity of the program, slot by slot."""
         return tuple(e for s in self.slots for e in (s.time, s.capacity, s.power, s.charge))
 
 
@@ -92,9 +141,6 @@ def read_program(lookup: Lookup, entities: ToUEntities) -> ToUProgram | None:
 
     A partial read never counts as a program (03: partial readback is never "in sync").
     """
-    by_option = {
-        option: SlotCharge(canonical) for canonical, option in entities.charge_options.items()
-    }
     slots: list[ToUSlot] = []
     for slot in entities.slots:
         time_snap = _usable(lookup(slot.time))
@@ -102,16 +148,33 @@ def read_program(lookup: Lookup, entities: ToUEntities) -> ToUProgram | None:
         start = parse_hmm(time_snap.state) if time_snap else None
         soc = read_int(lookup(slot.capacity))
         power = read_int(lookup(slot.power))
-        charge = by_option.get(charge_snap.state) if charge_snap else None
+        charge = entities.charge_of(charge_snap.state) if charge_snap else None
         if start is None or soc is None or power is None or charge is None:
             return None
         slots.append(ToUSlot(start, soc, power, charge))
     return ToUProgram(tuple(slots))
 
 
+def sell_active(lookup: Lookup, entities: ToUEntities) -> bool | None:
+    """Whether any slot has Sell on (D-158): ``None`` when a mapped one is unreadable.
+
+    Without mapped Sell fields (older firmware, or not exposed) this is ``False``.
+    """
+    active = False
+    for slot in entities.slots:
+        if slot.sell is None:
+            continue
+        snap = _usable(lookup(slot.sell))
+        value = decode(_SELL_DEF, slot.sell, None, snap.state) if snap else None
+        if not isinstance(value, bool):
+            return None
+        active = active or value
+    return active
+
+
 # ── canonical observation of every ToU / control field ─────────────────────
 
-Value = str | float | bool
+__all__ = ["CodecError", "Value"]
 
 _OBSERVED_GROUPS: Final = frozenset({FieldGroup.TOU, FieldGroup.CONTROL})
 
@@ -119,30 +182,15 @@ _OBSERVED_GROUPS: Final = frozenset({FieldGroup.TOU, FieldGroup.CONTROL})
 def canonical_value(
     definition: FieldDef, field_mapping: FieldMapping, snapshot: EntitySnapshot | None
 ) -> Value | None:
-    """Language-neutral value of a field (``None`` = not known right now).
+    """Language-neutral value of a field (``None`` = not known right now, ``codec.decode``).
 
-    Times become ``H:MM``, mapped selects their canonical key (``grid``, ``zero_export_load``),
-    numbers floats and switches booleans. Anything unparseable is ``None``: never guessed.
+    Times become ``H:MM``, choices their canonical key (``grid``, ``zero_export_load``),
+    numbers floats and bools booleans. Anything unparseable is ``None``: never guessed.
     """
     usable = _usable(snapshot)
     if usable is None:
         return None
-    state = usable.state
-    if definition.is_time:
-        minute = parse_hmm(state)
-        return format_hmm(minute) if minute is not None else None
-    if definition.has_values:
-        values = field_mapping.values or {}
-        return next((canonical for canonical, option in values.items() if option == state), None)
-    if definition.domain == "switch":
-        return {"on": True, "off": False}.get(state)
-    if definition.domain == "number":
-        try:
-            number = float(state)
-        except ValueError:
-            return None
-        return number if math.isfinite(number) else None
-    return state
+    return decode(definition, field_mapping.entity_id, field_mapping.values, usable.state)
 
 
 def observe(mapping: InverterMapping, lookup: Lookup) -> dict[str, Value | None]:
@@ -165,6 +213,19 @@ def observed_entities(mapping: InverterMapping) -> dict[str, str]:
         fm.entity_id: name
         for name, fm in mapping.fields.items()
         if name in definitions and definitions[name].group in _OBSERVED_GROUPS
+    }
+
+
+def writable_entities(mapping: InverterMapping) -> dict[str, str]:
+    """Entity id -> field name for every field VoltEMS may write (D-107, D-158).
+
+    Observed fields minus the read-only ones (the per-slot Sell bit is never written).
+    """
+    definitions = catalog(mapping.capabilities.tou_slots)
+    return {
+        entity_id: name
+        for entity_id, name in observed_entities(mapping).items()
+        if definitions[name].writable
     }
 
 

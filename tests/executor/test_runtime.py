@@ -161,6 +161,23 @@ def test_unreadable_or_unmapped_field_means_no_writes() -> None:
     assert plan_runtime_writes(NORMAL, {**now, "grid_charge_battery_current": None}, fields) == []
 
 
+def test_bool_from_a_select_is_written_as_its_option() -> None:
+    """A bool setting may be a select with an on/off value map (codec, D-158)."""
+    inverter = FakeInverter(CURRENT_PROGRAM)
+    fields = inverter.add_controls()
+    now = current(inverter, fields)
+    fields["solar_export"] = FieldMapping(
+        "select.inverter_export_surplus", values={"on": "Enabled", "off": "Disabled"}
+    )
+    off = replace(NORMAL, solar_export=False)
+    writes = plan_runtime_writes(off, {**now, "solar_export": True}, fields)
+    export = next(w for w in writes if w.field == "solar_export")
+    assert (export.source_before, export.source_after) == ("Enabled", "Disabled")
+    fields["solar_export"] = FieldMapping("select.inverter_export_surplus", values=None)
+    with pytest.raises(RuntimePlanError):  # no value map: never guessed
+        plan_runtime_writes(off, {**now, "solar_export": True}, fields)
+
+
 # ── on the simulator ───────────────────────────────────────────────────
 
 

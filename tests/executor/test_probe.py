@@ -144,6 +144,15 @@ def test_source_and_user_values_are_strict() -> None:
         coerce_value("select", 3)
 
 
+def test_time_entities_take_whole_minutes() -> None:
+    """ToU start times of ha-solarman and ESPHome (D-158), as the time entity shows them."""
+    assert source_value("time", "05:30:00") == "05:30:00"
+    assert source_value("time", "05:30:30") is None
+    assert coerce_value("time", "6:15") == "06:15:00"
+    with pytest.raises(ProbePlanError):
+        coerce_value("time", "25:00")
+
+
 # ── runner (simulator) ────────────────────────────────────────────────
 
 

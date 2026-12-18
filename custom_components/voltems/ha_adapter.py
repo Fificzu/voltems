@@ -12,9 +12,11 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import slugify
 
 from .adapter.fields import FieldGroup, catalog
 from .adapter.mapping import (
+    DeviceIds,
     EntitySnapshot,
     InverterMapping,
     RegistryEntity,
@@ -57,15 +59,35 @@ def device_entities(hass: HomeAssistant, device_id: str) -> list[RegistryEntity]
     ]
 
 
+def device_ids(hass: HomeAssistant, device: dr.DeviceEntry, platform: str) -> DeviceIds:
+    """Return the device's own ids a preset's unique_id template may use (D-158)."""
+    entries = [
+        entry_id
+        for entry_id in sorted(device.config_entries)
+        if (entry := hass.config_entries.async_get_entry(entry_id)) is not None
+        and entry.domain == platform
+    ]
+    mac = next(
+        (value for kind, value in sorted(device.connections) if kind == dr.CONNECTION_NETWORK_MAC),
+        None,
+    )
+    return DeviceIds(
+        serial=serial_from_identifiers(device.identifiers, platform, exclude=entries),
+        # ha-solarman: unique_id = slugify(f"{entry_id}_{key}"); one entry per device.
+        entry_id=slugify(entries[0]) if len(entries) == 1 else None,
+        mac=mac.upper() if mac is not None else None,
+    )
+
+
 def map_device(hass: HomeAssistant, preset: Preset, device_id: str) -> InverterMapping:
     """Auto-map one device with a preset."""
     device = dr.async_get(hass).async_get(device_id)
-    serial = (
-        serial_from_identifiers(device.identifiers, preset.platform)
-        if device is not None and preset.platform is not None
-        else None
+    ids = (
+        device_ids(hass, device, preset.platform)
+        if isinstance(device, dr.DeviceEntry) and preset.platform is not None
+        else None  # a sub-device (e.g. ESPHome's "ESP Board") is never the inverter
     )
-    return auto_map(preset, serial, device_entities(hass, device_id), device_id)
+    return auto_map(preset, ids, device_entities(hass, device_id), device_id)
 
 
 def candidate_devices(hass: HomeAssistant, preset: Preset) -> list[str]:
@@ -77,7 +99,11 @@ def candidate_devices(hass: HomeAssistant, preset: Preset) -> list[str]:
     }
     scored: list[tuple[int, str]] = []
     for device in dr.async_get(hass).devices:
-        if serial_from_identifiers(device.identifiers, preset.platform) is None:
+        if not any(
+            (entry := hass.config_entries.async_get_entry(entry_id)) is not None
+            and entry.domain == preset.platform
+            for entry_id in device.config_entries
+        ):
             continue
         found = len(required & set(map_device(hass, preset, device.id).fields))
         if found:

@@ -58,7 +58,7 @@ def test_slot_templates_expand_per_slot() -> None:
         ({"no_such_field": {"key": "x"}}, "Unknown field"),
         ({"battery_power": {"key": "x"}}, "polarity is required"),
         ({"battery_power": {"key": "x", "polarity": "positive_is_import"}}, "not allowed"),
-        ({"work_mode": {"key": "x", "values": {"selling_first": "A"}}}, "values must map"),
+        ({"work_mode": {"key": "x", "values": {"selling_first": "A"}}}, "values do not fit"),
         ({"battery_soc": {"entity": "x"}}, "bad source"),
     ],
 )

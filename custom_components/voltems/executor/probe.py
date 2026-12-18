@@ -26,7 +26,9 @@ from enum import StrEnum
 import math
 from typing import Any, Final
 
+from ..adapter.codec import time_state
 from ..adapter.mapping import UNAVAILABLE_STATES, EntitySnapshot
+from ..planner.model import parse_hmm
 from .guard import (
     Guard,
     GuardRejected,
@@ -44,7 +46,7 @@ TXN_KIND: Final = "probe"
 DEFAULT_READBACK_TIMEOUT: Final = 30.0
 HOLD_CHOICES: Final = (0, 5, 15, 30)  # minutes before the previous value is restored
 NUMBER_TOLERANCE: Final = 1e-6
-_DOMAINS: Final = ("number", "select", "switch")
+_DOMAINS: Final = ("number", "select", "switch", "time")
 
 
 class ProbeStatus(StrEnum):
@@ -165,6 +167,9 @@ def source_value(domain: str, state: str) -> WriteValue | None:
         return number if math.isfinite(number) else None
     if domain == "switch":
         return {"on": True, "off": False}.get(state)
+    if domain == "time":
+        minute = parse_hmm(state)
+        return time_state(minute) if minute is not None else None
     return state
 
 
@@ -176,6 +181,8 @@ def coerce_value(domain: str, raw: object) -> WriteValue:
         return raw
     if domain == "switch" and isinstance(raw, bool):
         return raw
+    if domain == "time" and isinstance(raw, str) and (minute := parse_hmm(raw)) is not None:
+        return time_state(minute)  # "5:30" -> "05:30:00", as the time entity shows it
     raise ProbePlanError(ProbeError.WRONG_TYPE)
 
 

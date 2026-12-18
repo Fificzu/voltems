@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from custom_components.voltems.adapter.mapping import EntitySnapshot, InverterMapping, auto_map
+from custom_components.voltems.adapter.mapping import (
+    DeviceIds,
+    EntitySnapshot,
+    InverterMapping,
+    auto_map,
+)
 from custom_components.voltems.adapter.preset import load_preset
 from custom_components.voltems.adapter.tou import (
     ToUEntities,
@@ -21,7 +26,7 @@ from ..fakes.fake_inverter import FakeInverter
 
 @pytest.fixture
 def entities(sunsynk: SunsynkDevice) -> ToUEntities:
-    mapping = auto_map(load_preset("sunsynk_kellerza"), SERIAL, sunsynk.entities)
+    mapping = auto_map(load_preset("sunsynk_kellerza"), DeviceIds(serial=SERIAL), sunsynk.entities)
     result = ToUEntities.from_mapping(mapping)
     assert result is not None
     return result
@@ -79,7 +84,7 @@ def test_missing_entity_means_no_program(sunsynk: SunsynkDevice, entities: ToUEn
 
 
 def test_from_mapping_needs_every_slot_field(sunsynk: SunsynkDevice) -> None:
-    mapping = auto_map(load_preset("sunsynk_kellerza"), SERIAL, sunsynk.entities)
+    mapping = auto_map(load_preset("sunsynk_kellerza"), DeviceIds(serial=SERIAL), sunsynk.entities)
     fields = {k: v for k, v in mapping.fields.items() if k != "prog5_charge"}
     broken = InverterMapping(mapping.preset_id, mapping.serial, mapping.capabilities, fields)
     assert ToUEntities.from_mapping(broken) is None
@@ -94,7 +99,7 @@ def test_read_int() -> None:
 
 
 def test_observe_gives_canonical_values(sunsynk: SunsynkDevice) -> None:
-    mapping = auto_map(load_preset("sunsynk_kellerza"), SERIAL, sunsynk.entities)
+    mapping = auto_map(load_preset("sunsynk_kellerza"), DeviceIds(serial=SERIAL), sunsynk.entities)
     values = observe(mapping, sunsynk.lookup)
     assert values["prog1_time"] == "0:00"
     assert values["prog1_charge"] == "grid"

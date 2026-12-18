@@ -1,8 +1,9 @@
 """Architecture rules enforced by static analysis of the integration source.
 
 Golden rule: every physical write to the inverter goes through ``executor/guard.py``.
-Outside of it, no code may call HA services on the ``number``, ``select`` or ``switch``
-domains, and no code may call a service with a domain that cannot be verified statically.
+Outside of it, no code may call HA services on the ``number``, ``select``, ``switch`` or
+``time`` domains (D-158), and no code may call a service with a domain that cannot be verified
+statically.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ import pytest
 from .conftest import INTEGRATION_DIR
 
 GUARD_MODULE = INTEGRATION_DIR / "executor" / "guard.py"
-WRITE_DOMAINS = frozenset({"number", "select", "switch"})
+WRITE_DOMAINS = frozenset({"number", "select", "switch", "time"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,7 +113,7 @@ def test_guard_calls_services_only_in_the_ha_sink() -> None:
     assert not stray, f"service calls in guard.py outside HaServiceSink: lines {stray}"
     calls = [n for n in ast.walk(sink) if isinstance(n, ast.Call) and _is_service_call(n)]
     domains = {d.value for n in calls if isinstance(d := _domain_arg(n), ast.Constant)}
-    assert domains == WRITE_DOMAINS  # literal domains: number, select, switch
+    assert domains == WRITE_DOMAINS  # literal domains: number, select, switch, time
 
 
 def test_writes_unlocked_since_e4b() -> None:

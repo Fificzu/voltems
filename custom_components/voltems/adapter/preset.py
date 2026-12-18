@@ -2,6 +2,13 @@
 
 A preset is a predefinition: it fills the mapping automatically, the user may change every field.
 Field names may contain ``{n}``; such entries are expanded for every ToU slot.
+
+Entities are found by unique_id within the chosen device (D-028). ``source.unique_id`` is a
+template with ``{key}`` and the device's own ids (D-158): ``{serial}`` (device identifier of the
+platform), ``{entry_id}`` (the platform's config entry, slugified as ha-solarman does) or
+``{mac}`` (network MAC, upper case as ESPHome builds its ids). A field's ``key`` may be a list of
+alternatives (e.g. single- and three-phase names); the first one present wins. ``domain`` names
+the source domain when it is not the field's usual one.
 """
 
 from __future__ import annotations
@@ -9,10 +16,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import json
 from pathlib import Path
+from string import Formatter
 from typing import Any, Final
 
 from .capabilities import Capabilities
-from .fields import SELECT_VALUES, Polarity, catalog, values_key
+from .codec import values_fit
+from .fields import Polarity, catalog
 
 PRESETS_DIR: Final = Path(__file__).parent / "presets"
 CUSTOM_PRESET_ID: Final = "custom"
@@ -24,8 +33,17 @@ class FieldSource:
 
     key: str
     polarity: Polarity | None = None
-    # canonical value -> source select option
+    # canonical value -> source option ("on"/"off" for a choice on a switch)
     values: dict[str, str] | None = None
+    # Source domain (``None``: the field's usual one).
+    domain: str | None = None
+    # Further keys tried in order when ``key`` is not on the device.
+    alternatives: tuple[str, ...] = ()
+
+    @property
+    def keys(self) -> tuple[str, ...]:
+        """Every key to try, in order."""
+        return (self.key, *self.alternatives)
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +57,8 @@ class Preset:
     unique_id_template: str
     capabilities: Capabilities
     sources: dict[str, FieldSource] = field(default_factory=dict)
+    # Not verified on a real inverter: sends need a test write of every write domain (D-158).
+    experimental: bool = False
 
     @property
     def is_custom(self) -> bool:
@@ -50,17 +70,28 @@ class PresetError(ValueError):
     """Invalid preset definition."""
 
 
+TEMPLATE_KEYS: Final = frozenset({"serial", "entry_id", "mac"})
+
+
+def _keys(raw: object) -> list[str]:
+    keys = raw if isinstance(raw, list) else [raw]
+    if not keys or not all(isinstance(k, str) and k for k in keys):
+        msg = f"bad key {raw!r}"
+        raise PresetError(msg)
+    return [str(k) for k in keys]
+
+
 def _expand(name: str, source: dict[str, Any], slots: int) -> list[tuple[str, dict[str, Any]]]:
     if "{n}" not in name:
         return [(name, source)]
     return [
-        (name.format(n=n), {**source, "key": str(source["key"]).format(n=n)})
+        (name.format(n=n), {**source, "key": [k.format(n=n) for k in _keys(source.get("key"))]})
         for n in range(1, slots + 1)
     ]
 
 
 def _parse_source(name: str, raw: dict[str, Any], *, needs_polarity: bool) -> FieldSource:
-    unknown = set(raw) - {"key", "polarity", "values"}
+    unknown = set(raw) - {"key", "polarity", "values", "domain"}
     if unknown or "key" not in raw:
         msg = f"{name}: bad source definition {raw}"
         raise PresetError(msg)
@@ -69,7 +100,22 @@ def _parse_source(name: str, raw: dict[str, Any], *, needs_polarity: bool) -> Fi
         msg = f"{name}: polarity is required"
         raise PresetError(msg)
     values: dict[str, str] | None = raw.get("values")
-    return FieldSource(key=str(raw["key"]), polarity=polarity, values=values)
+    domain = raw.get("domain")
+    first, *rest = _keys(raw["key"])
+    return FieldSource(
+        key=first,
+        polarity=polarity,
+        values=values,
+        domain=str(domain) if domain is not None else None,
+        alternatives=tuple(rest),
+    )
+
+
+def _check_template(template: str) -> None:
+    names = {name for _, name, _, _ in Formatter().parse(template) if name}
+    if "key" not in names or not names - {"key"} <= TEMPLATE_KEYS:
+        msg = f"bad unique_id template {template!r}"
+        raise PresetError(msg)
 
 
 def parse_preset(data: dict[str, Any]) -> Preset:
@@ -93,19 +139,20 @@ def parse_preset(data: dict[str, Any]) -> Preset:
             if parsed.polarity is not None and parsed.polarity not in definition.polarities:
                 msg = f"{name}: polarity {parsed.polarity} not allowed"
                 raise PresetError(msg)
-            if definition.has_values:
-                expected = SELECT_VALUES[values_key(name)]
-                if parsed.values is None or set(parsed.values) != expected:
-                    msg = f"{name}: values must map exactly {sorted(expected)}"
-                    raise PresetError(msg)
+            if not values_fit(definition, parsed.domain or definition.domain, parsed.values):
+                msg = f"{name}: values do not fit the field on its domain"
+                raise PresetError(msg)
             sources[name] = parsed
 
+    template = str(source.get("unique_id", "{serial}_{key}"))
+    _check_template(template)
     return Preset(
         id=preset_id,
         platform=source.get("platform"),
-        unique_id_template=str(source.get("unique_id", "{serial}_{key}")),
+        unique_id_template=template,
         capabilities=caps,
         sources=sources,
+        experimental=bool(data.get("experimental", False)),
     )
 
 

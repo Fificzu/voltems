@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from homeassistant.core import HomeAssistant
 
-from custom_components.voltems.adapter.mapping import EntitySnapshot
+from custom_components.voltems.adapter.mapping import DeviceIds, EntitySnapshot
 from custom_components.voltems.adapter.preset import load_preset
 from custom_components.voltems.ha_adapter import map_device
 from custom_components.voltems.today import (
@@ -26,7 +26,7 @@ MIDNIGHT = datetime(2026, 11, 4, 23, 0, tzinfo=UTC)  # 00:00 Europe/Warsaw
 def _mapping(sunsynk: SunsynkDevice) -> Any:
     from custom_components.voltems.adapter.mapping import auto_map  # noqa: PLC0415
 
-    return auto_map(load_preset("sunsynk_kellerza"), SERIAL, sunsynk.entities)
+    return auto_map(load_preset("sunsynk_kellerza"), DeviceIds(serial=SERIAL), sunsynk.entities)
 
 
 def _reported(sunsynk: SunsynkDevice, when: datetime) -> None:

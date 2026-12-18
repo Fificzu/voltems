@@ -9,6 +9,7 @@ import pytest
 
 from custom_components.voltems.adapter.fields import FieldGroup, Polarity, catalog
 from custom_components.voltems.adapter.mapping import (
+    DeviceIds,
     EntitySnapshot,
     FieldStatus,
     InverterMapping,
@@ -32,7 +33,7 @@ NOW = datetime(2026, 11, 4, 21, 50, 21, tzinfo=UTC)
 
 @pytest.fixture
 def mapping(sunsynk: SunsynkDevice) -> InverterMapping:
-    return auto_map(load_preset("sunsynk_kellerza"), SERIAL, sunsynk.entities)
+    return auto_map(load_preset("sunsynk_kellerza"), DeviceIds(serial=SERIAL), sunsynk.entities)
 
 
 @pytest.fixture(autouse=True)

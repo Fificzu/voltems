@@ -223,9 +223,7 @@ class _SetupSteps(ConfigEntryBaseFlow):
         lines: list[str] = []
         for name, status in statuses.items():
             group = defs[name].group
-            if status is FieldStatus.OK or (
-                group is FieldGroup.READ_OPTIONAL and status in _QUIET_OPTIONAL
-            ):
+            if status is FieldStatus.OK or (not defs[name].needed and status in _QUIET_OPTIONAL):
                 continue
             label = await async_lookup(
                 self.hass, "config", f"step.fields.sections.{SECTIONS[group]}.data.{name}"
@@ -256,7 +254,7 @@ def _fields_schema(mapping: InverterMapping) -> vol.Schema:
             vol.Optional(
                 name, description={"suggested_value": current.entity_id if current else None}
             )
-        ] = EntitySelector(EntitySelectorConfig(domain=definition.domain))
+        ] = EntitySelector(EntitySelectorConfig(domain=list(definition.domains)))
         if definition.polarities:
             polarity = current.polarity.value if current and current.polarity else None
             groups[definition.group][

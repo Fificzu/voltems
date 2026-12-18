@@ -3,7 +3,8 @@
 The same plans the writers execute (``plan_field_writes`` for the ToU program, then
 ``plan_runtime_writes`` for the global fields of the current hour), turned into the HA service
 calls ``HaServiceSink`` would make: domain service, entity and data. A start time is shown as the
-add-on's ``H:MM`` option; the writer still waits until the add-on offers it (its window).
+add-on's ``H:MM`` option (the writer still waits until the add-on offers it, its window) or as
+``HH:MM:SS`` on a ``time`` entity (D-158).
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from ..adapter.codec import domain_of, source_text, time_state
 from ..planner.model import format_hmm
 from .runtime import RuntimeWrite
 from .tou_writer import FieldWrite
@@ -51,15 +53,9 @@ def service_call(entity_id: str, value: float | str | bool) -> tuple[str, dict[s
         return f"switch.turn_{'on' if value else 'off'}", {"entity_id": entity_id}
     if domain == "select":
         return "select.select_option", {"entity_id": entity_id, "option": value}
+    if domain == "time":
+        return "time.set_value", {"entity_id": entity_id, "time": value}
     return "number.set_value", {"entity_id": entity_id, "value": value}
-
-
-def _text(value: float | str | bool) -> str:
-    if isinstance(value, bool):
-        return "on" if value else "off"
-    if isinstance(value, float) and value.is_integer():
-        return str(int(value))
-    return str(value)
 
 
 def tou_calls(writes: Sequence[FieldWrite], start: int = 1) -> list[PlannedCall]:
@@ -68,13 +64,15 @@ def tou_calls(writes: Sequence[FieldWrite], start: int = 1) -> list[PlannedCall]
     for offset, write in enumerate(writes):
         if write.kind == "time":
             before, after = format_hmm(int(write.before)), format_hmm(int(write.after))
-            value: float | str = after
+            value: float | str | bool = (
+                time_state(int(write.after)) if domain_of(write.entity_id) == "time" else after
+            )
         elif write.kind == "number":
             before, after = str(write.before), str(write.after)
             value = float(write.after)
         else:
-            before, after = str(write.before), str(write.after)
-            value = after
+            before, after = source_text(write.before), source_text(write.after)
+            value = write.after
         service, data = service_call(write.entity_id, value)
         calls.append(
             PlannedCall(
@@ -95,8 +93,8 @@ def runtime_calls(writes: Sequence[RuntimeWrite], start: int = 1) -> list[Planne
                 "runtime",
                 write.field,
                 write.entity_id,
-                _text(write.source_before),
-                _text(write.source_after),
+                source_text(write.source_before),
+                source_text(write.source_after),
                 service,
                 data,
             )

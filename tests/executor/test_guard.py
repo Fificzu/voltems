@@ -169,6 +169,16 @@ def test_value_check_refuses_other_domains() -> None:
     assert check_value("light", True, EntitySnapshot("off")) == (Rejection.WRONG_DOMAIN, "light")
 
 
+def test_time_value_is_a_whole_minute() -> None:
+    """ToU start times of ha-solarman and ESPHome (D-158)."""
+    snapshot = EntitySnapshot("05:30:00")
+    assert check_value("time", "06:00:00", snapshot) is None
+    assert check_value("time", "6:00", snapshot) is None
+    assert check_value("time", "06:00:30", snapshot) == (Rejection.WRONG_TYPE, "")
+    assert check_value("time", "25:00", snapshot) == (Rejection.WRONG_TYPE, "")
+    assert check_value("time", 600.0, snapshot) == (Rejection.WRONG_TYPE, "")
+
+
 async def test_fractional_step_is_respected() -> None:
     h = Harness()
     await h.write("number.deye_grid_charge_battery_current", 133.5)
@@ -239,7 +249,12 @@ async def test_ha_sink_calls_the_write_service_of_each_domain(hass: HomeAssistan
     selects = async_mock_service(hass, "select", "select_option")
     switch_on = async_mock_service(hass, "switch", "turn_on")
     switch_off = async_mock_service(hass, "switch", "turn_off")
+    times = async_mock_service(hass, "time", "set_value")
     sink = HaServiceSink(hass)
+    await sink.async_write(WriteRequest("t", "time.inverter_program_1_time", "05:30:00"))
+    assert [c.data for c in times] == [
+        {"entity_id": "time.inverter_program_1_time", "time": "05:30:00"}
+    ]
     await sink.async_write(WriteRequest("soc", "number.deye_prog1_capacity", 35.0))
     await sink.async_write(WriteRequest("charge", "select.deye_prog1_charge", "Allow Grid"))
     await sink.async_write(WriteRequest("export", "switch.deye_solar_export", True))

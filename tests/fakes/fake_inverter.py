@@ -7,6 +7,10 @@ Behaves like the add-on observed on a real HA (D-059):
 - a time outside the current window is silently ignored (what the add-on does is unverified,
   ignoring is the harder case: only readback notices it).
 
+Variant ``free_times`` (ha-solarman, ESPHome, D-158): start times are ``time`` entities that take
+any value (``HH:MM:SS``), a slot's grid charge is a ``switch`` and each slot has a read-only
+``Sell`` switch.
+
 Fault injection: ``reject`` (the write call raises), ``ignore`` (accepted, never applied),
 ``fail_after`` (every write after the first N raises), ``stale_windows`` (writes land but the
 windows are never republished: the add-on missed HA's "online" status, D-128).
@@ -29,6 +33,7 @@ CHARGE_OPTIONS = {
     "gen": "Allow Gen",
     "grid_gen": "Allow Grid & Gen",
 }
+SWITCH_CHARGE = {"grid": "on", "none": "off"}
 CAPACITY_ATTRS = {"min": 15, "max": 100, "step": 1, "unit_of_measurement": "%"}
 POWER_ATTRS = {"min": 0, "max": 12000, "step": 1, "unit_of_measurement": "W"}
 
@@ -66,19 +71,37 @@ class FakeInverter:
         step: int = 15,
         delay: float = 0.0,
         window_delay: float = 0.0,
+        free_times: bool = False,
     ) -> None:
-        self.entities = ToUEntities(
-            tuple(
-                SlotEntities(
-                    f"select.{prefix}_prog{n}_time",
-                    f"number.{prefix}_prog{n}_capacity",
-                    f"number.{prefix}_prog{n}_power",
-                    f"select.{prefix}_prog{n}_charge",
-                )
-                for n in range(1, len(program.slots) + 1)
-            ),
-            CHARGE_OPTIONS,
-        )
+        self.free_times = free_times
+        count = len(program.slots)
+        if free_times:
+            self.entities = ToUEntities(
+                tuple(
+                    SlotEntities(
+                        f"time.{prefix}_time_of_use_{n}_start",
+                        f"number.{prefix}_time_of_use_{n}_soc",
+                        f"number.{prefix}_time_of_use_{n}_out_power",
+                        f"switch.{prefix}_time_of_use_{n}_grid_charge",
+                        f"switch.{prefix}_time_of_use_{n}_sell",
+                    )
+                    for n in range(1, count + 1)
+                ),
+                SWITCH_CHARGE,
+            )
+        else:
+            self.entities = ToUEntities(
+                tuple(
+                    SlotEntities(
+                        f"select.{prefix}_prog{n}_time",
+                        f"number.{prefix}_prog{n}_capacity",
+                        f"number.{prefix}_prog{n}_power",
+                        f"select.{prefix}_prog{n}_charge",
+                    )
+                    for n in range(1, count + 1)
+                ),
+                CHARGE_OPTIONS,
+            )
         self.step = step
         self.delay = delay
         self.window_delay = window_delay
@@ -97,9 +120,14 @@ class FakeInverter:
         for slot, ents in zip(program.slots, self.entities.slots, strict=True):
             self._states[ents.capacity] = EntitySnapshot(str(slot.soc), CAPACITY_ATTRS)
             self._states[ents.power] = EntitySnapshot(str(slot.power_w), POWER_ATTRS)
-            self._states[ents.charge] = EntitySnapshot(
-                CHARGE_OPTIONS[slot.charge.value], {"options": list(CHARGE_OPTIONS.values())}
-            )
+            if free_times:
+                self._states[ents.charge] = EntitySnapshot(SWITCH_CHARGE[slot.charge.value])
+                assert ents.sell is not None
+                self._states[ents.sell] = EntitySnapshot("off")
+            else:
+                self._states[ents.charge] = EntitySnapshot(
+                    CHARGE_OPTIONS[slot.charge.value], {"options": list(CHARGE_OPTIONS.values())}
+                )
         self._publish_times(times)
 
     def add_controls(self, prefix: str = "deye") -> dict[str, FieldMapping]:
@@ -138,6 +166,12 @@ class FakeInverter:
         return times
 
     def _publish_times(self, times: list[int]) -> None:
+        if self.free_times:
+            for index, ents in enumerate(self.entities.slots):
+                minute = times[index]
+                self._states[ents.time] = EntitySnapshot(f"{minute // 60:02d}:{minute % 60:02d}:00")
+            self._notify()
+            return
         for index, ents in enumerate(self.entities.slots):
             options = [format_hmm(t) for t in window_options(times, index, self.step)]
             self._states[ents.time] = EntitySnapshot(format_hmm(times[index]), {"options": options})

@@ -7,7 +7,8 @@ value range (min/max/step/options from the entity's own attributes) and the dail
 Every attempt, accepted or rejected, is reported to ``on_event`` (the audit log).
 
 A write that passes the checks goes to a *sink*. ``HaServiceSink`` holds the only HA service
-calls of the integration (``number.set_value``, ``select.select_option``, ``switch.turn_on/off``).
+calls of the integration (``number.set_value``, ``select.select_option``, ``switch.turn_on/off``
+and ``time.set_value`` for ToU start times on ha-solarman and ESPHome, D-158).
 Writes are unlocked since 15.11.2026 (D-094,
 D-112): ``production_sink`` returns ``HaServiceSink``. Setting ``WRITES_UNLOCKED`` back to False
 returns to ``DryRunSink``, which refuses everything (D-058). Tests use the inverter simulator
@@ -28,8 +29,9 @@ from homeassistant.core import HomeAssistant
 
 from ..adapter.mapping import UNAVAILABLE_STATES, EntitySnapshot
 from ..adapter.reader import GridState
+from ..planner.model import parse_hmm
 
-WRITE_DOMAINS: Final = frozenset({"number", "select", "switch"})
+WRITE_DOMAINS: Final = frozenset({"number", "select", "switch", "time"})
 DEFAULT_DAILY_LIMIT: Final = 200
 # Writes unlocked since 15.11.2026 (D-094, D-112).
 # False makes every physical write impossible again (dry-run sink).
@@ -164,6 +166,10 @@ class HaServiceSink:
         elif domain == "switch" and isinstance(value, bool):
             service = "turn_on" if value else "turn_off"
             await self._hass.services.async_call("switch", service, target, blocking=True)
+        elif domain == "time" and isinstance(value, str):
+            await self._hass.services.async_call(
+                "time", "set_value", {**target, "time": value}, blocking=True
+            )
         else:
             raise GuardRejected(Rejection.WRONG_TYPE, request, domain)
 
@@ -208,6 +214,11 @@ def check_value(
         return None if value in options else (Rejection.NOT_AN_OPTION, "")
     if domain == "switch":
         return None if isinstance(value, bool) else (Rejection.WRONG_TYPE, "")
+    if domain == "time":
+        # A start time: whole minutes, "HH:MM:SS" as the time entity takes it.
+        if not isinstance(value, str) or parse_hmm(value) is None:
+            return Rejection.WRONG_TYPE, ""
+        return None
     return Rejection.WRONG_DOMAIN, domain
 
 

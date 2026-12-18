@@ -33,7 +33,7 @@ from homeassistant.util import dt as dt_util
 
 from ..adapter.mapping import EntitySnapshot
 from ..adapter.reader import GridState, grid_state
-from ..adapter.tou import ToUEntities, observed_entities
+from ..adapter.tou import ToUEntities, writable_entities
 from ..audit.model import AuditEvent, EventType, Severity
 from ..ha_adapter import state_lookup
 from ..planner.compiler import compile_runtime
@@ -616,7 +616,7 @@ class ControlService:
     def _probe_fields(self) -> dict[str, Any]:
         observed = {
             name: entity_id
-            for entity_id, name in observed_entities(self.runtime.coordinator.mapping).items()
+            for entity_id, name in writable_entities(self.runtime.coordinator.mapping).items()
         }
         return {f.field: f for f in probe_fields(observed, self.io.read)}
 
@@ -910,9 +910,8 @@ class ControlService:
     # ── audit ──────────────────────────────────────────────────────────
 
     def _mapped(self, entity_id: str) -> bool:
-        """Only entities of the mapped inverter may be written (D-107)."""
-        fields = self.runtime.coordinator.mapping.fields.values()
-        return any(fm.entity_id == entity_id for fm in fields)
+        """Only writable fields of the mapped inverter may be written (D-107, D-158)."""
+        return entity_id in writable_entities(self.runtime.coordinator.mapping)
 
     @callback
     def _mark_own(self, entity_id: str) -> None:

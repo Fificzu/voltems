@@ -8,7 +8,13 @@ from typing import Any
 
 import pytest
 
-from custom_components.voltems.adapter.mapping import FieldMapping, FieldStatus, auto_map, validate
+from custom_components.voltems.adapter.mapping import (
+    DeviceIds,
+    FieldMapping,
+    FieldStatus,
+    auto_map,
+    validate,
+)
 from custom_components.voltems.adapter.preset import load_preset
 from custom_components.voltems.setup_logic import (
     BatterySettings,
@@ -100,20 +106,20 @@ def test_zero_manual_wear_cost_is_allowed() -> None:
 
 def test_form_roundtrip_keeps_mapping(sunsynk: SunsynkDevice) -> None:
     preset = load_preset("sunsynk_kellerza")
-    mapping = auto_map(preset, SERIAL, sunsynk.entities, "dev1")
+    mapping = auto_map(preset, DeviceIds(serial=SERIAL), sunsynk.entities, "dev1")
     assert mapping_from_form(preset, mapping, mapping_to_form(mapping)) == mapping
 
 
 def test_cleared_selector_unmaps_field(sunsynk: SunsynkDevice) -> None:
     preset = load_preset("sunsynk_kellerza")
-    mapping = auto_map(preset, SERIAL, sunsynk.entities)
+    mapping = auto_map(preset, DeviceIds(serial=SERIAL), sunsynk.entities)
     form = mapping_to_form(mapping)
     del form["control"]["priority_load"]
     assert "priority_load" not in mapping_from_form(preset, mapping, form).fields
 
 
 def test_read_error_distinguishes_unavailable_from_bad_mapping(sunsynk: SunsynkDevice) -> None:
-    mapping = auto_map(load_preset("sunsynk_kellerza"), SERIAL, sunsynk.entities)
+    mapping = auto_map(load_preset("sunsynk_kellerza"), DeviceIds(serial=SERIAL), sunsynk.entities)
     sunsynk.set_state("sensor.deye_battery_soc", "unknown")
     assert read_error(mapping, validate(mapping, sunsynk.lookup)) == "read_fields_unavailable"
 

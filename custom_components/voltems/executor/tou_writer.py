@@ -1,11 +1,13 @@
 """Transactional ToU write: diff -> order -> write -> readback -> rollback (03).
 
-1. Preconditions: no other transaction, complete 6/6 readback.
+1. Preconditions: no other transaction, complete 6/6 readback, no slot with Sell on (D-158).
 2. Diff against the physical program: only differing fields are written.
 3. Start times first (in ``write_order``), then SOC, power and charge, slot by slot.
-4. Every write goes through the guard and is confirmed by readback with a timeout. A start
-   time is only written once the add-on offers it (its window was republished); when the
-   window never comes the field is not written at all (``time_window_stale``, D-128).
+4. Every write goes through the guard and is confirmed by readback with a timeout. On a
+   ``select`` start time (Sunsynk add-on) a time is only written once the add-on offers it (its
+   window was republished); when the window never comes the field is not written at all
+   (``time_window_stale``, D-128). A ``time`` entity (ha-solarman, ESPHome) takes any time, but
+   the same order keeps the starts in cyclic order after every single write (D-158).
 5. Any refusal or timeout rolls back the fields written in this transaction, newest first.
 
 In E4a this runs only against the simulator (D-058).
@@ -19,8 +21,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final, Protocol
 
+from ..adapter.codec import CodecError, source_text
 from ..adapter.mapping import EntitySnapshot
-from ..adapter.tou import ToUEntities, read_program
+from ..adapter.tou import ToUEntities, read_program, sell_active
 from ..planner.model import ToUProgram, parse_hmm
 from .guard import (
     Guard,
@@ -39,6 +42,8 @@ TIME_WINDOW_STALE: Final = "time_window_stale"
 TXN_KIND: Final = "tou"
 # The day's writes leave no room for this transaction and its rollback.
 DAILY_LIMIT: Final = Rejection.DAILY_LIMIT.value
+# A slot sells the battery (newer firmware's Sell bit, D-158): VoltEMS never writes around it.
+SELL_ACTIVE: Final = "tou_sell_active"
 
 
 class InverterIO(Protocol):
@@ -69,9 +74,9 @@ class FieldWrite:
 
     field: str
     entity_id: str
-    kind: str  # "time" | "number" | "select"
-    before: int | str
-    after: int | str
+    kind: str  # "time" | "number" | "select" | "switch"
+    before: int | str | bool
+    after: int | str | bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,16 +118,24 @@ def plan_field_writes(
                 FieldWrite(f"prog{index}_power", ents.power, "number", now.power_w, want.power_w)
             )
         if now.charge != want.charge:
-            ordered.append(
-                FieldWrite(
-                    f"prog{index}_charge",
-                    ents.charge,
-                    "select",
+            try:
+                before, after = (
                     entities.charge_option(now.charge),
                     entities.charge_option(want.charge),
                 )
+            except CodecError as err:
+                # The source cannot hold the value (a switch knows only grid or none).
+                raise ValueNotWritable(str(err)) from err
+            ordered.append(
+                FieldWrite(
+                    f"prog{index}_charge", ents.charge, entities.charge_domain, before, after
+                )
             )
     return ordered
+
+
+class ValueNotWritable(WriteOrderError):
+    """A target value has no form in the source entity (fail-closed, D-158)."""
 
 
 def _time_option(snapshot: EntitySnapshot | None, minute: int) -> str | None:
@@ -135,7 +148,7 @@ def _time_option(snapshot: EntitySnapshot | None, minute: int) -> str | None:
     return next((o for o in options if isinstance(o, str) and parse_hmm(o) == minute), None)
 
 
-def _matches(kind: str, value: int | str) -> Callable[[EntitySnapshot | None], bool]:
+def _matches(kind: str, value: int | str | bool) -> Callable[[EntitySnapshot | None], bool]:
     def check(snapshot: EntitySnapshot | None) -> bool:
         if snapshot is None:
             return False
@@ -146,6 +159,8 @@ def _matches(kind: str, value: int | str) -> Callable[[EntitySnapshot | None], b
                 return abs(float(snapshot.state) - float(value)) < 1e-6
             except ValueError:
                 return False
+        if isinstance(value, bool):
+            return snapshot.state == source_text(value)
         return snapshot.state == value
 
     return check
@@ -179,9 +194,12 @@ class ToUWriter:
             return False
         return True
 
-    async def _apply(self, write: FieldWrite, value: int | str, txn: Transaction) -> None:
+    async def _apply(self, write: FieldWrite, value: int | str | bool, txn: Transaction) -> None:
         """Write one field and wait for readback; raises on refusal or timeout."""
-        if write.kind == "time":
+        source: float | str | bool
+        if write.kind == "time" and self._entities.time_domain == "time":
+            source = self._entities.time_value(int(value))
+        elif write.kind == "time":
             minute = int(value)
             # The add-on republishes a slot's window after each neighbour write.
             offered = await self._wait(
@@ -192,9 +210,11 @@ class ToUWriter:
                 # The add-on did not republish the window (D-128): writing would only be
                 # refused as "not an option", so stop here with the real cause.
                 raise WindowNotOffered(write, minute)
-            source: float | str = option
+            source = option
         elif write.kind == "number":
             source = float(value)
+        elif isinstance(value, bool):
+            source = value
         else:
             source = str(value)
         await self._guard.async_write(WriteRequest(write.field, write.entity_id, source), txn)
@@ -224,18 +244,32 @@ class ToUWriter:
         finally:
             self._lock.end(txn)
 
-    async def _run(self, target: ToUProgram, txn: Transaction) -> TxnResult:
+    def _plan(self, target: ToUProgram) -> list[FieldWrite] | TxnResult:
+        """Return the writes to make, or why there are none (nothing written yet)."""
         current = read_program(self._io.read, self._entities)
         if current is None:
             return TxnResult(TxnStatus.REJECTED, "readback_incomplete")
+        selling = sell_active(self._io.read, self._entities)
+        if selling is None:
+            return TxnResult(TxnStatus.REJECTED, "readback_incomplete")
+        if selling:
+            return TxnResult(TxnStatus.REJECTED, SELL_ACTIVE)
         try:
             plan = plan_field_writes(current, target, self._entities)
+        except ValueNotWritable:
+            return TxnResult(TxnStatus.REJECTED, Rejection.NOT_AN_OPTION.value)
         except WriteOrderError:
             return TxnResult(TxnStatus.REJECTED, "write_order")
         if not plan:
             return TxnResult(TxnStatus.NOTHING_TO_DO)
         if not self._guard.has_budget(len(plan)):
             return TxnResult(TxnStatus.REJECTED, DAILY_LIMIT)
+        return plan
+
+    async def _run(self, target: ToUProgram, txn: Transaction) -> TxnResult:
+        plan = self._plan(target)
+        if isinstance(plan, TxnResult):
+            return plan
         done: list[FieldWrite] = []
         for write in plan:
             try:

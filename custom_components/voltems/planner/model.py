@@ -13,7 +13,9 @@ from typing import Any, Final
 
 MINUTES_PER_DAY: Final = 24 * 60
 HOURS_PER_DAY: Final = 24
-_HMM: Final = re.compile(r"^(?P<h>\d{1,2}):(?P<m>\d{2})$")
+# ``H:MM`` / ``HH:MM``, or ``HH:MM:00`` as an HA ``time`` entity shows it (D-158). Deye starts
+# are whole minutes: other seconds are not a valid start.
+_HMM: Final = re.compile(r"^(?P<h>\d{1,2}):(?P<m>\d{2})(?::00)?$")
 
 
 class Mode(StrEnum):
@@ -188,7 +190,7 @@ def format_hmm(minutes: int) -> str:
 
 
 def parse_hmm(value: str) -> int | None:
-    """``H:MM`` / ``HH:MM`` as minutes from midnight; ``None`` when malformed."""
+    """``H:MM`` / ``HH:MM`` (``:00`` seconds allowed) as minutes from midnight, else ``None``."""
     match = _HMM.match(value.strip())
     if match is None:
         return None

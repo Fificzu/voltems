@@ -63,6 +63,7 @@
                 "grid_gen": "Allow Grid & Gen"
             }
         },
+        "prog{n}_sell": { "key": "prog{n}_sell" },
         "use_timer": { "key": "use_timer" },
 
         "work_mode": {

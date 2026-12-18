@@ -13,20 +13,14 @@ from enum import StrEnum
 import re
 from typing import Any, Final
 
+from ..planner.model import parse_hmm
 from .capabilities import Capabilities
-from .fields import (
-    SELECT_VALUES,
-    UNIT_FACTORS,
-    FieldDef,
-    FieldGroup,
-    Polarity,
-    UnitKind,
-    catalog,
-    values_key,
-)
+from .codec import UNAVAILABLE_STATES, domain_of, values_fit
+from .fields import UNIT_FACTORS, FieldDef, FieldGroup, Polarity, UnitKind, ValueKind, catalog
 from .preset import Preset
 
-UNAVAILABLE_STATES: Final = frozenset({"unknown", "unavailable", ""})
+__all__ = ["UNAVAILABLE_STATES"]  # re-exported: older imports take it from here
+
 _TIME_OPTION: Final = re.compile(r"^(?P<h>\d{1,2}):(?P<m>\d{2})$")
 
 
@@ -130,33 +124,80 @@ class InverterMapping:
         )
 
 
-def serial_from_identifiers(identifiers: Iterable[tuple[str, str]], platform: str) -> str | None:
-    """Device serial as published by the source integration in its device identifiers."""
-    return next((value for domain, value in identifiers if domain == platform), None)
+def serial_from_identifiers(
+    identifiers: Iterable[tuple[str, str]], platform: str, exclude: Iterable[str] = ()
+) -> str | None:
+    """Device serial as published by the source integration in its device identifiers.
+
+    ``exclude``: identifier values that are not a serial (ha-solarman also lists its config
+    entry id there).
+    """
+    skip = set(exclude)
+    return next(
+        (
+            value
+            for domain, value in sorted(identifiers)
+            if domain == platform and value not in skip
+        ),
+        None,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class DeviceIds:
+    """The device's own ids a preset's unique_id template may use (D-158)."""
+
+    serial: str | None = None
+    entry_id: str | None = None  # slugified: lower case, as ha-solarman builds its ids
+    mac: str | None = None  # upper case with colons, as ESPHome builds its ids
+
+    def unique_id(self, template: str, key: str) -> str | None:
+        """Return the template filled in, or ``None`` when an id it needs is unknown."""
+        known = {"serial": self.serial, "entry_id": self.entry_id, "mac": self.mac}
+        try:
+            return template.format_map(_Strict(known, key))
+        except KeyError:
+            return None
+
+
+class _Strict(dict[str, str]):
+    def __init__(self, known: Mapping[str, str | None], key: str) -> None:
+        super().__init__({k: v for k, v in known.items() if v is not None}, key=key)
+
+    def __missing__(self, name: str) -> str:
+        raise KeyError(name)
 
 
 def auto_map(
     preset: Preset,
-    serial: str | None,
+    device: DeviceIds | None,
     entities: Iterable[RegistryEntity],
     device_id: str | None = None,
 ) -> InverterMapping:
     """Fill the mapping from a preset using entities of one device.
 
-    Matching is by unique_id (D-028), restricted to the preset platform, so renamed entity_ids,
-    other integrations' entities and helpers on the same device (e.g. utility_meter) are ignored.
+    Matching is by unique_id (D-028, case-insensitive: MAC spelling), restricted to the preset
+    platform and to the field's domain, so renamed entity_ids, other integrations' entities and
+    helpers on the same device (e.g. utility_meter) are ignored. A key's alternatives are tried
+    in order (D-158).
     """
     by_unique_id = {
-        e.unique_id: e
+        e.unique_id.casefold(): e
         for e in entities
         if e.unique_id is not None and not e.disabled and e.platform == preset.platform
     }
+    definitions = catalog(preset.capabilities.tou_slots)
     mapped: dict[str, FieldMapping] = {}
-    if serial is not None and not preset.is_custom:
+    if device is not None and not preset.is_custom:
         for name, source in preset.sources.items():
-            uid = preset.unique_id_template.format(serial=serial, key=source.key)
-            if (entity := by_unique_id.get(uid)) is not None:
-                mapped[name] = FieldMapping(entity.entity_id, source.polarity, source.values)
+            domain = source.domain or definitions[name].domain
+            for key in source.keys:
+                uid = device.unique_id(preset.unique_id_template, key)
+                entity = by_unique_id.get(uid.casefold()) if uid is not None else None
+                if entity is not None and domain_of(entity.entity_id) == domain:
+                    mapped[name] = FieldMapping(entity.entity_id, source.polarity, source.values)
+                    break
+    serial = device.serial if device is not None else None
     return InverterMapping(preset.id, serial, preset.capabilities, mapped, device_id)
 
 
@@ -195,7 +236,8 @@ def validate_field(
     """Status of a single field. Fail-closed: anything doubtful is not OK."""
     if mapping is None or snapshot is None:
         return FieldStatus.MISSING
-    if mapping.entity_id.split(".", 1)[0] != definition.domain:
+    domain = domain_of(mapping.entity_id)
+    if domain not in definition.domains:
         return FieldStatus.WRONG_DOMAIN
     if definition.polarities and mapping.polarity not in definition.polarities:
         return FieldStatus.MISSING_POLARITY
@@ -205,22 +247,24 @@ def validate_field(
         snapshot.attributes.get("unit_of_measurement") not in UNIT_FACTORS[definition.unit]
     ):
         return FieldStatus.WRONG_UNIT
+    if not values_fit(definition, domain, mapping.values):
+        return FieldStatus.UNKNOWN_OPTIONS
     options = snapshot.attributes.get("options")
-    if definition.has_values:
-        expected = SELECT_VALUES[values_key(definition.name)]
-        if (
-            mapping.values is None
-            or set(mapping.values) != expected
-            or not isinstance(options, list)
-            or not set(mapping.values.values()) <= set(options)
-        ):
-            return FieldStatus.UNKNOWN_OPTIONS
-    if definition.is_time and (
-        not isinstance(options, list)
-        or not options
-        or not _time_options_ok(options, capabilities.time_step_min)
+    if (
+        domain == "select"
+        and mapping.values is not None
+        and (not isinstance(options, list) or not set(mapping.values.values()) <= set(options))
     ):
         return FieldStatus.UNKNOWN_OPTIONS
+    if definition.kind is ValueKind.TIME:
+        if domain == "select" and (
+            not isinstance(options, list)
+            or not options
+            or not _time_options_ok(options, capabilities.time_step_min)
+        ):
+            return FieldStatus.UNKNOWN_OPTIONS
+        if domain == "time" and parse_hmm(snapshot.state) is None:
+            return FieldStatus.UNKNOWN_OPTIONS
     return FieldStatus.OK
 
 
@@ -253,7 +297,7 @@ def features(mapping: InverterMapping, statuses: Mapping[str, FieldStatus]) -> F
         return all(
             statuses.get(name) is FieldStatus.OK
             for name, definition in groups.items()
-            if definition.group is group
+            if definition.group is group and definition.needed
         )
 
     read = all_ok(FieldGroup.READ)

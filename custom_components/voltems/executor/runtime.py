@@ -23,6 +23,8 @@ from enum import StrEnum
 import math
 from typing import Final
 
+from ..adapter.codec import CodecError, encode
+from ..adapter.fields import catalog
 from ..adapter.mapping import EntitySnapshot, FieldMapping
 from ..adapter.tou import Value
 from ..planner.instruction import RUNTIME_FIELDS
@@ -120,20 +122,21 @@ def _same(want: Value, have: Value | None) -> bool:
     return want == have
 
 
-def _source(value: Value, mapping: FieldMapping) -> float | str | bool:
-    if isinstance(value, str):
-        values = mapping.values or {}
-        if value not in values:
-            msg = f"no source option for {value!r}"
-            raise RuntimePlanError(msg)
-        return values[value]
-    return value
+_DEFINITIONS: Final = catalog(1)
+
+
+def _source(name: str, value: Value, mapping: FieldMapping) -> float | str | bool:
+    """Source value of a global field (an option, on/off, a number; D-158 codec)."""
+    try:
+        return encode(_DEFINITIONS[name], mapping.entity_id, mapping.values, value)
+    except CodecError as err:
+        raise RuntimePlanError(str(err)) from err
 
 
 def _order(write: RuntimeWrite) -> int:
     if write.field == "work_mode":
         return 3 if write.after == WorkMode.SELLING_FIRST.value else 0
-    if isinstance(write.after, bool):
+    if isinstance(write.after, bool):  # canonical: a switch or an on/off select alike
         return 2
     return 1
 
@@ -165,7 +168,12 @@ def plan_runtime_writes(
             continue
         writes.append(
             RuntimeWrite(
-                name, mapping.entity_id, have, want, _source(have, mapping), _source(want, mapping)
+                name,
+                mapping.entity_id,
+                have,
+                want,
+                _source(name, have, mapping),
+                _source(name, want, mapping),
             )
         )
     return sorted(writes, key=_order)
