@@ -379,7 +379,7 @@ class ProbeRunner:
         return ProbeResult(ProbeStatus.FAILED, plan, failed)
 
     async def async_restore(self, plan: ProbePlan) -> ProbeResult | None:
-        """Write a stored plan's previous value back (after a restart during a hold, D-158).
+        """Write a stored plan's previous value back (after a restart during a hold, D-160).
 
         The caller checked that the entity still shows the test value. ``None``: another
         transaction runs, try again later.

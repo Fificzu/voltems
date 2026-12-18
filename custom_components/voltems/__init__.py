@@ -271,7 +271,7 @@ async def _async_start_forecast(
     return forecast
 
 
-# Stores of the control state, removed with the entry (D-158).
+# Stores of the control state, removed with the entry (D-160).
 REMOVED_WITH_ENTRY: Final = (
     CONTROL_KEY,
     SCHEDULE_KEY,
@@ -285,7 +285,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: VoltemsConfigEntry) -> 
     """Unload a config entry."""
     data = getattr(entry, "runtime_data", None)
     if data is not None:
-        # A held test write goes back before the guard and its entities go (D-158).
+        # A held test write goes back before the guard and its entities go (D-160).
         await data.control.async_unload()
     if is_configured(entry) and not await hass.config_entries.async_unload_platforms(
         entry, PLATFORMS
@@ -301,7 +301,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: VoltemsConfigEntry) -> 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Clean up the sidebar entry, repairs and the control state when the integration is removed.
 
-    The control state goes with the entry (D-158): added again, VoltEMS starts with control off
+    The control state goes with the entry (D-160): added again, VoltEMS starts with control off
     and nothing sent or expected, possibly on another inverter mapping. History (log,
     statistics, settings backups, learned consumption) stays for a new entry.
     """

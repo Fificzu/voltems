@@ -511,7 +511,7 @@ async def test_restart_during_a_hold_restores_the_test_value(
     hass: HomeAssistant, sunsynk_device: str, hass_storage: dict[str, Any]
 ) -> None:
     # Review of hacs/default#16217: the stored probe still holds the previous value; while
-    # the inverter shows the test value, it is written back (D-158).
+    # the inverter shows the test value, it is written back (D-160).
     entry = await async_setup_voltems(hass, sunsynk_device)
     services = _fake_inverter_services(hass)
     _set_capacity(hass, "35")

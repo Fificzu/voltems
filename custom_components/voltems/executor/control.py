@@ -102,7 +102,7 @@ QUIET: Final = timedelta(minutes=15)  # no external changes before control may s
 TICK: Final = timedelta(seconds=60)
 HOUR_TICK_SECOND: Final = 1  # the hourly check runs at XX:00:01 (globals on time)
 # A test write held over a restart is restored once its entity reads again; entities come
-# back a minute or two after a start, this long at most (D-158).
+# back a minute or two after a start, this long at most (D-160).
 PENDING_PROBE_WAIT: Final = timedelta(minutes=10)
 
 
@@ -271,7 +271,7 @@ class ControlService:
             }
         pending = raw.get("probe")
         # A restart during a hold: the test value may still be in the inverter. The 60 s check
-        # restores it while the entity shows the test value, or reports it (D-158).
+        # restores it while the entity shows the test value, or reports it (D-160).
         self._pending_probe = pending if isinstance(pending, dict) else None
         self._pending_until = dt_util.utcnow() + PENDING_PROBE_WAIT
         self._armed = bool(raw.get("armed"))
@@ -781,7 +781,7 @@ class ControlService:
             await self.async_probe_release()
 
     async def _restore_pending_probe(self, now: datetime) -> None:
-        """Finish a test write held over a restart (D-158, replaces "report only" of D-106).
+        """Finish a test write held over a restart (D-160, replaces "report only" of D-106).
 
         The previous value is written back only while the entity still shows the test value:
         it may have been restored already, or changed since by the user. Unreadable: wait for
