@@ -5,6 +5,20 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+### Dodano
+
+- **Presety ha-solarman i ESPHome Lewa-Reka (eksperymentalne):** kreator sam dopasuje encje
+  falownika Deye z integracji [ha-solarman](https://github.com/davidrapan/ha-solarman) (profile
+  trójfazowy i jednofazowy hybrydowy) oraz z konfiguracji ESPHome
+  [Lewa-Reka](https://github.com/Lewa-Reka/esphome-deye-inverter) (3P i 1P). Presety nie były
+  jeszcze sprawdzone na falowniku, więc wysyłka czeka, aż zapis testowy potwierdzi każdy rodzaj
+  pola (liczbę, listę, przełącznik i godzinę).
+- **Kontrola znaków mocy:** jeśli moc sieci albo baterii ma odwrócony znak (bilans PV + sieć +
+  bateria nie zgadza się z domem), kreator to pokaże, a w trakcie pracy pojawi się zgłoszenie w
+  Naprawach.
+- **Sprzedaż w programie falownika (Sell, nowszy firmware Deye):** gdy któryś program ma
+  włączoną sprzedaż, VoltEMS nie zapisuje programu i wyjaśnia, co wyłączyć.
+
 ## [1.0.7] - 2026-12-17
 
 ### Naprawiono

@@ -94,9 +94,18 @@ Zrzuty pochodzą z podglądu panelu na danych przykładowych (`npm run screensho
 ## Wymagania
 
 - **Home Assistant 2026.11** lub nowszy, z włączonym `recorder` (domyślnie jest).
-- **Falownik Deye** (lub zgodny Sunsynk) widoczny w Home Assistant przez dodatek
-  [Sunsynk/Deye Inverter (kellerza)](https://github.com/kellerza/sunsynk). Dla innych integracji
-  encje można zmapować ręcznie (preset "Własne mapowanie").
+- **Falownik Deye** (lub zgodny Sunsynk) widoczny w Home Assistant przez jedną z integracji:
+  - dodatek [Sunsynk/Deye Inverter (kellerza)](https://github.com/kellerza/sunsynk), sprawdzony
+    na falowniku;
+  - [ha-solarman](https://github.com/davidrapan/ha-solarman) (profil Deye P3 lub hybrydowy
+    jednofazowy), **eksperymentalnie**;
+  - [ESPHome Lewa-Reka](https://github.com/Lewa-Reka/esphome-deye-inverter) (RS485),
+    **eksperymentalnie**.
+
+  Przy presecie eksperymentalnym VoltEMS wyśle program do falownika dopiero wtedy, gdy zapis
+  testowy (panel: Sterowanie → Zapis testowy) potwierdzi każdy rodzaj pola: liczbę, listę,
+  przełącznik i godzinę. Dla innych integracji encje można zmapować ręcznie (preset "Własne
+  mapowanie").
 - **Taryfa z katalogu VoltEMS:** Enea, PGE, Tauron, Energa, Stoen; albo sensor z cenami
   dynamicznymi (np. Pstryk).
 - **Opcjonalnie:** darmowe konto [Solcast](https://toolkit.solcast.com.au/) (konto hobbystyczne)
@@ -111,7 +120,8 @@ Zrzuty pochodzą z podglądu panelu na danych przykładowych (`npm run screensho
    **Integracja**.
 2. Pobierz **VoltEMS** w Marketplace i zrestartuj Home Assistant.
 3. **Ustawienia → Urządzenia i usługi → Dodaj integrację → VoltEMS.** Kreator dopasuje encje
-   falownika (preset Sunsynk/kellerza robi to automatycznie) i pokaże status każdego pola.
+   falownika (preset Sunsynk/kellerza, ha-solarman lub Lewa-Reka robi to automatycznie) i pokaże
+   status każdego pola.
 4. Otwórz **VoltEMS** w bocznym menu. Panel poprosi o **baterię** (pojemność, rezerwa, koszt
    zużycia) i **taryfę** (operator, sprzedawca, zegar licznika). Prognoza PV jest opcjonalna.
 5. Gotowe. Dalsze zmiany robisz w panelu: **Więcej → Ustawienia**.
