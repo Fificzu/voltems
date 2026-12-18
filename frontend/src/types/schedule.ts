@@ -219,7 +219,7 @@ export interface ControlChecklist {
 export interface ProbeField {
     field: string;
     entity_id: string;
-    domain: "number" | "select" | "switch";
+    domain: "number" | "select" | "switch" | "time";
     state: string | null;
     min?: number;
     max?: number;
@@ -256,6 +256,8 @@ export interface ProbePreview {
     plan: ProbePlan | null;
     calls: ProbeCall[];
     error: string | null;
+    /** Experimental preset (D-158): write domains still waiting for a restored test write. */
+    verification?: { experimental: boolean; missing: string[] };
 }
 
 /** Result of `voltems/control/probe` (or of a restore). */

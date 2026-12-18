@@ -36,6 +36,8 @@ class Blocker(StrEnum):
     PROXMOX_NOT_CONFIRMED = "proxmox_not_confirmed"
     PRESENCE_NOT_CONFIRMED = "presence_not_confirmed"
     PROBE_ACTIVE = "probe_active"
+    # Experimental preset: a test write of every write domain is still missing (D-158).
+    PRESET_NOT_VERIFIED = "preset_not_verified"
 
 
 class Item(StrEnum):

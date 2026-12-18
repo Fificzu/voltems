@@ -1062,6 +1062,8 @@
             "open_ha": "Otwórz konfigurację w HA",
             "presets": {
                 "sunsynk_kellerza": "Sunsynk (kellerza)",
+                "ha_solarman": "Solarman (ha-solarman)",
+                "lewa_reka": "ESPHome Lewa-Reka",
                 "custom": "Własne mapowanie",
                 "simulator": "Symulator voltems.pl"
             },
@@ -1234,6 +1236,7 @@
             "proxmox_not_confirmed": "Nie potwierdzono kopii zapasowej Home Assistant.",
             "presence_not_confirmed": "Nie potwierdzono obecności przy falowniku i HA.",
             "probe_active": "Trwa zapis testowy.",
+            "preset_not_verified": "Preset eksperymentalny: przed pierwszą wysyłką zrób zapis testowy każdego rodzaju pola (Sterowanie → Zapis testowy).",
             "off_grid": "Falownik pracuje bez sieci (zanik zasilania): zapisy wstrzymane do powrotu sieci.",
             "grid_unknown": "Nie da się odczytać połączenia z siecią: zapisy wstrzymane."
         },
@@ -1257,6 +1260,7 @@
             "result_runtime": "Nastawy globalne: {status}",
             "result_blocked": "Nie wysłano: {reasons}",
             "hint": {
+                "tou_sell_active": "W co najmniej jednym programie falownika jest włączona sprzedaż (Sell, nowszy firmware Deye). Taki program sprzedaje baterię poza planem VoltEMS, więc VoltEMS go nie zapisuje. Wyłącz Sell we wszystkich programach (aplikacja Deye/Solarman albo encja integracji) i wyślij jeszcze raz.",
                 "time_window_stale": "Dodatek falownika w ciągu 30 s nie podał nowego zakresu godzin startu, więc VoltEMS nie zapisał tej godziny i wycofał zmiany. Najczęstsza przyczyna: dodatek Sunsynk po swoim restarcie nie dostał od HA statusu \"online\". Uruchom ponownie dodatek Sunsynk i wyślij jeszcze raz. Na stałe: w integracji MQTT włącz Retain dla wiadomości birth i will."
             },
             "first_send": "To będzie pierwsza wysyłka od włączenia sterowania. Po niej VoltEMS zacznie sam zmieniać nastawy o pełnych godzinach i naprawiać program."
@@ -1338,6 +1342,16 @@
             "progress": "Zapisuję i czekam na odczyt z falownika (do 30 s na każdy krok)...",
             "holding": "Obserwacja: {field} = {value}. Po {min} min VoltEMS przywróci {before}. Do tego czasu wysyłka i sprawdzenia co minutę czekają.",
             "release": "Przywróć teraz",
+            "verify": {
+                "missing": "Preset eksperymentalny: VoltEMS wyśle program dopiero, gdy zapis testowy z przywróceniem potwierdzi każdy rodzaj pola. Brakuje: {domains}.",
+                "done": "Preset eksperymentalny: każdy rodzaj pola potwierdzony zapisem testowym. Wysyłka odblokowana.",
+                "domain": {
+                    "number": "liczba (np. SOC programu)",
+                    "select": "lista (np. tryb pracy)",
+                    "switch": "przełącznik (np. eksport PV)",
+                    "time": "godzina (start programu)"
+                }
+            },
             "error": {
                 "unknown_field": "Tego pola nie da się zapisać.",
                 "unreadable": "Nie da się odczytać obecnej wartości, więc nie byłoby czego przywrócić.",

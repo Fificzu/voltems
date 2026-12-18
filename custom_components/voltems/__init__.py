@@ -151,7 +151,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoltemsConfigEntry) -> b
         snapshots = SnapshotStore(hass)
         await snapshots.async_load()
         control = ControlService(hass, entry)
-        restore_control = await control.async_load()
+        restore_control = await control.async_load(mapping.preset_id)
         entry.runtime_data = VoltemsRuntimeData(
             coordinator=coordinator,
             version=version,

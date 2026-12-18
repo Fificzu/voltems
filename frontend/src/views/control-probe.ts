@@ -43,9 +43,27 @@ export function probeResultText(r: ProbeResult): string {
     });
 }
 
+/** "HH:MM" a quarter of an hour after a time entity's "HH:MM:SS" (never the same value). */
+export function nextQuarter(state: string | null): string {
+    const [h, m] = (state ?? "00:00").split(":").map(Number);
+    const minutes = ((((h || 0) * 60 + (m || 0) + 15) % 1440) + 1440) % 1440;
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+}
+
+/** What an experimental preset still needs before sends (D-158); empty when nothing. */
+export function verificationText(v: ProbePreview["verification"]): string {
+    if (!v?.experimental) return "";
+    if (!v.missing.length) return t("control.probe.verify.done");
+    return t("control.probe.verify.missing", {
+        domains: v.missing.map((d) => t(`control.probe.verify.domain.${d}`)).join(", "),
+    });
+}
+
 function initialValue(f: ProbeField): ProbeValue {
     if (f.domain === "switch") return f.state !== "on";
     if (f.domain === "select") return f.options?.find((o) => o !== f.state) ?? f.state ?? "";
+    if (f.domain === "time") return nextQuarter(f.state);
     // A value next to the current one (5 steps up, or down at the top): never the same.
     const now = Number(f.state ?? f.min ?? 0);
     const step = (f.step ?? 1) * 5;
@@ -200,6 +218,18 @@ export class VoltemsControlProbe extends LitElement {
                 )}
             </select>`;
         }
+        if (f.domain === "time") {
+            return html`<input
+                class="input"
+                type="time"
+                step="60"
+                .value=${String(this.value)}
+                @change=${(e: Event) => {
+                    this.value = (e.target as HTMLInputElement).value;
+                    void this.refresh();
+                }}
+            />`;
+        }
         return html`<input
             class="input"
             type="number"
@@ -252,7 +282,9 @@ export class VoltemsControlProbe extends LitElement {
         const f = this.current;
         const p = this.preview;
         const blocked = p?.blocked ?? l.blocked;
-        return html`<label class="row">
+        const verify = verificationText(l.verification);
+        return html`${verify ? html`<p class="note">${verify}</p>` : nothing}
+            <label class="row">
                 <span>${t("control.probe.field")}</span>
                 <select
                     class="input"

@@ -18,7 +18,13 @@ import type { VoltemsEntityPicker } from "../components/voltems-entity-picker";
 import type { VoltemsSegmented } from "../components/voltems-segmented";
 import type { VoltemsControlCard } from "./control-card";
 import type { VoltemsControlChecklist } from "./control-checklist";
-import { probeFieldLabel, probeResultText, type VoltemsControlProbe } from "./control-probe";
+import {
+    nextQuarter,
+    probeFieldLabel,
+    probeResultText,
+    type VoltemsControlProbe,
+    verificationText,
+} from "./control-probe";
 import type { VoltemsControlSend } from "./control-send";
 import type { VoltemsScheduleProfiles } from "./schedule-profiles";
 import type { VoltemsScheduleReview } from "./schedule-review";
@@ -385,6 +391,23 @@ describe("test write of one field (D-106)", () => {
         );
         expect(probeFieldLabel("export_limit_power")).toBe("Limit eksportu");
         expect(probeFieldLabel("prog2_time")).toBe("Program 2: start");
+    });
+
+    it("time entities: the proposed value is the next quarter, wrapping at midnight (D-158)", () => {
+        expect(nextQuarter("05:30:00")).toBe("05:45");
+        expect(nextQuarter("23:50:00")).toBe("00:05");
+        expect(nextQuarter(null)).toBe("00:15");
+    });
+
+    it("experimental preset: says which kinds of fields still need a test write (D-158)", () => {
+        expect(verificationText(undefined)).toBe("");
+        expect(verificationText({ experimental: false, missing: [] })).toBe("");
+        expect(verificationText({ experimental: true, missing: ["time", "switch"] })).toContain(
+            "Brakuje: godzina (start programu), przełącznik (np. eksport PV).",
+        );
+        expect(verificationText({ experimental: true, missing: [] })).toContain(
+            "Wysyłka odblokowana",
+        );
     });
 });
 

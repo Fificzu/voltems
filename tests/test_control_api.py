@@ -274,7 +274,7 @@ async def test_manual_confirmations_last_until_the_end_of_the_day(
     bad = await call(ws, "control/confirm", item="writes_unlocked", confirmed=True)
     assert bad["success"] is False  # only manual items can be confirmed
     # Stored: a reload keeps today's confirmation.
-    assert await control.async_load() is False
+    assert await control.async_load("sunsynk_kellerza") is False
     assert Blocker.PROXMOX_NOT_CONFIRMED not in control.enable_blockers()
     # Yesterday's confirmation does not count.
     yesterday = (dt_util.now() - timedelta(days=1)).date().isoformat()
@@ -347,6 +347,41 @@ async def test_probe_writes_confirms_and_restores_exactly_the_preview(
         "reason": "",
     }
     assert entry.runtime_data.tou.open_episode is None  # own writes, not external
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_experimental_preset_sends_after_a_test_write_of_every_domain(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, sunsynk_device: str
+) -> None:
+    """D-158: control may be on, but nothing is sent before each write domain was probed."""
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    control = entry.runtime_data.control
+    control._experimental = True  # as for ha-solarman or ESPHome Lewa-Reka
+    _fake_inverter_services(hass)
+    ws = await hass_ws_client(hass)
+    await _enabled(hass, ws)
+
+    listing = (await call(ws, "control/probe_preview"))["result"]
+    assert listing["verification"] == {
+        "experimental": True,
+        "missing": ["number", "select", "switch"],
+    }
+    assert "preset_not_verified" in (await call(ws, "control/preview"))["result"]["blocked"]
+    sent = (await call(ws, "control/send"))["result"]
+    assert sent["status"] == "blocked"
+    assert "preset_not_verified" in sent["blocked"]
+
+    probes = (("prog1_capacity", 35), ("solar_export", True), ("prog1_charge", "Allow Gen"))
+    for field, value in probes:
+        result = (await call(ws, "control/probe", field=field, value=value))["result"]
+        assert result["status"] == "restored", result
+
+    listing = (await call(ws, "control/probe_preview"))["result"]
+    assert listing["verification"]["missing"] == []
+    assert "preset_not_verified" not in (await call(ws, "control/preview"))["result"]["blocked"]
+    # Kept across a restart, for this mapping only.
+    stored = control._data()["verified"]
+    assert stored["domains"] == ["number", "select", "switch"]
 
 
 @pytest.mark.usefixtures("unlocked")
@@ -456,7 +491,7 @@ async def test_restart_during_a_hold_is_reported_not_written(
             },
         }
     )
-    await control.async_load()
+    await control.async_load("sunsynk_kellerza")
     await control._tick(dt_util.utcnow())
     (event,) = [
         e
@@ -590,7 +625,7 @@ async def test_restore_after_restart_needs_only_the_safety_conditions(
     entry = await async_setup_voltems(hass, sunsynk_device)
     control = entry.runtime_data.control
     await control._store.async_save({"enabled": True, "armed": True, "confirmed": {}})
-    assert await control.async_load() is True
+    assert await control.async_load("sunsynk_kellerza") is True
     # No copy, no confirmations today: still restored (the checklist is for taking over).
     assert control.enable_blockers()
     assert await control.async_enable(restore=True) == []

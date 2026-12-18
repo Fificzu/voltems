@@ -32,6 +32,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from ..adapter.mapping import EntitySnapshot
+from ..adapter.preset import PresetError, load_preset
 from ..adapter.reader import GridState, grid_state
 from ..adapter.tou import ToUEntities, writable_entities
 from ..audit.model import AuditEvent, EventType, Severity
@@ -83,6 +84,7 @@ from .runtime import (
     with_day_constants,
 )
 from .tou_writer import ToUWriter, TxnStatus, plan_field_writes
+from .verification import Verification, missing, record
 from .write_order import WriteOrderError
 
 if TYPE_CHECKING:
@@ -203,6 +205,9 @@ class ControlService:
         # D-155: sales whose stop SOC was reached, (local hour, stop): normal work to the end
         # of that hour, so a SOC around the stop does not flip the work mode back and forth.
         self._sell_stopped: set[tuple[datetime, int | None]] = set()
+        # D-158: an experimental preset sends nothing before every write domain was test-written.
+        self._experimental = False
+        self._verified: Verification | None = None
         self.guard = Guard(
             sink=_OwnWriteSink(production_sink(hass), self._mark_own),
             lookup=self.io.read,
@@ -228,9 +233,24 @@ class ControlService:
 
     # ── persistence and lifecycle ──────────────────────────────────────
 
-    async def async_load(self) -> bool:
-        """Return whether control was on before the restart (restored only when unlocked)."""
+    async def async_load(self, preset_id: str) -> bool:
+        """Return whether control was on before the restart (restored only when unlocked).
+
+        ``preset_id``: the mapping's preset; an experimental one gates the sends (D-158).
+        """
+        try:
+            preset = await self.hass.async_add_executor_job(load_preset, preset_id)
+        except PresetError:
+            self._experimental = True  # unknown preset: never trusted (fail-closed)
+        else:
+            self._experimental = preset.experimental
         raw = await self._store.async_load() or {}
+        verified = raw.get("verified")
+        if isinstance(verified, dict):
+            try:
+                self._verified = Verification.from_dict(verified)
+            except KeyError, TypeError, ValueError:
+                self._verified = None
         confirmed = raw.get("confirmed")
         if isinstance(confirmed, dict):
             known = {i.value for i in MANUAL_ITEMS}
@@ -263,6 +283,7 @@ class ControlService:
             "armed": self._armed,
             "probe": held.to_dict() if held is not None else None,
             "writes": {"day": day.isoformat(), "count": count},
+            "verified": self._verified.to_dict() if self._verified is not None else None,
         }
 
     async def _async_save(self) -> None:
@@ -436,7 +457,14 @@ class ControlService:
             found.append(Blocker.SCHEDULE_INVALID)
         if self.probe.holding is not None:
             found.append(Blocker.PROBE_ACTIVE)
+        if self.unverified_domains():
+            found.append(Blocker.PRESET_NOT_VERIFIED)
         return found
+
+    def unverified_domains(self) -> list[str]:
+        """Write domains of an experimental preset still waiting for a test write (D-158)."""
+        mapping = self.runtime.coordinator.mapping
+        return missing(self._verified, mapping, experimental=self._experimental)
 
     def preview(self, kind: TargetKind) -> dict[str, Any]:
         """Exactly what a send would write now, in order, and what blocks it (read only)."""
@@ -653,6 +681,10 @@ class ControlService:
             "plan": None,
             "calls": [],
             "error": None,
+            "verification": {
+                "experimental": self._experimental,
+                "missing": self.unverified_domains(),
+            },
         }
         if field is None:
             return result
@@ -704,7 +736,13 @@ class ControlService:
             self._probe_timer = None
 
     async def _after_probe(self, result: ProbeResult) -> None:
-        """Log the outcome; a failed restore pauses repairs and is notified (D-106)."""
+        """Log the outcome; a failed restore pauses repairs and is notified (D-106).
+
+        A restored test write confirms its domain for an experimental preset (D-158).
+        """
+        if result.status is ProbeStatus.RESTORED:
+            mapping = self.runtime.coordinator.mapping
+            self._verified = record(self._verified, mapping, result.plan.entity_id)
         failed = result.status is ProbeStatus.FAILED
         if failed:
             self.tou_policy.pause()
