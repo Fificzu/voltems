@@ -245,6 +245,13 @@ class ControlService:
         else:
             self._experimental = preset.experimental
         raw = await self._store.async_load() or {}
+        owner = raw.get("entry_id")
+        if owner is not None and owner != self.entry.entry_id:
+            # Left by a removed entry (D-160): a new entry starts with control off. Only the
+            # day's write count stays, it limits the inverter, not the entry; the verification
+            # of an experimental preset belonged to that entry's mapping.
+            _LOGGER.info("Control state of a removed entry ignored; control stays off")
+            raw = {"writes": raw.get("writes")}
         verified = raw.get("verified")
         if isinstance(verified, dict):
             try:
@@ -278,6 +285,7 @@ class ControlService:
         held = self.probe.holding
         day, count = self.guard.counter
         return {
+            "entry_id": self.entry.entry_id,
             "enabled": self.runtime.controls.control_enabled,
             "confirmed": self._confirmed,
             "armed": self._armed,

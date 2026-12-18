@@ -634,6 +634,72 @@ async def test_restore_after_restart_needs_only_the_safety_conditions(
     assert keys[0] == "control_restored"  # newest first; not "control_enabled" (D-114)
 
 
+def _stored(data: dict[str, Any]) -> dict[str, Any]:
+    return {"version": 1, "key": "voltems.control", "data": data}
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_removing_the_integration_turns_control_off_for_a_new_entry(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    sunsynk_device: str,
+    hass_storage: dict[str, Any],
+) -> None:
+    # Review of hacs/default#16217: the control state outlived the entry, so adding VoltEMS
+    # again switched control back on, armed, and wrote the old schedule's hourly globals.
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    services = _fake_inverter_services(hass)
+    ws = await hass_ws_client(hass)
+    await _enabled(hass, ws)
+    await _night_charge_draft(hass, entry)
+    await call(ws, "control/send")
+    assert entry.runtime_data.control.armed is True
+    assert entry.runtime_data.schedule.applied is not None
+    await hass.async_block_till_done()
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    removed = {
+        "voltems.control",
+        "voltems.schedule",
+        "voltems.plan",
+        "voltems.plan_history",
+        "voltems.inverter_snapshots",
+    }
+    assert removed.isdisjoint(hass_storage)
+    assert "voltems.audit" in hass_storage
+
+    written = len(services)
+    new = await async_setup_voltems(hass, sunsynk_device)
+    assert new.runtime_data.controls.control_enabled is False
+    assert new.runtime_data.schedule.applied is None
+    await new.runtime_data.control._tick(dt_util.utcnow())
+    assert len(services) == written
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_control_state_of_another_entry_is_ignored(
+    hass: HomeAssistant, sunsynk_device: str, hass_storage: dict[str, Any]
+) -> None:
+    # A store the removal missed (or brought back from a backup) belongs to another entry.
+    today = dt_util.now().date().isoformat()
+    hass_storage["voltems.control"] = _stored(
+        {
+            "entry_id": "removed",
+            "enabled": True,
+            "armed": True,
+            "confirmed": {},
+            "writes": {"day": today, "count": 7},
+        }
+    )
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    await hass.async_block_till_done()
+    control = entry.runtime_data.control
+    assert entry.runtime_data.controls.control_enabled is False
+    assert control.armed is False
+    assert control.guard.counter[1] == 7  # the inverter's daily limit still counts
+
+
 @pytest.mark.usefixtures("unlocked")
 async def test_switch_shows_control_restored_on_setup(
     hass: HomeAssistant, sunsynk_device: str, hass_storage: dict[str, Any]
