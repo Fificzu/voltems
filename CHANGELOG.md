@@ -5,6 +5,21 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+### Naprawiono
+
+- **Ponowne dodanie integracji zaczyna od wyłączonego sterowania:** po usunięciu VoltEMS
+  zostawał zapisany stan sterowania, więc po ponownym dodaniu sterowanie włączało się samo
+  i zapisywało nastawy ze starego programu. Usunięcie integracji kasuje teraz stan sterowania,
+  wysłany program i plan AUTO. Dziennik, statystyki i kopie ustawień zostają.
+- **Zapis testowy wraca także przy przeładowaniu i restarcie:** zapis ustawień w trakcie
+  obserwacji zapisu testowego zostawiał wartość testową w falowniku. Teraz VoltEMS najpierw ją
+  przywraca. Po restarcie przywraca ją, jeśli falownik wciąż ma wartość testową.
+- **Bez zgadywania prądów:** bez zapisanych profili trybów i przy braku odczytu prądów lub
+  limitu eksportu z falownika VoltEMS podstawiał maksimum falownika. Teraz harmonogram i AUTO
+  czekają na odczyt albo na zapisanie profili.
+- **Prąd ładowania z sieci nie przekracza profilu:** przy pełnym ładowaniu zaokrąglenie mogło dać
+  1 A więcej, niż ustawiono w profilu Ładowanie.
+
 ## [1.0.8] - 2026-12-18
 
 ### Dodano
