@@ -31,7 +31,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from ..adapter.mapping import EntitySnapshot
+from ..adapter.mapping import UNAVAILABLE_STATES, EntitySnapshot
 from ..adapter.preset import PresetError, load_preset
 from ..adapter.reader import GridState, grid_state
 from ..adapter.tou import ToUEntities, writable_entities
@@ -71,6 +71,7 @@ from .probe import (
     ProbeResult,
     ProbeRunner,
     ProbeStatus,
+    confirms,
     plan_probe,
     probe_fields,
 )
@@ -100,6 +101,9 @@ GRID_UNKNOWN_GRACE: Final = timedelta(minutes=5)
 QUIET: Final = timedelta(minutes=15)  # no external changes before control may start (D-094)
 TICK: Final = timedelta(seconds=60)
 HOUR_TICK_SECOND: Final = 1  # the hourly check runs at XX:00:01 (globals on time)
+# A test write held over a restart is restored once its entity reads again; entities come
+# back a minute or two after a start, this long at most (D-158).
+PENDING_PROBE_WAIT: Final = timedelta(minutes=10)
 
 
 class TargetKind(StrEnum):
@@ -188,6 +192,7 @@ class ControlService:
         self._confirmed: dict[str, str] = {}  # manual checklist item -> local ISO date
         self._probe_timer: CALLBACK_TYPE | None = None
         self._pending_probe: dict[str, Any] | None = None
+        self._pending_until: datetime | None = None
         # D-108: automatic writes (hourly globals, repairs) start only after the first
         # successful send since control was switched on.
         self._armed = False
@@ -265,9 +270,10 @@ class ControlService:
                 str(k): str(v) for k, v in confirmed.items() if k in known and isinstance(v, str)
             }
         pending = raw.get("probe")
-        # A restart during a hold: the test value may still be in the inverter. Reported by
-        # the first check (the log and notifications run by then); never written (D-106).
+        # A restart during a hold: the test value may still be in the inverter. The 60 s check
+        # restores it while the entity shows the test value, or reports it (D-158).
         self._pending_probe = pending if isinstance(pending, dict) else None
+        self._pending_until = dt_util.utcnow() + PENDING_PROBE_WAIT
         self._armed = bool(raw.get("armed"))
         writes = raw.get("writes")
         if isinstance(writes, dict):
@@ -289,7 +295,8 @@ class ControlService:
             "enabled": self.runtime.controls.control_enabled,
             "confirmed": self._confirmed,
             "armed": self._armed,
-            "probe": held.to_dict() if held is not None else None,
+            # A restore still pending after a restart stays stored until it is done.
+            "probe": held.to_dict() if held is not None else self._pending_probe,
             "writes": {"day": day.isoformat(), "count": count},
             "verified": self._verified.to_dict() if self._verified is not None else None,
         }
@@ -768,17 +775,58 @@ class ControlService:
 
     # ── 60 s check (control on only) ───────────────────────────────────
 
-    async def _report_pending_probe(self) -> None:
-        pending, self._pending_probe = self._pending_probe, None
+    async def async_unload(self) -> None:
+        """Restore a held test write before the entry unloads (every saved setting reloads)."""
+        if self.probe.holding is not None:
+            await self.async_probe_release()
+
+    async def _restore_pending_probe(self, now: datetime) -> None:
+        """Finish a test write held over a restart (D-158, replaces "report only" of D-106).
+
+        The previous value is written back only while the entity still shows the test value:
+        it may have been restored already, or changed since by the user. Unreadable: wait for
+        the entity up to PENDING_PROBE_WAIT, then report. Only with control on: the guard
+        writes nothing otherwise (a hold needs control on, and control comes back on before the
+        first check, so this is reported only when it did not).
+        """
+        pending = self._pending_probe
         if pending is None:
             return
+        try:
+            plan = ProbePlan.from_dict(pending)
+        except KeyError, TypeError, ValueError, ProbePlanError:
+            await self._report_pending_probe(pending, "invalid")
+            return
+        snapshot = self.io.read(plan.entity_id)
+        if snapshot is None or snapshot.state in UNAVAILABLE_STATES:
+            if self._pending_until is None or now >= self._pending_until:
+                await self._report_pending_probe(pending, "unreadable")
+            return
+        if confirms(plan.before)(snapshot):
+            self._pending_probe = None  # already back: nothing to do
+            await self._async_save()
+            return
+        if not confirms(plan.after)(snapshot):
+            await self._report_pending_probe(pending, "changed")
+            return
+        if not self.enabled:
+            await self._report_pending_probe(pending, "control_off")
+            return
+        result = await self.probe.async_restore(plan)
+        if result is None:
+            return  # another transaction runs: the next check tries again
+        self._pending_probe = None
+        await self._after_probe(result)
+
+    async def _report_pending_probe(self, pending: dict[str, Any], reason: str) -> None:
+        self._pending_probe = None
         self.runtime.audit.async_add(
             AuditEvent(
                 dt_util.utcnow(),
                 EventType.ERROR,
                 Severity.ERROR,
                 "probe_not_restored",
-                _probe_params(pending),
+                {**_probe_params(pending), "reason": reason},
             )
         )
         await self._async_save()
@@ -791,7 +839,7 @@ class ControlService:
             await self._run_tick(now)
 
     async def _run_tick(self, now: datetime) -> None:
-        await self._report_pending_probe()
+        await self._restore_pending_probe(now)
         if not self.enabled or self.lock.active is not None:
             return
         if self._held():

@@ -266,3 +266,19 @@ def test_probe_field_serialises_only_range_attributes() -> None:
         "step": 1,
         "unit": "%",
     }
+
+
+def test_stored_plan_reads_back_strictly() -> None:
+    plan = ProbePlan("prog1_capacity", "number.deye_prog1_capacity", 20.0, 35.0, 15)
+    assert ProbePlan.from_dict(plan.to_dict()) == plan
+    # JSON may keep a whole number as an int: still the number domain's float.
+    assert ProbePlan.from_dict({**plan.to_dict(), "before": 20}).before == 20.0
+    switch = ProbePlan("solar_export", "switch.deye_solar_export", True, False, 5)
+    assert ProbePlan.from_dict(switch.to_dict()) == switch
+    for broken in (
+        {**plan.to_dict(), "after": "35"},  # a number as text: not guessed
+        {**plan.to_dict(), "entity_id": "sensor.deye_soc"},
+        {k: v for k, v in plan.to_dict().items() if k != "before"},
+    ):
+        with pytest.raises((KeyError, ValueError, ProbePlanError)):
+            ProbePlan.from_dict(broken)

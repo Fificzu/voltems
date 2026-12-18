@@ -473,43 +473,144 @@ async def test_hold_ends_by_itself_and_switching_off_restores_first(
     assert keys.count("probe_restored") == 2
 
 
-async def test_restart_during_a_hold_is_reported_not_written(
+PENDING = {
+    "field": "prog1_capacity",
+    "entity_id": CAPACITY,
+    "before": 20.0,
+    "after": 35.0,
+    "hold_min": 15,
+}
+
+
+def _set_capacity(hass: HomeAssistant, value: str) -> None:
+    old = hass.states.get(CAPACITY)
+    assert old is not None
+    hass.states.async_set(CAPACITY, value, old.attributes)
+
+
+async def _restarted_during_a_hold(
+    hass: HomeAssistant, entry: Any, *, enabled: bool = True
+) -> ControlService:
+    """The control state as a restart in the middle of a hold leaves it (control restored)."""
+    control: ControlService = entry.runtime_data.control
+    data = {"enabled": enabled, "armed": False, "confirmed": {}, "probe": PENDING}
+    await control._store.async_save(data)
+    entry.runtime_data.controls.control_enabled = False  # a fresh start
+    if await control.async_load("sunsynk_kellerza"):
+        assert await control.async_enable(restore=True) == []
+    return control
+
+
+def _not_restored(entry: Any) -> list[dict[str, Any]]:
+    events = entry.runtime_data.audit.events([EventType.ERROR])
+    return [e.params for e in events if e.key == "probe_not_restored"]
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_restart_during_a_hold_restores_the_test_value(
+    hass: HomeAssistant, sunsynk_device: str, hass_storage: dict[str, Any]
+) -> None:
+    # Review of hacs/default#16217: the stored probe still holds the previous value; while
+    # the inverter shows the test value, it is written back (D-158).
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    services = _fake_inverter_services(hass)
+    _set_capacity(hass, "35")
+    control = await _restarted_during_a_hold(hass, entry)
+    await control._tick(dt_util.utcnow())
+    assert [(c.service, c.data["value"]) for c in services] == [("set_value", 20.0)]
+    assert hass.states.get(CAPACITY).state == "20"  # type: ignore[union-attr]
+    keys = [e.key for e in entry.runtime_data.audit.events([EventType.TXN])]
+    assert "probe_restored" in keys
+    assert _not_restored(entry) == []
+    await hass.async_block_till_done()
+    assert hass_storage["voltems.control"]["data"]["probe"] is None
+    await control._tick(dt_util.utcnow())
+    assert len(services) == 1  # done once
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_restart_during_a_hold_writes_nothing_unless_the_test_value_is_there(
     hass: HomeAssistant, sunsynk_device: str
 ) -> None:
     entry = await async_setup_voltems(hass, sunsynk_device)
-    control = entry.runtime_data.control
-    await control._store.async_save(
-        {
-            "enabled": False,
-            "confirmed": {},
-            "probe": {
-                "field": "prog1_capacity",
-                "entity_id": CAPACITY,
-                "before": 20.0,
-                "after": 35.0,
-                "hold_min": 15,
-            },
-        }
-    )
-    await control.async_load("sunsynk_kellerza")
+    services = _fake_inverter_services(hass)
+    # Already back: nothing to do, nothing to report.
+    _set_capacity(hass, "20")
+    control = await _restarted_during_a_hold(hass, entry)
     await control._tick(dt_util.utcnow())
-    (event,) = [
-        e
-        for e in entry.runtime_data.audit.events([EventType.ERROR])
-        if e.key == "probe_not_restored"
+    assert services == []
+    assert _not_restored(entry) == []
+
+    # Changed since (by the user): not overwritten, reported once.
+    _set_capacity(hass, "50")
+    control = await _restarted_during_a_hold(hass, entry)
+    await control._tick(dt_util.utcnow())
+    await control._tick(dt_util.utcnow())
+    assert services == []
+    assert _not_restored(entry) == [
+        {
+            "field": "prog1_capacity",
+            "entity_id": CAPACITY,
+            "value": "35",
+            "before": "20",
+            "reason": "changed",
+        }
     ]
-    assert event.params == {
-        "field": "prog1_capacity",
-        "entity_id": CAPACITY,
-        "value": "35",
-        "before": "20",
-    }
-    assert not entry.runtime_data.audit.events([EventType.WRITE])
-    await control._tick(dt_util.utcnow())  # reported once
-    assert (
-        len([e for e in entry.runtime_data.audit.events([EventType.ERROR]) if e.key == event.key])
-        == 1
-    )
+
+    # Control did not come back on: the guard writes nothing, so it is reported.
+    _set_capacity(hass, "35")
+    control = await _restarted_during_a_hold(hass, entry, enabled=False)
+    await control._tick(dt_util.utcnow())
+    assert services == []
+    assert _not_restored(entry)[0]["reason"] == "control_off"
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_restart_during_a_hold_waits_for_the_entity(
+    hass: HomeAssistant, sunsynk_device: str, hass_storage: dict[str, Any]
+) -> None:
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    services = _fake_inverter_services(hass)
+    _set_capacity(hass, "unavailable")
+    control = await _restarted_during_a_hold(hass, entry)
+    start = dt_util.utcnow()
+    await control._tick(start + timedelta(minutes=1))
+    assert services == []
+    assert _not_restored(entry) == []
+    # Saving the control state meanwhile (control restored on setup) keeps the pending restore.
+    await control._async_save()
+    assert hass_storage["voltems.control"]["data"]["probe"] == PENDING
+    _set_capacity(hass, "35")
+    await control._tick(start + timedelta(minutes=2))
+    assert [c.data["value"] for c in services] == [20.0]
+
+    # Never readable within the wait: reported, nothing written.
+    _set_capacity(hass, "unavailable")
+    control = await _restarted_during_a_hold(hass, entry)
+    await control._tick(start + timedelta(minutes=11))
+    assert len(services) == 1
+    assert [p["reason"] for p in _not_restored(entry)] == ["unreadable"]
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_reload_during_a_hold_restores_first(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, sunsynk_device: str
+) -> None:
+    # Every saved setting reloads the entry: the held test write goes back before it unloads.
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    services = _fake_inverter_services(hass)
+    ws = await hass_ws_client(hass)
+    await _enabled(hass, ws)
+    before = hass.states.get(CAPACITY).state  # type: ignore[union-attr]
+    await call(ws, "control/probe", field="prog1_capacity", value=35, hold_min=15)
+    assert hass.states.get(CAPACITY).state == "35"  # type: ignore[union-attr]
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(CAPACITY).state == before  # type: ignore[union-attr]
+    assert len(services) == 2
+    keys = [e.key for e in entry.runtime_data.audit.events([EventType.TXN])]
+    assert "probe_restored" in keys
+    assert _not_restored(entry) == []
 
 
 # ── D-108: nothing automatic before the first send; restore after a restart ──

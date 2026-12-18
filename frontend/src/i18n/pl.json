@@ -762,7 +762,7 @@
             "probe_rejected": "Zapis testowy {field} odrzucony ({reason}), bez zmian",
             "probe_rolled_back": "Zapis testowy {field} bez potwierdzenia, przywrócono {before} ({reason})",
             "probe_failed": "Zapis testowy {field}: przywrócenie {before} nieudane ({reason}). Sprawdź falownik!",
-            "probe_not_restored": "Restart w trakcie zapisu testowego {field}: mogło zostać {value} zamiast {before}",
+            "probe_not_restored": "Restart w trakcie zapisu testowego {field}: nie przywrócono {before} ({reason}), mogło zostać {value}",
             "control_restored": "Sterowanie VoltEMS przywrócone po restarcie lub przeładowaniu",
             "control_off_grid": "Zanik sieci: zapisy do falownika wstrzymane",
             "control_grid_unknown": "Nieznany stan połączenia z siecią: zapisy wstrzymane",

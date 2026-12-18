@@ -283,6 +283,10 @@ REMOVED_WITH_ENTRY: Final = (
 
 async def async_unload_entry(hass: HomeAssistant, entry: VoltemsConfigEntry) -> bool:
     """Unload a config entry."""
+    data = getattr(entry, "runtime_data", None)
+    if data is not None:
+        # A held test write goes back before the guard and its entities go (D-158).
+        await data.control.async_unload()
     if is_configured(entry) and not await hass.config_entries.async_unload_platforms(
         entry, PLATFORMS
     ):

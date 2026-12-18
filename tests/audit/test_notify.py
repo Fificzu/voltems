@@ -219,6 +219,7 @@ async def test_e4b_events_have_readable_texts(hass: HomeAssistant, sunsynk_devic
             entity_id="number.x",
             value="35",
             before="20",
+            reason="changed",
         ),
     ):
         audit.async_add(e)
@@ -230,5 +231,5 @@ async def test_e4b_events_have_readable_texts(hass: HomeAssistant, sunsynk_devic
     assert "profil bezpieczny" in messages[2]
     assert "limit zapisów" in messages[3]
     assert "Ustaw 20 ręcznie" in messages[4]
-    assert "Restart HA w trakcie zapisu testowego" in messages[5]
+    assert "nie przywrócił prog1_capacity (number.x) do 20 (przyczyna: changed)" in messages[5]
     assert not any("notify_" in m for m in messages)  # every key has a text

@@ -691,7 +691,7 @@
         "notify_auto_send_budget": "AUTO wstrzymało wysyłanie planu do końca dnia: dziś było już {writes} zapisów do falownika. Falownik ma ostatni wysłany program.",
         "notify_control_repair_paused": "VoltEMS wstrzymał naprawę ustawień falownika po kolejnych próbach: coś innego je zmienia (np. inny sterownik). Sprawdź to, a potem wyłącz i włącz sterowanie.",
         "notify_probe_failed": "Zapis testowy: nie udało się przywrócić {field} ({entity_id}) do {before}; w falowniku może zostać {value}. Naprawa ustawień wstrzymana. Ustaw {before} ręcznie i sprawdź falownik.",
-        "notify_probe_not_restored": "Restart HA w trakcie zapisu testowego: {field} ({entity_id}) mogło zostać na {value} zamiast {before}. Sprawdź falownik i w razie potrzeby ustaw {before} ręcznie.",
+        "notify_probe_not_restored": "Restart lub przeładowanie w trakcie zapisu testowego: VoltEMS nie przywrócił {field} ({entity_id}) do {before} (przyczyna: {reason}). Falownik może mieć {value}. Sprawdź go i w razie potrzeby ustaw {before} ręcznie.",
         "dynamic_sell": "cena sprzedaży, nie do zakupu"
     }
 }

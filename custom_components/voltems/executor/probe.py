@@ -146,6 +146,25 @@ class ProbePlan:
             "hold_min": self.hold_min,
         }
 
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> ProbePlan:
+        """Read a stored plan back (strict: raises on anything malformed, nothing is guessed)."""
+        field, entity_id = data["field"], data["entity_id"]
+        if not isinstance(field, str) or not isinstance(entity_id, str) or "." not in entity_id:
+            msg = "malformed test write"
+            raise ValueError(msg)
+        domain = entity_id.split(".", 1)[0]
+        if domain not in _DOMAINS:
+            msg = f"test write on {domain}"
+            raise ValueError(msg)
+        return cls(
+            field,
+            entity_id,
+            coerce_value(domain, data["before"]),
+            coerce_value(domain, data["after"]),
+            int(data["hold_min"]),
+        )
+
 
 def _text(value: WriteValue) -> str:
     if isinstance(value, bool):
@@ -355,6 +374,24 @@ class ProbeRunner:
             return ProbeResult(ProbeStatus.HOLDING, plan)
         failed = await self._restore(plan, txn)
         self._lock.end(txn)
+        if failed is None:
+            return ProbeResult(ProbeStatus.RESTORED, plan)
+        return ProbeResult(ProbeStatus.FAILED, plan, failed)
+
+    async def async_restore(self, plan: ProbePlan) -> ProbeResult | None:
+        """Write a stored plan's previous value back (after a restart during a hold, D-158).
+
+        The caller checked that the entity still shows the test value. ``None``: another
+        transaction runs, try again later.
+        """
+        try:
+            txn = self._lock.begin(TXN_KIND)
+        except TransactionBusy:
+            return None
+        try:
+            failed = await self._restore(plan, txn)
+        finally:
+            self._lock.end(txn)
         if failed is None:
             return ProbeResult(ProbeStatus.RESTORED, plan)
         return ProbeResult(ProbeStatus.FAILED, plan, failed)
