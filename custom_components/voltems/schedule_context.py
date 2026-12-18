@@ -23,7 +23,12 @@ from .ha_adapter import state_lookup
 from .planner.compiler import CompileResult
 from .planner.model import DaySchedule, Installation, Limits, ToUProgram
 from .planner.sell_floor import FloorHour
-from .planner.settings import InstallationSettings, Profiles, default_profiles
+from .planner.settings import (
+    InstallationSettings,
+    Profiles,
+    default_profiles,
+    unreadable_profile_values,
+)
 from .schedule_view import ScheduleInputs, build_view, safe_estimate
 
 if TYPE_CHECKING:
@@ -75,6 +80,9 @@ class ScheduleContext:
             battery_voltage=state.battery_voltage_v if state is not None else None,
             zone_count=len(tariff.tariff.zones) if tariff is not None else 0,
             tou_values=runtime.tou.values,
+            profiles_unreadable=(
+                () if self.profiles_saved else unreadable_profile_values(runtime.tou.values)
+            ),
         )
 
     def initial_draft(self) -> DaySchedule:

@@ -35,6 +35,7 @@ from .planner.model import (
 from .planner.power import NOMINAL_VOLTAGE
 from .planner.sell_floor import FloorHour, manual_sell_floors
 from .planner.settings import (
+    PROFILES_UNREADABLE,
     InstallationSettings,
     Profiles,
     flat_schedule,
@@ -75,6 +76,8 @@ class ScheduleInputs:
     battery_voltage: float | None = None
     zone_count: int = 0  # zones of the tariff; cheap days exist with more than one
     tou_values: Mapping[str, Value | None] | None = None
+    # Inverter values the unsaved default profiles could not read: nothing compiles or plans.
+    profiles_unreadable: tuple[str, ...] = ()
 
     @property
     def local_now(self) -> datetime:
@@ -182,6 +185,10 @@ class ScheduleInputs:
         )
         if installation is None:
             issues = (*result.issues, *(Issue(code) for code in missing))
+            result = CompileResult(result.ranges, issues, None)
+        if self.profiles_unreadable:
+            # The default profiles hold entity maxima in place of what could not be read.
+            issues = (*result.issues, Issue(PROFILES_UNREADABLE))
             result = CompileResult(result.ranges, issues, None)
         return result, installation
 

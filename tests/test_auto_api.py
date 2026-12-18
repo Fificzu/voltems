@@ -401,6 +401,25 @@ async def test_missing_prices_mean_no_plan(
     assert len(codes) == len(set(codes))
 
 
+@pytest.mark.freeze_time(EARLY_IN_THE_HOUR)
+async def test_unreadable_inverter_values_mean_no_plan_without_saved_profiles(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    sunsynk_device: str,
+    collect: None,
+) -> None:
+    # A plan made with the entity maxima could be sent once the value reads again.
+    await async_setup_voltems(hass, sunsynk_device)
+    hass.states.async_set("number.deye_battery_max_charge_current", "unavailable")
+    await hass.async_block_till_done()
+    ws = await hass_ws_client(hass)
+    await call(ws, "auto/mode", mode="auto")
+    await hass.async_block_till_done()
+    view = (await call(ws, "auto/get"))["result"]
+    assert view["plan"] is None
+    assert view["error"] == "profiles_unreadable"
+
+
 async def test_failure_gone_by_the_end_of_the_grace_is_not_logged(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,

@@ -39,6 +39,7 @@ from .planner.inputs import (
     storm_floors,
 )
 from .planner.model import HOURS_PER_DAY, DaySchedule, schedule_to_list
+from .planner.settings import PROFILES_UNREADABLE
 from .schedule_view import ScheduleInputs, collect_hours
 
 STORM_MARK: Final = "|storm"  # suffix of the settings signature while the storm reserve is on
@@ -199,6 +200,9 @@ def compute(
 
     The heavy part of AUTO (the DP and slot merging): Home Assistant runs it in an executor.
     """
+    if inputs.profiles_unreadable:
+        # Planned with the entity maxima, the plan could be sent once the values read again.
+        return PROFILES_UNREADABLE, ""
     settings = prepared.settings
     result = make_plan(
         inputs.now,

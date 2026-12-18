@@ -112,6 +112,21 @@ class InstallationSettings:
         return Installation(self.normal_variant, power), []
 
 
+# Code (i18n slug) of a schedule or plan stopped by ``unreadable_profile_values``.
+PROFILES_UNREADABLE: Final = "profiles_unreadable"
+# The inverter values the default profiles copy (the currents and the export limit).
+PROFILE_VALUES: Final = (
+    "battery_max_charge_current",
+    "battery_max_discharge_current",
+    "grid_charge_battery_current",
+    "export_limit_power",
+)
+
+
+def _is_number(value: object) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
 def _number(values: ControlValues, name: str, fallback: float | None) -> float:
     value = values.get(name)
     if isinstance(value, int | float) and not isinstance(value, bool):
@@ -119,8 +134,17 @@ def _number(values: ControlValues, name: str, fallback: float | None) -> float:
     return float(fallback) if fallback is not None else 0.0
 
 
+def unreadable_profile_values(controls: ControlValues) -> tuple[str, ...]:
+    """Inverter values the default profiles need but cannot read now."""
+    return tuple(name for name in PROFILE_VALUES if not _is_number(controls.get(name)))
+
+
 def default_profiles(controls: ControlValues, reserve_soc: int, limits: Limits) -> Profiles:
-    """Profiles from the inverter's current settings (fallback: entity maxima, else 0)."""
+    """Profiles from the inverter's current settings (fallback: entity maxima, else 0).
+
+    The fallback only fills the screen: while any of ``PROFILE_VALUES`` is unreadable and no
+    profiles are saved, nothing compiles or plans from these profiles (fail-closed).
+    """
     charge_a = _number(controls, "battery_max_charge_current", limits.charge_current_max_a)
     discharge_a = _number(controls, "battery_max_discharge_current", limits.discharge_current_max_a)
     grid_a = _number(controls, "grid_charge_battery_current", limits.grid_charge_current_max_a)

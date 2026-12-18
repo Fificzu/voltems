@@ -28,6 +28,7 @@ from custom_components.voltems.planner.settings import (
     default_profiles,
     flat_schedule,
     schedule_from_program,
+    unreadable_profile_values,
 )
 
 from .test_compiler import REF_PHYSICAL
@@ -60,6 +61,15 @@ def test_default_profiles_fall_back_to_entity_maxima() -> None:
     assert profiles.normal.charge_current_a == 240
     assert profiles.normal.discharge_current_a == 0.0  # unknown maximum
     assert profiles.normal.tou_soc == 15  # reserve below the inverter minimum
+
+
+def test_unreadable_profile_values_name_what_the_fallback_would_guess() -> None:
+    assert unreadable_profile_values(CONTROLS) == ()
+    controls = {**CONTROLS, "battery_max_charge_current": None, "export_limit_power": True}
+    assert unreadable_profile_values(controls) == (
+        "battery_max_charge_current",
+        "export_limit_power",
+    )
 
 
 def test_profiles_round_trip_and_reject_wrong_mode() -> None:

@@ -169,6 +169,26 @@ async def test_settings_are_saved_to_options(
     assert response["error"]["code"] == "invalid_settings"
 
 
+async def test_unreadable_inverter_values_block_unsaved_default_profiles(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, sunsynk_device: str
+) -> None:
+    # Review of hacs/default#16217: without saved profiles, an unreadable current would be
+    # replaced by the entity maximum; nothing compiles from that guess (fail-closed).
+    await async_setup_voltems(hass, sunsynk_device)
+    hass.states.async_set("number.deye_battery_max_charge_current", "unavailable")
+    await hass.async_block_till_done()
+    ui = await panel(hass, hass_ws_client)
+    view = (await ui.call("schedule/get"))["result"]
+    assert view["validation"]["ok"] is False
+    assert "profiles_unreadable" in {i["code"] for i in view["validation"]["issues"]}
+
+    # Saved profiles do not depend on the reading.
+    response = await ui.call("schedule/settings", profiles=view["profiles"])
+    assert response["success"] is True
+    view = (await ui.call("schedule/get"))["result"]
+    assert "profiles_unreadable" not in {i["code"] for i in view["validation"]["issues"]}
+
+
 async def test_prices_of_each_hours_next_occurrence(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,

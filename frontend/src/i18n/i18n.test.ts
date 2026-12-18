@@ -136,6 +136,7 @@ describe("pl.json dynamic keys", () => {
             "sell_stop_soc_below_floor",
             "normal_variant_missing",
             "slot_power_unknown",
+            "profiles_unreadable",
             "cannot_fill_slots",
         ].map((c) => `schedule.issue.${c}`),
         ...[
