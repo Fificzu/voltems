@@ -5,6 +5,8 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+## [1.0.10] - 2026-12-19
+
 ### Zmieniono
 
 - **Własne mapowanie mówi wprost, że jest tylko do odczytu:** przegląd pól nie wypisuje już
