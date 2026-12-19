@@ -171,6 +171,29 @@ async def test_custom_signed_fields_need_polarity(hass: HomeAssistant, sunsynk_d
     assert "Moc sieci: nie wybrano znaku" in result["description_placeholders"]["summary"]
 
 
+async def test_custom_review_says_read_only_instead_of_listing_value_maps(
+    hass: HomeAssistant, sunsynk_device: str
+) -> None:
+    result: Any = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"preset": "custom"})
+    form = _suggested_form(await _to_fields_step(hass, sunsynk_device))
+    form["read"].pop("grid_power_polarity")  # keeps the form on screen
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], form)
+    summary = result["description_placeholders"]["summary"]
+    assert "Moc sieci: nie wybrano znaku" in summary
+    assert "nieznane wartości wyboru" not in summary
+    assert "Własne mapowanie obsługuje tylko odczyt" in summary
+    assert "Harmonogram ToU: niedostępne · Sterowanie: niedostępne" in summary
+
+
+async def test_preset_review_has_no_read_only_note(
+    hass: HomeAssistant, sunsynk_device: str
+) -> None:
+    result: Any = await _to_fields_step(hass, sunsynk_device)
+    assert "tylko odczyt" not in result["description_placeholders"]["summary"]
+
+
 async def _mapped_entry(hass: HomeAssistant, device_id: str) -> MockConfigEntry:
     result: Any = await _to_fields_step(hass, device_id)
     result = await hass.config_entries.flow.async_configure(

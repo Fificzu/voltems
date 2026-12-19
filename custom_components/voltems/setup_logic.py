@@ -11,7 +11,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any, Final
 
-from .adapter.fields import FieldGroup, Polarity, catalog
+from .adapter.codec import domain_of, values_fit
+from .adapter.fields import FieldDef, FieldGroup, Polarity, catalog
 from .adapter.mapping import FieldMapping, FieldStatus, InverterMapping
 from .adapter.preset import Preset
 from .const import OPT_BATTERY, OPT_INSTALLATION, OPT_INVERTER, OPT_TARIFF
@@ -51,6 +52,23 @@ def read_error(mapping: InverterMapping, statuses: Mapping[str, FieldStatus]) ->
     if broken and broken <= {FieldStatus.UNAVAILABLE}:
         return "read_fields_unavailable"
     return "read_fields_invalid"
+
+
+def lacks_preset_values(
+    definition: FieldDef, field: FieldMapping | None, status: FieldStatus
+) -> bool:
+    """Whether a field fails only for want of a value map, which only a preset gives.
+
+    The custom preset has no value maps (the form cannot edit them), so its choice fields (work
+    mode, a slot's grid charge) and bools on a ``select`` never validate. That is by design, not
+    a wrong entity: the review says so once instead of listing each field.
+    """
+    return (
+        status is FieldStatus.UNKNOWN_OPTIONS
+        and field is not None
+        and field.values is None
+        and not values_fit(definition, domain_of(field.entity_id), None)
+    )
 
 
 def mapping_to_form(mapping: InverterMapping) -> dict[str, dict[str, Any]]:

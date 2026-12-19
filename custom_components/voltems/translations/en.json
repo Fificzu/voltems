@@ -659,6 +659,7 @@
         "features_summary": "Odczyt: {read} · Harmonogram ToU: {tou} · Sterowanie: {control}",
         "mapping_all_ok": "Wszystkie pola zmapowane poprawnie.",
         "mapping_problems": "Pola wymagające uwagi:",
+        "mapping_custom_read_only": "Własne mapowanie obsługuje tylko odczyt. Tryb pracy i ładowanie w programach ToU potrzebują wartości z presetu, więc harmonogram ToU i sterowanie zostają niedostępne bez względu na wybrane encje. Do sterowania wybierz preset swojej integracji: Sunsynk (kellerza), Solarman (ha-solarman) albo ESPHome Lewa-Reka.",
         "sign_grid_reversed": "Uwaga: przy obecnych odczytach bilans PV + sieć + bateria zgadza się z domem tylko po odwróceniu znaku mocy sieci. Sprawdź polaryzację pola \"Moc sieci\" (dodatnia = pobór z sieci).",
         "sign_battery_reversed": "Uwaga: przy obecnych odczytach bilans PV + sieć + bateria zgadza się z domem tylko po odwróceniu znaku mocy baterii. Sprawdź polaryzację pola \"Moc baterii\" (dodatnia = rozładowanie).",
         "tariff_unverified": "niezweryfikowane",

@@ -1232,7 +1232,7 @@
             "data_not_ok": "Dane z falownika nie są aktualne.",
             "external_changes": "W ostatnich 15 min ktoś inny zmieniał ustawienia falownika (np. inny sterownik). Wyłącz jego sterowanie i odczekaj.",
             "readback_incomplete": "Nie da się odczytać programu w falowniku.",
-            "tou_not_mapped": "Pola programu ToU nie są zmapowane.",
+            "tou_not_mapped": "Pola programu ToU nie są zmapowane albo preset nie podaje ich wartości (Własne mapowanie obsługuje tylko odczyt, do sterowania wybierz preset swojej integracji).",
             "schedule_invalid": "Harmonogram ma błędy albo brakuje ustawień instalacji.",
             "no_recent_snapshot": "Brak pełnej kopii ustawień falownika z ostatnich 24 h.",
             "proxmox_not_confirmed": "Nie potwierdzono kopii zapasowej Home Assistant.",

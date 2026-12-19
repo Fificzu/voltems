@@ -5,6 +5,14 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+### Zmieniono
+
+- **Własne mapowanie mówi wprost, że jest tylko do odczytu:** przegląd pól nie wypisuje już
+  „nieznane wartości wyboru” przy trybie pracy i ładowaniu w każdym programie ToU, co
+  sugerowało złą encję. Zamiast tego jedna uwaga: harmonogram i sterowanie wymagają presetu
+  integracji (Sunsynk, Solarman albo ESPHome Lewa-Reka). Panel przy blokadzie sterowania
+  mówi to samo.
+
 ## [1.0.9] - 2026-12-18
 
 ### Naprawiono

@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from custom_components.voltems.adapter.fields import catalog
 from custom_components.voltems.adapter.mapping import (
     DeviceIds,
     FieldMapping,
@@ -18,6 +19,7 @@ from custom_components.voltems.adapter.mapping import (
 from custom_components.voltems.adapter.preset import load_preset
 from custom_components.voltems.setup_logic import (
     BatterySettings,
+    lacks_preset_values,
     mapping_from_form,
     mapping_to_form,
     parse_battery,
@@ -129,6 +131,35 @@ def test_read_error_distinguishes_unavailable_from_bad_mapping(sunsynk: SunsynkD
     statuses = validate(bad, sunsynk.lookup)
     assert statuses["load_power"] is FieldStatus.WRONG_DOMAIN
     assert read_error(bad, statuses) == "read_fields_invalid"
+
+
+@pytest.mark.parametrize(
+    ("name", "entity_id", "status", "expected"),
+    [
+        # Choice fields need a value map whatever the domain: only a preset has one.
+        ("work_mode", "select.deye_work_mode", FieldStatus.UNKNOWN_OPTIONS, True),
+        ("prog1_charge", "select.deye_prog1_charge", FieldStatus.UNKNOWN_OPTIONS, True),
+        ("prog1_charge", "switch.deye_tou_1_grid_charge", FieldStatus.UNKNOWN_OPTIONS, True),
+        ("use_timer", "select.deye_use_timer", FieldStatus.UNKNOWN_OPTIONS, True),
+        # A bool on a switch needs no map: its unknown options are a real problem.
+        ("use_timer", "switch.deye_use_timer", FieldStatus.UNKNOWN_OPTIONS, False),
+        # Time windows that do not fit are a real problem too.
+        ("prog1_time", "select.deye_prog1_time", FieldStatus.UNKNOWN_OPTIONS, False),
+        ("prog1_charge", "select.deye_prog1_charge", FieldStatus.UNAVAILABLE, False),
+    ],
+)
+def test_lacks_preset_values(
+    name: str, entity_id: str, status: FieldStatus, expected: bool
+) -> None:
+    definition = catalog(6)[name]
+    assert lacks_preset_values(definition, FieldMapping(entity_id), status) is expected
+
+
+def test_a_preset_value_map_is_not_lacking() -> None:
+    definition = catalog(6)["prog1_charge"]
+    mapped = FieldMapping("switch.deye_tou_1_grid_charge", values={"grid": "on", "none": "off"})
+    assert not lacks_preset_values(definition, mapped, FieldStatus.UNKNOWN_OPTIONS)
+    assert not lacks_preset_values(definition, None, FieldStatus.MISSING)
 
 
 def test_deposit_value_by_season_or_by_hand() -> None:

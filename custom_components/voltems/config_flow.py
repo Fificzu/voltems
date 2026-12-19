@@ -45,7 +45,7 @@ import probatio as vol
 
 from .adapter.fields import FieldGroup, catalog
 from .adapter.mapping import FieldStatus, InverterMapping, auto_map, features, validate
-from .adapter.preset import Preset, available_presets, load_preset
+from .adapter.preset import CUSTOM_PRESET_ID, Preset, available_presets, load_preset
 from .adapter.reader import read_state
 from .adapter.signs import SignVerdict, check_signs
 from .const import (
@@ -76,6 +76,7 @@ from .setup_logic import (
     DEFAULT_RESERVE_SOC,
     SECTIONS,
     BatterySettings,
+    lacks_preset_values,
     mapping_from_form,
     parse_battery,
     polarity_key,
@@ -223,11 +224,14 @@ class _SetupSteps(ConfigEntryBaseFlow):
     async def _summary(self, mapping: InverterMapping) -> str:
         statuses = validate(mapping, state_lookup(self.hass))
         defs = catalog(mapping.capabilities.tou_slots)
+        custom = mapping.preset_id == CUSTOM_PRESET_ID
         lines: list[str] = []
         for name, status in statuses.items():
             group = defs[name].group
             if status is FieldStatus.OK or (not defs[name].needed and status in _QUIET_OPTIONAL):
                 continue
+            if custom and lacks_preset_values(defs[name], mapping.fields.get(name), status):
+                continue  # explained once by the read-only note below
             label = await async_lookup(
                 self.hass, "config", f"step.fields.sections.{SECTIONS[group]}.data.{name}"
             )
@@ -244,6 +248,8 @@ class _SetupSteps(ConfigEntryBaseFlow):
             control=on if feats.control else off,
         )
         signs = await self._signs_note(mapping)
+        if custom:  # no value maps: ToU and control stay off whatever the entities (D-028)
+            summary = f"{await async_t(self.hass, 'mapping_custom_read_only')}\n\n{summary}"
         if not lines:
             return f"{await async_t(self.hass, 'mapping_all_ok')}{signs}\n\n{summary}"
         problems = await async_t(self.hass, "mapping_problems")

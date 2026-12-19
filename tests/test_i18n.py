@@ -105,6 +105,7 @@ def test_dynamic_keys_exist() -> None:
         "features_summary",
         "mapping_all_ok",
         "mapping_problems",
+        "mapping_custom_read_only",
     ):
         assert key in pl["common"]
     assert set(pl["selector"]["preset"]["options"]) == set(available_presets())
