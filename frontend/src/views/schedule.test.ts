@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ScheduleMock } from "../../preview/schedule-mock";
+import type { VoltemsSegmented } from "../components/voltems-segmented";
 import type { HomeAssistant } from "../types/hass";
 import type { ConfiguredPayload } from "../types/payload";
 import "./view-schedule";
@@ -22,7 +23,7 @@ const PAYLOAD = {
     tou: { revision: 1, status: "no_expected" },
 } as unknown as ConfiguredPayload;
 
-async function mount() {
+async function mount(payload: ConfiguredPayload = PAYLOAD) {
     const mock = new ScheduleMock();
     const calls: { type: string; [key: string]: unknown }[] = [];
     const hass = {
@@ -36,11 +37,11 @@ async function mount() {
     } as unknown as HomeAssistant;
     const el = document.createElement("voltems-view-schedule") as VoltemsViewSchedule;
     el.hass = hass;
-    el.payload = PAYLOAD;
+    el.payload = payload;
     document.body.appendChild(el);
     await vi.waitFor(() => expect(el.view).toBeDefined());
     await el.updateComplete;
-    return { el, calls };
+    return { el, calls, mock };
 }
 
 const root = (el: Element) => el.shadowRoot as ShadowRoot;
@@ -115,6 +116,64 @@ describe("schedule view", () => {
         await (el as unknown as { markApplied: () => Promise<void> }).markApplied();
         expect(calls.some((c) => c.type === "voltems/schedule/mark_applied")).toBe(true);
         expect(el.view?.applied?.matches_draft).toBe(true);
+    });
+});
+
+describe("mode switch (review 20.12, 1.8)", () => {
+    const modeSwitch = (el: Element) =>
+        root(el).querySelector("voltems-segmented") as VoltemsSegmented;
+    const pick = async (el: VoltemsViewSchedule, mode: string) => {
+        const radio = [...(modeSwitch(el).shadowRoot?.querySelectorAll("button") ?? [])].find((b) =>
+            b.textContent?.includes(mode),
+        );
+        radio?.click();
+        await el.updateComplete;
+    };
+
+    it("switches at once while control is off", async () => {
+        const { el, calls } = await mount();
+        await pick(el, "AUTO");
+        await vi.waitFor(() =>
+            expect(calls.filter((c) => c.type === "voltems/auto/mode")).toEqual([
+                { type: "voltems/auto/mode", mode: "auto" },
+            ]),
+        );
+        expect(root(el).querySelector("voltems-overlay[open]")).toBeNull();
+    });
+
+    it("asks first while control is on; cancel keeps the mode", async () => {
+        const { el, calls } = await mount({ ...PAYLOAD, control_enabled: true });
+        await pick(el, "AUTO");
+        const dialog = root(el).querySelector("voltems-overlay[open]");
+        expect(dialog?.getAttribute("heading")).toBe("Przełączyć na AUTO?");
+        expect(dialog?.textContent).toContain("falownik zacznie wykonywać plan AUTO");
+        expect(calls.some((c) => c.type === "voltems/auto/mode")).toBe(false);
+        expect(modeSwitch(el).value).toBe("manual");
+        dialog?.querySelector<HTMLButtonElement>(".btn:not(.primary)")?.click();
+        await el.updateComplete;
+        expect(el.modeConfirm).toBeUndefined();
+        expect(calls.some((c) => c.type === "voltems/auto/mode")).toBe(false);
+        expect(modeSwitch(el).value).toBe("manual");
+    });
+
+    it("switches after the confirmation and locks the switch meanwhile", async () => {
+        const { el, calls } = await mount({ ...PAYLOAD, control_enabled: true });
+        await pick(el, "AUTO");
+        const dialog = root(el).querySelector("voltems-overlay[open]");
+        dialog?.querySelector<HTMLButtonElement>(".btn.primary")?.click();
+        await el.updateComplete;
+        expect(modeSwitch(el).disabled).toBe(true);
+        expect(modeSwitch(el).value).toBe("auto");
+        await vi.waitFor(() => expect(el.busy).toBe(false));
+        expect(calls.filter((c) => c.type === "voltems/auto/mode")).toHaveLength(1);
+        el.payload = {
+            ...PAYLOAD,
+            control_enabled: true,
+            auto: { mode: "auto", revision: 2 },
+        } as unknown as ConfiguredPayload;
+        await el.updateComplete;
+        expect(el.pendingMode).toBeUndefined();
+        expect(modeSwitch(el).disabled).toBe(false);
     });
 });
 

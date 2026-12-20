@@ -1,4 +1,5 @@
-import { css, html, LitElement, nothing } from "lit";
+import { css, html, LitElement, nothing, type PropertyValues } from "lit";
+import { live } from "lit/directives/live.js";
 import "../components/voltems-card";
 import "../components/voltems-overlay";
 import "../components/voltems-segmented";
@@ -45,6 +46,7 @@ import "./schedule-list";
 import "./schedule-physical";
 
 type Tab = "plan" | "actual" | "inverter";
+type Mode = "manual" | "auto";
 type Message = { type: string; [key: string]: unknown };
 const NOMINAL_VOLTAGE = 51.2;
 
@@ -105,6 +107,8 @@ export class VoltemsViewSchedule extends LitElement {
         preview: { state: true },
         previewOpen: { state: true },
         undoDraft: { state: true },
+        modeConfirm: { state: true },
+        pendingMode: { state: true },
     };
 
     declare hass: HomeAssistant | undefined;
@@ -130,6 +134,10 @@ export class VoltemsViewSchedule extends LitElement {
     declare previewOpen: boolean;
     /** The draft before "Load into the draft", for one undo until the next change. */
     declare undoDraft: HourSetting[] | undefined;
+    /** Mode the user picked while control is on: asked for in a dialog before switching. */
+    declare modeConfirm: Mode | undefined;
+    /** Mode being switched to, shown on the switch until the payload reports it. */
+    declare pendingMode: Mode | undefined;
     private previewKey = "";
     /** The draft card is on screen; when not, the phone shows the draft bar (17.11). */
     declare draftInView: boolean;
@@ -165,6 +173,8 @@ export class VoltemsViewSchedule extends LitElement {
         this.preview = undefined;
         this.previewOpen = false;
         this.undoDraft = undefined;
+        this.modeConfirm = undefined;
+        this.pendingMode = undefined;
     }
 
     override disconnectedCallback(): void {
@@ -183,9 +193,17 @@ export class VoltemsViewSchedule extends LitElement {
         else this.draftInView = true;
     }
 
-    private get mode(): "manual" | "auto" {
+    private get mode(): Mode {
         const p = this.payload;
         return p?.configured && p.auto?.mode === "auto" ? "auto" : "manual";
+    }
+
+    private get controlOn(): boolean {
+        return Boolean(this.payload?.configured && this.payload.control_enabled);
+    }
+
+    protected override willUpdate(changed: PropertyValues<this>): void {
+        if (changed.has("payload") && this.pendingMode === this.mode) this.pendingMode = undefined;
     }
 
     protected override updated(): void {
@@ -317,10 +335,20 @@ export class VoltemsViewSchedule extends LitElement {
         }
     }
 
-    private async setMode(mode: "manual" | "auto"): Promise<void> {
+    /** With control on the inverter follows the new mode at once, so that is asked first. */
+    private pickMode(mode: Mode): void {
+        if (mode === this.mode) return;
+        if (this.controlOn) this.modeConfirm = mode;
+        else void this.setMode(mode);
+    }
+
+    private async setMode(mode: Mode): Promise<void> {
+        this.modeConfirm = undefined;
+        this.pendingMode = mode;
         this.busy = true;
         try {
-            await this.call({ type: "voltems/auto/mode", mode });
+            const auto = await this.call<AutoResponse>({ type: "voltems/auto/mode", mode });
+            if (auto === undefined) this.pendingMode = undefined; // failed: the real mode again
         } finally {
             this.busy = false;
         }
@@ -660,6 +688,39 @@ export class VoltemsViewSchedule extends LitElement {
         </voltems-overlay>`;
     }
 
+    private renderModeConfirm() {
+        const mode = this.modeConfirm;
+        return html`<voltems-overlay
+            variant="modal"
+            heading=${mode ? t(`schedule.mode_switch.confirm.title_${mode}`) : ""}
+            .open=${mode !== undefined}
+            @closed=${() => {
+                this.modeConfirm = undefined;
+            }}
+        >
+            ${
+                mode
+                    ? html`<p class="mode-body">${t(`schedule.mode_switch.confirm.body_${mode}`)}</p>
+                          <div class="actions end">
+                              <button type="button" class="btn" @click=${() => {
+                                  this.modeConfirm = undefined;
+                              }}>
+                                  ${t("settings.cancel")}
+                              </button>
+                              <button
+                                  type="button"
+                                  class="btn primary"
+                                  ?disabled=${this.busy}
+                                  @click=${() => void this.setMode(mode)}
+                              >
+                                  ${t("schedule.mode_switch.confirm.button")}
+                              </button>
+                          </div>`
+                    : nothing
+            }
+        </voltems-overlay>`;
+    }
+
     override render() {
         const p = this.payload;
         if (!p?.configured) {
@@ -674,8 +735,9 @@ export class VoltemsViewSchedule extends LitElement {
                         { value: "manual", label: t("schedule.mode_switch.manual") },
                         { value: "auto", label: t("schedule.mode_switch.auto") },
                     ]}
-                    .value=${this.mode}
-                    @value-changed=${(e: CustomEvent<{ value: "manual" | "auto" }>) => void this.setMode(e.detail.value)}
+                    .value=${live(this.pendingMode ?? this.mode)}
+                    .disabled=${this.busy}
+                    @value-changed=${(e: CustomEvent<{ value: Mode }>) => this.pickMode(e.detail.value)}
                 ></voltems-segmented>
                 <voltems-segmented
                     .label=${t("schedule.tabs.label")}
@@ -713,7 +775,7 @@ export class VoltemsViewSchedule extends LitElement {
                             ? html`<voltems-schedule-auto
                                 .auto=${this.autoView}
                                 .timeZone=${this.hass?.config?.time_zone}
-                                .controlOn=${Boolean(this.payload?.configured && this.payload.control_enabled)}
+                                .controlOn=${this.controlOn}
                                 @instruction=${() => {
                                     this.instructionOpen = true;
                                 }}
@@ -737,6 +799,7 @@ export class VoltemsViewSchedule extends LitElement {
                         ></voltems-schedule-snapshots></div>`
             }
             ${view ? this.renderEditor(view) : nothing}
+            ${this.renderModeConfirm()}
             <voltems-overlay
                 heading=${t("schedule.preview.title")}
                 .open=${this.previewOpen && this.previewOn && view !== undefined}
@@ -764,7 +827,7 @@ export class VoltemsViewSchedule extends LitElement {
                     .view=${this.mode === "auto" ? (this.autoView?.schedule ?? undefined) : view}
                     .locale=${this.locale}
                     .busy=${this.busy}
-                    .controlOn=${Boolean(this.payload?.configured && this.payload.control_enabled)}
+                    .controlOn=${this.controlOn}
                     @mark-applied=${this.markApplied}
                 ></voltems-schedule-instruction>
                 ${
@@ -802,6 +865,11 @@ export class VoltemsViewSchedule extends LitElement {
                 display: grid;
                 grid-template-columns: minmax(0, 1fr);
                 gap: var(--vem-space-3);
+            }
+            .mode-body {
+                margin: 0 0 var(--vem-space-4);
+                font-size: 14px;
+                line-height: 1.5;
             }
             .center {
                 text-align: center;

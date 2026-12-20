@@ -11,19 +11,24 @@ export interface SegmentOption {
     dot?: boolean;
 }
 
-/** Pill segmented control (06a). Fires `value-changed` with `detail.value`. `small` for headers. */
+/**
+ * Pill segmented control (06a). Fires `value-changed` with `detail.value`. `small` for headers,
+ * `disabled` while the change it started is in flight.
+ */
 export class VoltemsSegmented extends LitElement {
     static override properties = {
         options: { attribute: false },
         value: {},
         label: {},
         small: { type: Boolean, reflect: true },
+        disabled: { type: Boolean, reflect: true },
     };
 
     declare options: SegmentOption[];
     declare value: string;
     declare label: string;
     declare small: boolean;
+    declare disabled: boolean;
 
     constructor() {
         super();
@@ -31,10 +36,11 @@ export class VoltemsSegmented extends LitElement {
         this.value = "";
         this.label = "";
         this.small = false;
+        this.disabled = false;
     }
 
     private select(value: string): void {
-        if (value === this.value) return;
+        if (value === this.value || this.disabled) return;
         this.value = value;
         this.dispatchEvent(
             new CustomEvent("value-changed", { detail: { value }, bubbles: true, composed: true }),
@@ -59,6 +65,7 @@ export class VoltemsSegmented extends LitElement {
                         role="radio"
                         aria-checked=${o.value === this.value ? "true" : "false"}
                         tabindex=${o.value === this.value ? 0 : -1}
+                        ?disabled=${this.disabled}
                         @click=${() => this.select(o.value)}
                     >
                         ${o.icon ? html`<voltems-icon .path=${o.icon}></voltems-icon>` : ""}${o.label}
@@ -123,6 +130,12 @@ export class VoltemsSegmented extends LitElement {
             background: var(--vem-surface-1);
             color: var(--vem-text);
             box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+        }
+        button:disabled {
+            cursor: default;
+        }
+        :host([disabled]) div {
+            opacity: 0.6;
         }
         button:focus-visible {
             outline: 2px solid var(--vem-accent);

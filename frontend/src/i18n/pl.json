@@ -564,7 +564,14 @@
         "mode_switch": {
             "label": "Tryb",
             "manual": "Manual",
-            "auto": "AUTO"
+            "auto": "AUTO",
+            "confirm": {
+                "title_auto": "Przełączyć na AUTO?",
+                "title_manual": "Przełączyć na Manual?",
+                "body_auto": "Sterowanie jest włączone, więc falownik zacznie wykonywać plan AUTO: VoltEMS sam wyśle program i będzie go zmieniał po każdym nowym planie.",
+                "body_manual": "Sterowanie jest włączone. Falownik zostaje z ostatnio wysłanym programem, a VoltEMS przestaje sam wysyłać plany AUTO. Zmiany szkicu trafią do falownika dopiero po „Wyślij do falownika”.",
+                "button": "Przełącz"
+            }
         },
         "auto": {
             "shadow": "Tryb podglądu: sterowanie jest wyłączone, więc AUTO tylko planuje i pokazuje, co by zrobiło. Zmiany możesz ustawić ręcznie według instrukcji.",
