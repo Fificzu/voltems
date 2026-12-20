@@ -189,7 +189,10 @@ export class VoltemsHourEditor extends LitElement {
                     },
                 )}`;
         }
-        return html`${this.number("tou_soc", t("schedule.editor.tou_soc_normal"), "%", soc)}
+        return html`${this.number("tou_soc", t("schedule.editor.tou_soc_normal"), "%", {
+            ...soc,
+            hint: t("schedule.editor.tou_soc_normal_hint"),
+        })}
             ${this.renderPvExport(v)}`;
     }
 

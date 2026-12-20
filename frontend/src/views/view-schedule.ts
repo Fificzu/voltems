@@ -1,6 +1,7 @@
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { live } from "lit/directives/live.js";
 import "../components/voltems-card";
+import "../components/voltems-info";
 import "../components/voltems-overlay";
 import "../components/voltems-segmented";
 import "./schedule-actual";
@@ -443,7 +444,10 @@ export class VoltemsViewSchedule extends LitElement {
                 })
               : t("schedule.summary.applied_differs");
         return html`<voltems-card class="draft" heading=${t("schedule.summary.title")}>
-            <span slot="action" class="sync s-${view.sync_status}">${t(`schedule.sync.${view.sync_status}`)}</span>
+            <span slot="action" class="sync-wrap">
+                <span class="sync s-${view.sync_status}">${t(`schedule.sync.${view.sync_status}`)}</span>
+                <voltems-info .text=${t(`schedule.sync_help.${view.sync_status}`)}></voltems-info>
+            </span>
             <div class="draft-grid">
                 <div class="counter ${v.ok ? "ok" : "bad"}">
                     <span class="count">${t("schedule.summary.ranges", { count: v.range_count, max: v.max_slots })}</span>
@@ -947,6 +951,11 @@ export class VoltemsViewSchedule extends LitElement {
                 margin: 0 0 var(--vem-space-3);
                 font-size: 13px;
                 color: var(--vem-text-2);
+            }
+            .sync-wrap {
+                display: inline-flex;
+                align-items: center;
+                gap: var(--vem-space-2);
             }
             .sync {
                 font-size: 12px;

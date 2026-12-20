@@ -8,7 +8,8 @@
     "common": {
         "retry": "Spróbuj ponownie",
         "action_failed": "Nie udało się: VoltEMS nie odpowiedział albo odrzucił polecenie.",
-        "load_failed": "Nie udało się wczytać danych."
+        "load_failed": "Nie udało się wczytać danych.",
+        "info": "Co to znaczy?"
     },
     "format": {
         "money": "{value} zł",
@@ -317,7 +318,7 @@
             "requests": "Zapytania dziś",
             "last_fetch": "Ostatnia aktualizacja",
             "next_update": "Następna aktualizacja",
-            "accuracy": "Trafność (7 dni)",
+            "accuracy": "Produkcja względem prognozy (7 dni)",
             "consumption": "Prognoza zużycia",
             "learning": "uczę się ({days} dni)",
             "history": "z {days} dni historii",
@@ -330,7 +331,7 @@
             "open_meteo": "Dane pogodowe: Open-Meteo.com (CC BY 4.0).",
             "tomorrow_at": "jutro {time}",
             "yesterday_at": "wczoraj {time}",
-            "accuracy_note": "Trafność: rzeczywista produkcja jako procent prognozy z ostatnich pełnych dni."
+            "accuracy_note": "Rzeczywista produkcja jako procent prognozy z ostatnich pełnych dni: 120% to produkcja o 20% wyższa od prognozy."
         },
         "partial": "niepełna",
         "partial_note": "\"Niepełna\": prognoza obejmuje tylko godziny pobrane z Solcast od chwili konfiguracji."
@@ -394,6 +395,12 @@
             "no_expected": "Brak wzorca",
             "unreadable": "Brak odczytu ToU"
         },
+        "sync_help": {
+            "in_sync": "Program w falowniku jest taki sam jak ostatnio wysłany albo ustawiony ręcznie.",
+            "out_of_sync": "Program w falowniku różni się od ostatnio wysłanego albo ustawionego ręcznie: ktoś go zmienił albo zapis się nie udał.",
+            "no_expected": "Brak wzorca: VoltEMS nie ma jeszcze harmonogramu, z którym mógłby porównać program falownika. Pojawi się po pierwszej wysyłce albo po „Ustawiłem ręcznie”.",
+            "unreadable": "VoltEMS nie może teraz odczytać programu ToU z falownika, więc nie wie, czy jest zgodny."
+        },
         "actions": {
             "profiles": "Profile trybów",
             "reset_applied": "Odrzuć szkic",
@@ -445,6 +452,7 @@
             "apply": "Zastosuj w szkicu",
             "advanced": "Zaawansowane",
             "tou_soc_normal": "SOC ToU (dolna granica)",
+            "tou_soc_normal_hint": "SOC ToU to poziom baterii zapisany w programie falownika na tę godzinę. Bateria nie rozładuje się niżej: resztę prądu dom weźmie z sieci.",
             "tou_soc_charge": "Docelowy SOC",
             "tou_soc_sell": "SOC ToU (rezerwa)",
             "tou_soc_sell_hint": "Bateria nie zejdzie poniżej tej wartości, wtedy dom pobierze prąd z sieci.",
@@ -649,7 +657,6 @@
             "accuracy": "Trafność prognoz: PV {pv}, zużycie {load}",
             "no_data": "brak danych",
             "day_plans": "Plany: {plans}",
-            "day_time": "liczenie śr. {avg} ms, maks. {max} ms",
             "day_planned": "Plan: sprzedaż {sell_kwh} kWh ({sell_pln} zł), ładowanie {charge_kwh} kWh, \"Trzymaj\" {hold} h",
             "day_forecast": "PV {pv_plan} / {pv_real} kWh ({pv}), zużycie {load_plan} / {load_real} kWh ({load})",
             "forecast_legend": "Prognoza: plan / zmierzone.",
@@ -832,7 +839,7 @@
             "arbitrage_confirm": "Sprzedaż energii pobranej z sieci może być niezgodna z Twoją umową, taryfą lub przepisami. Odpowiedzialność za to ponosisz Ty. Włączenie zostanie zapisane w dzienniku.",
             "arbitrage_enable": "Rozumiem, włącz",
             "hysteresis": "Próg zmiany planu",
-            "hysteresis_hint": "Nowy plan zastępuje obecny, gdy jest lepszy co najmniej o tyle (albo bateria odbiegła od planu).",
+            "hysteresis_hint": "AUTO zamienia obecny plan na nowy tylko wtedy, gdy nowy jest lepszy co najmniej o tę kwotę (albo bateria odbiegła od planu). Wyższy próg to rzadsze zmiany programu w falowniku.",
             "reserve": "Rezerwa na dni tanie",
             "reserve_hint": "W dni całe w taniej strefie (weekendy i święta w G12w) bateria trzyma ten poziom na wypadek braku prądu, a dom bierze z sieci. Ładowanie do progu w tanich godzinach przed takim dniem.",
             "reserve_soc": "Poziom rezerwy",

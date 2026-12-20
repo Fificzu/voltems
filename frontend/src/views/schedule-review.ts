@@ -98,14 +98,7 @@ export class VoltemsScheduleReview extends LitElement {
                     : html`<div class="detail">
                           ${
                               plans
-                                  ? html`<div>${t("schedule.review.day_plans", { plans })}${
-                                        day.duration_ms.avg != null
-                                            ? html` · ${t("schedule.review.day_time", {
-                                                  avg: day.duration_ms.avg,
-                                                  max: day.duration_ms.max ?? "—",
-                                              })}`
-                                            : nothing
-                                    }</div>`
+                                  ? html`<div>${t("schedule.review.day_plans", { plans })}</div>`
                                   : nothing
                           }
                           <div>

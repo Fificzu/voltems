@@ -134,7 +134,17 @@ describe("pl.json dynamic keys", () => {
         ]),
         "schedule.mode_short.pv_export",
         ...["by_price", "always", "never"].map((v) => `schedule.editor.pv_export_option.${v}`),
-        ...["in_sync", "out_of_sync", "no_expected", "unreadable"].map((s) => `schedule.sync.${s}`),
+        ...["in_sync", "out_of_sync", "no_expected", "unreadable"].flatMap((s) => [
+            `schedule.sync.${s}`,
+            `schedule.sync_help.${s}`,
+        ]),
+        ...["manual", "auto"].flatMap((m) => [
+            `schedule.mode_switch.confirm.title_${m}`,
+            `schedule.mode_switch.confirm.body_${m}`,
+        ]),
+        "schedule.preview.undo",
+        "schedule.actions.undo_reset_inverter",
+        "schedule.actions.undo_reset_applied",
         ...[
             "too_many_ranges",
             "soc_out_of_range",
