@@ -5,6 +5,25 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+## [1.0.13] - 2026-12-20
+
+### Zmieniono
+
+- **Taryfy na 2027:** stawki dystrybucji z taryf zatwierdzonych przez URE 17.12.2026 dla Enea
+  Operator, PGE Dystrybucja, TAURON Dystrybucja, Energa-Operator i Stoen Operator (od 1.01.2027
+  niższe o ok. 2 %), stawka jakościowa 0,0358 zł/kWh, opłata OZE 6,40 zł/MWh i kogeneracyjna
+  3,41 zł/MWh netto. Ceny energii PGE Obrót i TAURON Sprzedaż bez zmian. Enea, Energa i E.ON nie
+  mają jeszcze taryfy 2027, więc zostają ich ceny z 2026. Katalog jest ważny do 31.12.2027.
+  Statystyki z 2026 liczą się dalej po stawkach 2026.
+- **Enea G13active od 2027 ma strefy kwartalne:** w I i IV kwartale tania strefa 22–6 i droga 6–10
+  oraz 15–22, w II i III kwartale tania 9–17 i droga 6–9 oraz 17–22. Weekendy i święta w całości
+  w strefie taniej. Strefa droga kosztuje w dystrybucji 0,4567 zamiast 0,3032 zł/kWh.
+
+### Naprawiono
+
+- **Dwie stawki 2026 poprawione według taryf:** PGE G12n w nocy 0,0347 (było 0,0349) i Energa
+  G12r poza szczytem 0,0882 (było 0,0879) zł/kWh.
+
 ## [1.0.12] - 2026-12-20
 
 ### Dodano
