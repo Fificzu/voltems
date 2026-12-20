@@ -2,74 +2,13 @@ import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-overlay";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
-import { blockerText, reasonText } from "../lib/control-text";
+import { blockerText } from "../lib/control-text";
+import { initialValue, type ProbeValue, probeFieldLabel, verificationText } from "../lib/probe";
 import { controls } from "../styles/controls";
 import type { HomeAssistant } from "../types/hass";
 import type { ProbeField, ProbePreview, ProbeResult } from "../types/schedule";
-
-type ProbeValue = number | string | boolean;
-
-const SLOT_FIELD = /^prog(\d)_(time|capacity|power|charge)$/;
-
-/** Readable name of an inverter field ("Program 2: SOC", "Limit eksportu"). */
-export function probeFieldLabel(field: string): string {
-    const slot = SLOT_FIELD.exec(field);
-    if (slot) {
-        return t("control.probe.slot_field", {
-            n: Number(slot[1]),
-            part: t(`control.probe.part.${slot[2]}`),
-        });
-    }
-    const key = `schedule.control.${field}`;
-    const text = t(key);
-    return text === key ? field : text;
-}
-
-/** Outcome of a test write in words. */
-export function probeResultText(r: ProbeResult): string {
-    if (r.status === "blocked") {
-        return t("control.probe.result.blocked", {
-            reasons: (r.blocked ?? []).map(blockerText).join(" "),
-        });
-    }
-    if (r.status === "error") {
-        return t("control.probe.result.error", { error: t(`control.probe.error.${r.error}`) });
-    }
-    return t(`control.probe.result.${r.status}`, {
-        field: probeFieldLabel(r.field ?? ""),
-        value: String(r.after ?? ""),
-        before: String(r.before ?? ""),
-        reason: reasonText(r.reason),
-    });
-}
-
-/** "HH:MM" a quarter of an hour after a time entity's "HH:MM:SS" (never the same value). */
-export function nextQuarter(state: string | null): string {
-    const [h, m] = (state ?? "00:00").split(":").map(Number);
-    const minutes = ((((h || 0) * 60 + (m || 0) + 15) % 1440) + 1440) % 1440;
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
-}
-
-/** What an experimental preset still needs before sends (D-158); empty when nothing. */
-export function verificationText(v: ProbePreview["verification"]): string {
-    if (!v?.experimental) return "";
-    if (!v.missing.length) return t("control.probe.verify.done");
-    return t("control.probe.verify.missing", {
-        domains: v.missing.map((d) => t(`control.probe.verify.domain.${d}`)).join(", "),
-    });
-}
-
-function initialValue(f: ProbeField): ProbeValue {
-    if (f.domain === "switch") return f.state !== "on";
-    if (f.domain === "select") return f.options?.find((o) => o !== f.state) ?? f.state ?? "";
-    if (f.domain === "time") return nextQuarter(f.state);
-    // A value next to the current one (5 steps up, or down at the top): never the same.
-    const now = Number(f.state ?? f.min ?? 0);
-    const step = (f.step ?? 1) * 5;
-    const up = now + step;
-    return f.max === undefined || up <= f.max ? up : Math.max(f.min ?? now - step, now - step);
-}
+import "./probe-result";
+import "./probe-value-input";
 
 /**
  * Test write of one field (D-106): pick a field and a value, see the exact write and restore
@@ -185,66 +124,6 @@ export class VoltemsControlProbe extends LitElement {
         await this.refresh();
     }
 
-    private renderValue(f: ProbeField) {
-        if (f.domain === "switch") {
-            return html`<div class="switch" role="radiogroup">
-                ${[true, false].map(
-                    (on) => html`<label>
-                        <input
-                            type="radio"
-                            name="probe-switch"
-                            .checked=${this.value === on}
-                            @change=${() => {
-                                this.value = on;
-                                void this.refresh();
-                            }}
-                        />
-                        ${t(on ? "control.probe.on" : "control.probe.off")}
-                    </label>`,
-                )}
-            </div>`;
-        }
-        if (f.domain === "select") {
-            return html`<select
-                class="input"
-                .value=${String(this.value)}
-                @change=${(e: Event) => {
-                    this.value = (e.target as HTMLSelectElement).value;
-                    void this.refresh();
-                }}
-            >
-                ${(f.options ?? []).map(
-                    (o) => html`<option value=${o} ?selected=${o === this.value}>${o}</option>`,
-                )}
-            </select>`;
-        }
-        if (f.domain === "time") {
-            return html`<input
-                class="input"
-                type="time"
-                step="60"
-                .value=${String(this.value)}
-                @change=${(e: Event) => {
-                    this.value = (e.target as HTMLInputElement).value;
-                    void this.refresh();
-                }}
-            />`;
-        }
-        return html`<input
-            class="input"
-            type="number"
-            inputmode="decimal"
-            min=${f.min ?? nothing}
-            max=${f.max ?? nothing}
-            step=${f.step ?? nothing}
-            .value=${String(this.value)}
-            @change=${(e: Event) => {
-                this.value = Number((e.target as HTMLInputElement).value);
-                void this.refresh();
-            }}
-        />`;
-    }
-
     private renderCalls(p: ProbePreview) {
         if (p.error) {
             return html`<p class="note warn">${t(`control.probe.error.${p.error}`)}</p>`;
@@ -303,7 +182,17 @@ export class VoltemsControlProbe extends LitElement {
                     ? html`<p class="small muted">
                               ${t("control.probe.now", { entity: f.entity_id, state: f.state ?? "—" })}
                           </p>
-                          <label class="row"><span>${t("control.probe.value")}</span>${this.renderValue(f)}</label>`
+                          <label class="row"
+                              ><span>${t("control.probe.value")}</span
+                              ><voltems-probe-value-input
+                                  .field=${f}
+                                  .value=${this.value}
+                                  @value-changed=${(e: CustomEvent<{ value: ProbeValue }>) => {
+                                      this.value = e.detail.value;
+                                      void this.refresh();
+                                  }}
+                              ></voltems-probe-value-input
+                          ></label>`
                     : nothing
             }
             <label class="row">
@@ -351,7 +240,6 @@ export class VoltemsControlProbe extends LitElement {
 
     override render() {
         const l = this.listing;
-        const bad = this.result && !["restored", "holding"].includes(this.result.status);
         return html`<div class="box">
                 <h3>${t("control.probe.title")}</h3>
                 <p class="small muted">${t("control.probe.intro")}</p>
@@ -368,13 +256,7 @@ export class VoltemsControlProbe extends LitElement {
                 }}
             >
                 <p class="small muted">${t("control.probe.how")}</p>
-                ${
-                    this.result
-                        ? html`<p class="note ${bad ? "warn" : "ok"}" role="status">
-                              ${probeResultText(this.result)}
-                          </p>`
-                        : nothing
-                }
+                <voltems-probe-result .result=${this.result}></voltems-probe-result>
                 ${
                     !l
                         ? html`<p class="muted">${t("schedule.loading")}</p>`
@@ -429,10 +311,6 @@ export class VoltemsControlProbe extends LitElement {
             .input:focus-visible {
                 outline: 2px solid var(--vem-accent);
                 outline-offset: 1px;
-            }
-            .switch {
-                display: flex;
-                gap: var(--vem-space-4);
             }
             .calls {
                 list-style: none;

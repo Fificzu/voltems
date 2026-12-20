@@ -16,15 +16,10 @@ import "./view-settings";
 import "./settings-tariff";
 import type { VoltemsEntityPicker } from "../components/voltems-entity-picker";
 import type { VoltemsSegmented } from "../components/voltems-segmented";
+import { nextQuarter, probeFieldLabel, probeResultText, verificationText } from "../lib/probe";
 import type { VoltemsControlCard } from "./control-card";
 import type { VoltemsControlChecklist } from "./control-checklist";
-import {
-    nextQuarter,
-    probeFieldLabel,
-    probeResultText,
-    type VoltemsControlProbe,
-    verificationText,
-} from "./control-probe";
+import type { VoltemsControlProbe } from "./control-probe";
 import type { VoltemsControlSend } from "./control-send";
 import type { VoltemsScheduleProfiles } from "./schedule-profiles";
 import type { VoltemsScheduleReview } from "./schedule-review";
