@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { InverterStatePayload } from "../types/payload";
 import "./voltems-energy-flow";
 import type { VoltemsEnergyFlow } from "./voltems-energy-flow";
@@ -48,5 +48,40 @@ describe("energy flow hub", () => {
         const hub = el.shadowRoot?.querySelector(".hub");
         expect(hub?.classList.contains("active")).toBe(false);
         expect(hub?.querySelector(".mark")).not.toBeNull();
+    });
+});
+
+describe("energy flow motion (review 20.12, 5.5)", () => {
+    afterEach(() => {
+        document.body.innerHTML = "";
+    });
+
+    it("pauses the animations while the page is hidden", async () => {
+        const el = await mount(STATE);
+        const svg = el.shadowRoot?.querySelector("svg") as SVGSVGElement;
+        const pause = vi.fn();
+        const unpause = vi.fn();
+        Object.assign(svg, { pauseAnimations: pause, unpauseAnimations: unpause });
+        const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+        document.dispatchEvent(new Event("visibilitychange"));
+        expect(pause).toHaveBeenCalledTimes(1);
+        expect(el.hasAttribute("paused")).toBe(true);
+        hidden.mockReturnValue(false);
+        document.dispatchEvent(new Event("visibilitychange"));
+        expect(unpause).toHaveBeenCalledTimes(1);
+        expect(el.hasAttribute("paused")).toBe(false);
+        hidden.mockRestore();
+    });
+
+    it("stops listening once removed", async () => {
+        const el = await mount(STATE);
+        const svg = el.shadowRoot?.querySelector("svg") as SVGSVGElement;
+        const pause = vi.fn();
+        Object.assign(svg, { pauseAnimations: pause, unpauseAnimations: vi.fn() });
+        el.remove();
+        const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+        document.dispatchEvent(new Event("visibilitychange"));
+        expect(pause).not.toHaveBeenCalled();
+        hidden.mockRestore();
     });
 });

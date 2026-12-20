@@ -48,6 +48,7 @@ const SOC_SEGMENTS = 10;
  *
  * Each comet layer is a dashed path (one round dot per period) whose dash offset is animated with
  * SMIL, so all dots of a comet move together. The hub (the VoltEMS mark) pulses while energy flows.
+ * Up to 25 animated, glowing paths: they stop while the page is hidden or the flow off screen.
  */
 export class VoltemsEnergyFlow extends LitElement {
     static override properties = {
@@ -57,12 +58,49 @@ export class VoltemsEnergyFlow extends LitElement {
 
     declare state: InverterStatePayload | null;
     declare locale: string | undefined;
+    private onScreen = true;
+    private observer: IntersectionObserver | undefined;
 
     constructor() {
         super();
         this.state = null;
         this.locale = undefined;
     }
+
+    override connectedCallback(): void {
+        super.connectedCallback();
+        document.addEventListener("visibilitychange", this.syncMotion);
+        if (typeof IntersectionObserver !== "undefined") {
+            this.observer = new IntersectionObserver((entries) => {
+                const entry = entries[entries.length - 1];
+                if (entry) this.onScreen = entry.isIntersecting;
+                this.syncMotion();
+            });
+            this.observer.observe(this);
+        }
+    }
+
+    override disconnectedCallback(): void {
+        document.removeEventListener("visibilitychange", this.syncMotion);
+        this.observer?.disconnect();
+        this.observer = undefined;
+        this.onScreen = true;
+        super.disconnectedCallback();
+    }
+
+    protected override firstUpdated(): void {
+        this.syncMotion();
+    }
+
+    /** Run the comets (SMIL) and the hub pulse (CSS) only while someone can see them. */
+    private readonly syncMotion = (): void => {
+        const run = this.onScreen && !document.hidden;
+        this.toggleAttribute("paused", !run);
+        const svgRoot = this.renderRoot.querySelector("svg");
+        if (!svgRoot) return;
+        if (run) svgRoot.unpauseAnimations?.();
+        else svgRoot.pauseAnimations?.();
+    };
 
     private renderMark(height: number) {
         const k = height / MARK_HEIGHT;
@@ -183,9 +221,9 @@ export class VoltemsEnergyFlow extends LitElement {
                     ? this.renderHomeRing(flows)
                     : svg`<circle class="ring" cx=${x} cy=${y} r=${NODE_RADIUS}></circle>`
             }
-            <path class="icon" transform=${`translate(${x - 11} ${y - (caption ? 29 : 25)}) scale(0.92)`} d=${ICONS[node]}></path>
-            <text class="val" x=${x} y=${y + (caption ? 8 : 13)} text-anchor="middle">${this.value(node)}</text>
-            ${caption ? svg`<text class="cap" x=${x} y=${y + 19} text-anchor="middle">${caption}</text>` : null}
+            <path class="icon" transform=${`translate(${x - 11} ${y - (caption ? 34 : 25)}) scale(0.92)`} d=${ICONS[node]}></path>
+            <text class="val" x=${x} y=${y + (caption ? 3 : 13)} text-anchor="middle">${this.value(node)}</text>
+            ${caption ? svg`<text class="cap" x=${x} y=${y + 14} text-anchor="middle">${caption}</text>` : null}
             <text class="lbl" x=${x} y=${labelY} text-anchor="middle">${t(`flow.${node}`)}${
                 node === "battery" ? this.socLabel() : null
             }</text>
@@ -374,10 +412,13 @@ export class VoltemsEnergyFlow extends LitElement {
             font-weight: 700;
             font-variant-numeric: tabular-nums;
         }
+        /* 10.6 user units: at least 10 px on a 360 px phone (the drawing is 302 px wide there);
+           higher in the disc and a little tighter, so "Rozładowanie" stays inside the ring. */
         .cap {
             fill: var(--vem-text-2);
-            font-size: 8px;
+            font-size: 10.6px;
             font-weight: 500;
+            letter-spacing: -0.02em;
         }
         .lbl {
             fill: var(--vem-text-2);
@@ -396,6 +437,11 @@ export class VoltemsEnergyFlow extends LitElement {
         }
         .seg.on {
             fill: var(--vem-flow-battery);
+        }
+
+        :host([paused]) .hub-glow,
+        :host([paused]) .hub-icon {
+            animation-play-state: paused;
         }
 
         @media (prefers-reduced-motion: reduce) {
