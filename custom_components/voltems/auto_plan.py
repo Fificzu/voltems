@@ -39,7 +39,7 @@ from .planner.inputs import (
     storm_floors,
 )
 from .planner.model import HOURS_PER_DAY, DaySchedule, schedule_to_list
-from .planner.settings import PROFILES_UNREADABLE
+from .planner.settings import PROFILES_UNREADABLE, flat_schedule
 from .schedule_view import ScheduleInputs, collect_hours
 
 STORM_MARK: Final = "|storm"  # suffix of the settings signature while the storm reserve is on
@@ -154,6 +154,11 @@ class Computed:
     planned_at: float  # perf_counter() after the planner, before slot fitting (D-103)
     soc_path: tuple[float, ...] = ()  # SOC at each plan hour's start under ``schedule`` (D-150)
     soc_end: float | None = None  # SOC at the end of the last plan hour under ``schedule``
+    # The fitted schedule and plain self-use (Normal all day: what the inverter does without
+    # VoltEMS) replayed by the same model over the horizon, each minus the energy left at its
+    # end (20.12 review: the panel showed a cost, never what AUTO gains).
+    fitted_cost: float | None = None
+    baseline_cost: float | None = None
 
     def expected_soc(self) -> dict[str, float]:
         """Moment (ISO) -> SOC the fitted schedule should have then (drift reference).
@@ -241,6 +246,7 @@ def compute(
     # The inverter follows the fitted schedule, not the planner's path: merged slots may charge
     # earlier, so the drift check expects what the schedule does (D-150).
     run = schedule_cost(fitted.schedule, result, settings, inputs.tz, v_term)
+    baseline = schedule_cost(flat_schedule(inputs.profiles), result, settings, inputs.tz, v_term)
     notes = fit_notes(result, run.soc_path, run.soc_end, run.reserve_short_pp)
     if notes:
         result = replace(result, notes=(*result.notes, *notes))
@@ -253,6 +259,8 @@ def compute(
         planned_at=planned_at,
         soc_path=run.soc_path,
         soc_end=run.soc_end,
+        fitted_cost=run.cost,
+        baseline_cost=baseline.cost,
     )
 
 
@@ -270,6 +278,18 @@ def plan_snapshot(computed: Computed, *, reason: str, gain: float | None) -> dic
         "loss_pln": round(computed.loss, 2),
         "reason": reason,
         "gain_pln": round(gain, 2) if gain is not None else None,
+        # What the panel shows as the plan's range and value (20.12 review, docs/12 pt 2).
+        "horizon_end": (
+            (plan.hours[-1].start + timedelta(hours=1)).isoformat() if plan.hours else None
+        ),
+        "fitted_cost": _rounded(computed.fitted_cost),
+        "baseline_cost": _rounded(computed.baseline_cost),
+        "vs_baseline_pln": (
+            round(computed.baseline_cost - computed.fitted_cost, 2)
+            if computed.baseline_cost is not None and computed.fitted_cost is not None
+            else None
+        ),
+        "soc_end": _rounded(computed.soc_end, 1),
         "hours": [
             _with_fitted(h.to_dict(), start, end)
             for h, start, end in zip(
@@ -280,6 +300,10 @@ def plan_snapshot(computed: Computed, *, reason: str, gain: float | None) -> dic
             )
         ],
     }
+
+
+def _rounded(value: float | None, digits: int = 2) -> float | None:
+    return round(value, digits) if value is not None else None
 
 
 def _with_fitted(hour: dict[str, Any], start: float | None, end: float | None) -> dict[str, Any]:

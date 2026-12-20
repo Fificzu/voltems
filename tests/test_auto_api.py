@@ -82,6 +82,13 @@ async def test_auto_plans_in_shadow_mode(
     first = plan["hours"][0]
     assert first["fitted_soc_start"] == pytest.approx(first["soc_start"], abs=0.1)
     assert all("fitted_soc_end" in h for h in plan["hours"])
+    # What AUTO gains against plain self-use, over a stated range (20.12 review): here it
+    # charges cheap and sells at 2.00 zl, so the same model gives it a positive gain.
+    assert plan["horizon_end"] > plan["hours"][-1]["start"]
+    assert plan["vs_baseline_pln"] == pytest.approx(
+        plan["baseline_cost"] - plan["fitted_cost"], abs=0.011
+    )
+    assert plan["vs_baseline_pln"] > 0
     schedule = view["schedule"]
     assert schedule["validation"]["ok"] is True
     assert schedule["instruction"]["slots"]
