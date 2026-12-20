@@ -48,6 +48,13 @@ import "./schedule-physical";
 
 type Tab = "plan" | "actual" | "inverter";
 type Mode = "manual" | "auto";
+/** What replaced the draft, for the undo button's label. */
+type UndoKind = "auto" | "inverter" | "applied";
+const UNDO_LABEL: Record<UndoKind, string> = {
+    auto: "schedule.preview.undo",
+    inverter: "schedule.actions.undo_reset_inverter",
+    applied: "schedule.actions.undo_reset_applied",
+};
 /** Actions whose failure is shown next to them, each with its own retry. */
 type Action = "load" | "auto" | "preview" | "edit" | "draft" | "load_preview" | "mode" | "applied";
 type Message = { type: string; [key: string]: unknown };
@@ -133,8 +140,13 @@ export class VoltemsViewSchedule extends LitElement {
     declare previewOn: boolean;
     declare preview: AutoPreview | undefined;
     declare previewOpen: boolean;
-    /** The draft before "Load into the draft", for one undo until the next change. */
+    /**
+     * The draft before something replaced it ("Wczytaj do szkicu" from AUTO, "Wczytaj z
+     * falownika", "Odrzuć szkic"): one undo until the next change.
+     */
     declare undoDraft: HourSetting[] | undefined;
+    /** What replaced the draft: names the undo button. */
+    private undoKind: UndoKind = "auto";
     /** Mode the user picked while control is on: asked for in a dialog before switching. */
     declare modeConfirm: Mode | undefined;
     /** Mode being switched to, shown on the switch until the payload reports it. */
@@ -293,6 +305,7 @@ export class VoltemsViewSchedule extends LitElement {
             const saved = await this.command({ type: "voltems/schedule/save", hours }, true);
             if (saved) {
                 this.undoDraft = before;
+                this.undoKind = "auto";
                 this.previewOpen = false;
             }
             return saved !== undefined;
@@ -309,10 +322,18 @@ export class VoltemsViewSchedule extends LitElement {
         });
     }
 
-    /** "Wczytaj z falownika" / "Odrzuć szkic": the draft from the inverter or the applied one. */
+    /**
+     * "Wczytaj z falownika" / "Odrzuć szkic": the draft from the inverter or the applied one. It
+     * replaces the whole draft in one tap, so the draft before it is kept for an undo.
+     */
     private reset(source: "inverter" | "applied"): Promise<boolean> {
         return this.errors.run("draft", async () => {
-            const view = await this.command({ type: "voltems/schedule/reset", source });
+            const before = this.view?.draft.map((h) => ({ ...h }));
+            const view = await this.command({ type: "voltems/schedule/reset", source }, true);
+            if (view && before) {
+                this.undoDraft = before;
+                this.undoKind = source;
+            }
             return view !== undefined;
         });
     }
@@ -468,7 +489,7 @@ export class VoltemsViewSchedule extends LitElement {
                 ${
                     this.undoDraft
                         ? html`<button type="button" class="btn small" ?disabled=${this.busy} @click=${this.undoLoad}>
-                              ${t("schedule.preview.undo")}
+                              ${t(UNDO_LABEL[this.undoKind])}
                           </button>`
                         : nothing
                 }

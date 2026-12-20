@@ -397,7 +397,9 @@
         "actions": {
             "profiles": "Profile trybów",
             "reset_applied": "Odrzuć szkic",
+            "undo_reset_applied": "Cofnij odrzucenie szkicu",
             "reset_inverter": "Wczytaj z falownika",
+            "undo_reset_inverter": "Cofnij wczytanie z falownika",
             "confirm": "Zatwierdź szkic",
             "confirm_short": "Zatwierdź",
             "select_all": "Zaznacz wszystko",

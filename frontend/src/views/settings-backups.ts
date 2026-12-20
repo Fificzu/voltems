@@ -162,13 +162,19 @@ export class VoltemsSettingsBackups extends LitElement {
                     <button
                         type="button"
                         class="btn small"
+                        ?disabled=${this.busy}
                         @click=${() => this.fire("export", { includeSecrets: this.includeSecrets })}
                     >
                         ${t("settings.backups.export")}
                     </button>
-                    <label class="btn small file">
+                    <label class="btn small file" aria-disabled=${this.busy ? "true" : "false"}>
                         ${t("settings.backups.import")}
-                        <input type="file" accept="application/json,.json" @change=${this.onFile} />
+                        <input
+                            type="file"
+                            accept="application/json,.json"
+                            ?disabled=${this.busy}
+                            @change=${this.onFile}
+                        />
                     </label>
                 </div>
                 ${this.renderPreview()}
@@ -259,6 +265,11 @@ export class VoltemsSettingsBackups extends LitElement {
             }
             .file input {
                 display: none;
+            }
+            /* Like .btn[disabled]: an import is in flight. */
+            .file[aria-disabled="true"] {
+                opacity: 0.45;
+                cursor: default;
             }
         `,
     ];

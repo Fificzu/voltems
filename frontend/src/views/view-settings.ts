@@ -555,8 +555,8 @@ export class VoltemsViewSettings extends LitElement {
                         .timeZone=${this.hass?.config?.time_zone}
                         @restore=${this.restore}
                         @export=${this.exportFile}
-                        @import-preview=${(e: CustomEvent<{ payload: unknown }>) => void this.importCommand(e.detail.payload, false)}
-                        @import-apply=${(e: CustomEvent<{ payload: unknown }>) => void this.importCommand(e.detail.payload, true)}
+                        @import-preview=${(e: CustomEvent<{ payload: unknown }>) => void this.withBusy(() => this.importCommand(e.detail.payload, false))}
+                        @import-apply=${(e: CustomEvent<{ payload: unknown }>) => void this.withBusy(() => this.importCommand(e.detail.payload, true))}
                     ></voltems-settings-backups>
                     ${this.actions.render("backups", { busy: this.busy })}
                 </voltems-card>`;

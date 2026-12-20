@@ -296,6 +296,24 @@ describe("AUTO preview in Manual (D-125)", () => {
         expect(el.undoDraft).toBeUndefined();
     });
 
+    it("reading the inverter or discarding the draft can be undone (review 20.12, 5.8)", async () => {
+        const { el, calls } = await mount();
+        const before = el.view?.draft.map((h) => ({ ...h }));
+        await (el as unknown as { reset: (s: string) => Promise<boolean> }).reset("inverter");
+        expect(calls.some((c) => c.type === "voltems/schedule/reset")).toBe(true);
+        expect(el.undoDraft).toEqual(before);
+        await el.updateComplete;
+        const undo = [...root(el).querySelectorAll<HTMLButtonElement>(".draft .actions .btn")].find(
+            (b) => b.textContent?.includes("Cofnij wczytanie z falownika"),
+        );
+        expect(undo).toBeDefined();
+        undo?.click();
+        await vi.waitFor(() => expect(el.undoDraft).toBeUndefined());
+        expect(calls.filter((c) => c.type === "voltems/schedule/save").at(-1)?.hours).toEqual(
+            before,
+        );
+    });
+
     it("asks nothing with the preview off", async () => {
         localStorage.setItem("voltems.schedule.autoPreview", "0");
         try {
