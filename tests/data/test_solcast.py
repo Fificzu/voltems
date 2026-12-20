@@ -325,6 +325,23 @@ async def test_budget_caps_requests_per_utc_day(
     assert api.calls == 2  # budget 2: first fetch + one slot, nothing more that day
 
 
+async def test_answered_errors_count_against_the_budget(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, api: _FakeApi
+) -> None:
+    # 20.12 review: an answered request with a bad payload (or a 5xx) may count at Solcast,
+    # but was never counted here; a network error never reached Solcast.
+    freezer.move_to(datetime(2026, 11, 5, 11, 0, tzinfo=UTC))
+    source = await _source(hass)
+    api.error = SolcastError("unexpected payload", answered=True)
+    await source.async_tick()
+    assert source.status is SolcastStatus.ERROR
+    assert source.used_today() == 1
+    freezer.tick(timedelta(hours=5))
+    api.error = SolcastError("timeout")
+    await source.async_tick()
+    assert source.used_today() == 1
+
+
 async def test_quota_blocks_until_utc_midnight(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, api: _FakeApi
 ) -> None:

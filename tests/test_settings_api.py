@@ -151,6 +151,26 @@ async def test_solcast_key_is_checked_and_kept_write_only(
     assert OPT_SOLCAST not in entry.options
 
 
+async def test_solcast_budget_must_cover_every_site(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    sunsynk_device: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 20.12 review: with fewer requests than sites, an update never fitted the budget and the
+    # forecast stayed "waiting" without a word.
+    async def _sites(_session: object, _key: str) -> list[Site]:
+        return [SITE, Site("site-2", "Garaż", 3.0)]
+
+    monkeypatch.setattr(settings_logic, "async_fetch_sites", _sites)
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    ws = await hass_ws_client(hass)
+    small = await call(ws, "solcast", api_key="good", daily_budget=1)
+    assert small["errors"] == {"base": "solcast_budget_below_sites"}
+    assert OPT_SOLCAST not in entry.options
+    assert (await call(ws, "solcast", api_key="good", daily_budget=2))["saved"] is True
+
+
 async def test_installation_variant_is_stored(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator, sunsynk_device: str
 ) -> None:

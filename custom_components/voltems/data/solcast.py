@@ -29,7 +29,15 @@ RESOURCE_ID: Final = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 
 
 class SolcastError(Exception):
-    """Request failed (network, server, unexpected payload)."""
+    """Request failed (network, server, unexpected payload).
+
+    ``answered``: Solcast answered (a status other than 429, or 200 with a bad payload), so the
+    request may count against the daily limit (20.12 review: it was never counted).
+    """
+
+    def __init__(self, message: str, *, answered: bool = False) -> None:
+        super().__init__(message)
+        self.answered = answered
 
 
 class SolcastAuthError(SolcastError):
@@ -163,9 +171,12 @@ async def _get(session: aiohttp.ClientSession, api_key: str, path: str) -> Any:
             if response.status == 429:
                 raise await _rate_limit_error(response)
             if response.status != 200:
-                raise SolcastError(f"HTTP {response.status}")
-            return await response.json(content_type=None)
-    except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+                raise SolcastError(f"HTTP {response.status}", answered=True)
+            try:
+                return await response.json(content_type=None)
+            except ValueError as err:
+                raise SolcastError("invalid JSON", answered=True) from err
+    except (aiohttp.ClientError, TimeoutError) as err:
         raise SolcastError(str(err) or type(err).__name__) from err
 
 
@@ -200,5 +211,5 @@ async def async_fetch_forecasts(
         f"/rooftop_sites/{resource_id}/forecasts?format=json&hours={FORECAST_HOURS}",
     )
     if not isinstance(payload, dict) or not isinstance(payload.get("forecasts"), list):
-        raise SolcastError("unexpected payload")
+        raise SolcastError("unexpected payload", answered=True)
     return parse_forecasts(r for r in payload["forecasts"] if isinstance(r, dict))

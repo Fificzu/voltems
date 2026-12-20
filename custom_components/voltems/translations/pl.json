@@ -241,6 +241,7 @@
             "solcast_invalid_auth": "Solcast odrzucił klucz API.",
             "solcast_cannot_connect": "Nie udało się połączyć z Solcast. Spróbuj ponownie za chwilę.",
             "solcast_no_sites": "Na tym koncie Solcast nie ma żadnej instalacji (rooftop site).",
+            "solcast_budget_below_sites": "Limit zapytań na dobę musi być co najmniej równy liczbie instalacji na koncie Solcast (jedna aktualizacja to jedno zapytanie na instalację).",
             "no_dynamic_entities": "Nie znaleziono w HA encji z cenami godzinowymi. Zainstaluj integrację sprzedawcy (Pstryk: włącz w niej opcję \"Włącz sensory JSON z cenami\") albo wybierz cennik sprzedawcy."
         },
         "abort": {
@@ -502,6 +503,7 @@
             "solcast_invalid_auth": "Solcast odrzucił klucz API.",
             "solcast_cannot_connect": "Nie udało się połączyć z Solcast. Spróbuj ponownie za chwilę.",
             "solcast_no_sites": "Na tym koncie Solcast nie ma żadnej instalacji (rooftop site).",
+            "solcast_budget_below_sites": "Limit zapytań na dobę musi być co najmniej równy liczbie instalacji na koncie Solcast (jedna aktualizacja to jedno zapytanie na instalację).",
             "no_dynamic_entities": "Nie znaleziono w HA encji z cenami godzinowymi. Zainstaluj integrację sprzedawcy (Pstryk: włącz w niej opcję \"Włącz sensory JSON z cenami\") albo wybierz cennik sprzedawcy."
         },
         "abort": {

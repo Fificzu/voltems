@@ -47,6 +47,8 @@ async def async_solcast_settings(
     if disable or (not key and current is None):
         return SolcastResult(None)
     if not key and current is not None:
+        if daily_budget < len(current.sites):
+            return SolcastResult(current, "solcast_budget_below_sites")
         return SolcastResult(replace(current, daily_budget=daily_budget))
     try:
         sites = await async_fetch_sites(async_get_clientsession(hass), key)
@@ -56,6 +58,10 @@ async def async_solcast_settings(
         return SolcastResult(current, "solcast_cannot_connect")
     if not sites:
         return SolcastResult(current, "solcast_no_sites")
+    # One update asks once per site: a smaller budget never fetched and stayed "waiting"
+    # without a word (20.12 review).
+    if daily_budget < len(sites):
+        return SolcastResult(current, "solcast_budget_below_sites")
     return SolcastResult(
         SolcastSettings(api_key=key, sites=tuple(sites), daily_budget=daily_budget)
     )

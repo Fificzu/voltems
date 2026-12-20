@@ -194,7 +194,10 @@ class RceSource:
         if not quarters:
             return None  # not published yet
         start, end = local_day_bounds(day, self._tz)
-        quarters = {q: p for q, p in quarters.items() if start <= q < end}
+        fetched = {q: p for q, p in quarters.items() if start <= q < end}
+        # A partial answer never drops cached quarters (20.12 review: it overwrote a complete
+        # day); a quarter PSE sends again replaces the cached one.
+        quarters = {**state.quarters, **fetched}
         changed = quarters != state.quarters
         state.quarters = quarters
         state.fetched_at = now

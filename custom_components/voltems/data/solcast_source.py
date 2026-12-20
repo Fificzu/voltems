@@ -330,6 +330,8 @@ class SolcastSource:
             self._busy_retry(now)
         except SolcastError as err:
             _LOGGER.warning("Solcast update failed: %s", err)
+            if err.answered:
+                s.budget.used += 1  # may count against the limit: never spend over the budget
             s.status = SolcastStatus.ERROR
             self._end_round()
         s.last_fetch = now

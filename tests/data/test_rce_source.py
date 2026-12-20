@@ -149,6 +149,31 @@ async def test_restart_reuses_cache_without_refetching_today(
     assert TODAY not in api.calls
 
 
+async def test_partial_answer_keeps_a_complete_day(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    api: _FakeApi,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 20.12 review: a successful but partial answer (the 6 h refresh) overwrote a complete day.
+    freezer.move_to(MORNING)
+    source = RceSource(hass)
+    await source.async_load()
+    await source.async_tick()
+    assert source.is_complete(TODAY)
+    full = _quarters()
+    first = min(full)
+
+    async def partial(_session: object, day: date) -> dict[datetime, float]:
+        return {first: full[first] + 10} if day == TODAY else {}
+
+    monkeypatch.setattr(rce_source, "async_fetch_day", partial)
+    freezer.tick(timedelta(hours=7))  # the complete day is refreshed after 6 h
+    await source.async_tick()
+    assert source.is_complete(TODAY)
+    assert source.quarters(TODAY)[first] == full[first] + 10  # a resent quarter is replaced
+
+
 async def test_errors_keep_the_cache_and_do_not_notify(
     hass: HomeAssistant, hass_storage: dict[str, Any], freezer: FrozenDateTimeFactory, api: _FakeApi
 ) -> None:
