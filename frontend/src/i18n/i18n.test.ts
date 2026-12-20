@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { createTranslator, has, interpolate, lookup, type Messages, tOr } from "./i18n";
+import { createTranslator, has, interpolate, lookup, type Messages, tOr, tp } from "./i18n";
 import pl from "./pl.json";
 
 const messages: Messages = {
@@ -58,6 +58,20 @@ describe("has / tOr", () => {
     });
 });
 
+describe("tp (Polish plurals)", () => {
+    it("picks the form by the number", () => {
+        expect(tp("forecast.source.learning", 1)).toBe("uczę się (1 dzień)");
+        expect(tp("forecast.source.learning", 3)).toBe("uczę się (3 dni)");
+        expect(tp("forecast.source.history", 1)).toBe("z 1 dnia historii");
+        expect(tp("forecast.source.history", 12)).toBe("z 12 dni historii");
+        const merged = (n: number) => tp("schedule.preview.merged", n, { loss: "1 zł" });
+        expect(merged(1)).toContain("1 scalenie zakresów");
+        expect(merged(3)).toContain("3 scalenia zakresów");
+        expect(merged(5)).toContain("5 scaleń zakresów");
+        expect(merged(22)).toContain("22 scalenia zakresów");
+    });
+});
+
 /** Every literal `t("...")` key used in src must exist in pl.json. */
 describe("pl.json coverage", () => {
     const srcDir = fileURLToPath(new URL("..", import.meta.url));
@@ -84,6 +98,24 @@ describe("pl.json coverage", () => {
 
     it("has every used key", () => {
         const missing = usedKeys.filter(({ key }) => lookup(pl, key) === undefined);
+        expect(missing).toEqual([]);
+    });
+
+    // tp("key", n): every Polish form (one, few, many) and the fallback (other).
+    const pluralKeys = sources(srcDir).flatMap((file) =>
+        [...readFileSync(file, "utf-8").matchAll(/\btp\(\s*["'`]([\w.]+)["'`]/g)].map((m) => ({
+            file,
+            key: m[1] ?? "",
+        })),
+    );
+
+    it("has every plural form of tp() keys", () => {
+        expect(pluralKeys.length).toBeGreaterThan(0);
+        const missing = pluralKeys.flatMap(({ file, key }) =>
+            ["one", "few", "many", "other"]
+                .filter((form) => lookup(pl, `${key}.${form}`) === undefined)
+                .map((form) => ({ file, key: `${key}.${form}` })),
+        );
         expect(missing).toEqual([]);
     });
 });

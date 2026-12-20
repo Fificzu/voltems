@@ -12,7 +12,7 @@ import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-card";
 import "../components/voltems-stat-tile";
 import { defineOnce } from "../define";
-import { t } from "../i18n/i18n";
+import { t, tp } from "../i18n/i18n";
 import { dayBalance } from "../lib/forecast";
 import { dateFormat, formatEnergy, formatPercent, MISSING } from "../lib/format";
 import type { ConsumptionStatus, ForecastResponse } from "../types/payload";
@@ -218,10 +218,11 @@ export class VoltemsForecastSource extends LitElement {
     private renderConsumption(c: ConsumptionStatus) {
         const v3 = c.model === "v3";
         const source = c.learning
-            ? t("forecast.source.learning", { days: c.history_days })
-            : t(v3 ? "forecast.source.history_temperature" : "forecast.source.history", {
-                  days: c.history_days,
-              });
+            ? tp("forecast.source.learning", c.history_days)
+            : tp(
+                  v3 ? "forecast.source.history_temperature" : "forecast.source.history",
+                  c.history_days,
+              );
         return html`<dt>${t("forecast.source.consumption")}</dt>
             <dd>${source}</dd>
             ${
@@ -230,9 +231,10 @@ export class VoltemsForecastSource extends LitElement {
                           <dd>
                               ${
                                   v3
-                                      ? t("forecast.source.temperature_days", {
-                                            days: c.temperature_days ?? 0,
-                                        })
+                                      ? tp(
+                                            "forecast.source.temperature_days",
+                                            c.temperature_days ?? 0,
+                                        )
                                       : t("forecast.source.temperature_learning", {
                                             days: c.temperature_days ?? 0,
                                             needed: c.temperature_needed ?? 14,

@@ -1,6 +1,6 @@
 import { css, html, LitElement, nothing } from "lit";
 import { defineOnce } from "../define";
-import { t } from "../i18n/i18n";
+import { t, tp } from "../i18n/i18n";
 import { formatMoney } from "../lib/format";
 import { hourOf } from "../lib/prices";
 import { type HourSoc, modeKey, planActionKey, socByHour } from "../lib/schedule";
@@ -251,8 +251,7 @@ export class VoltemsScheduleAutoPreview extends LitElement {
             ${
                 p.merges
                     ? html`<p class="note warn">
-                          ${t("schedule.preview.merged", {
-                              count: p.merges,
+                          ${tp("schedule.preview.merged", p.merges, {
                               loss: formatMoney(p.merge_loss_pln ?? 0, { locale: l, sign: "abs" }),
                           })}
                       </p>`

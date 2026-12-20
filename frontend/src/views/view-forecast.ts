@@ -3,7 +3,7 @@ import "../components/voltems-card";
 import "../components/voltems-forecast-chart";
 import "../components/voltems-segmented";
 import { defineOnce } from "../define";
-import { t } from "../i18n/i18n";
+import { t, tp } from "../i18n/i18n";
 import { hasPv } from "../lib/forecast";
 import { currentIndex } from "../lib/prices";
 import type { HomeAssistant } from "../types/hass";
@@ -103,7 +103,7 @@ export class VoltemsViewForecast extends LitElement {
         if (data.consumption.learning) {
             banners.push(
                 html`<div class="banner info" role="status">
-                    ${t("forecast.learning", { days: data.consumption.history_days })}
+                    ${tp("forecast.learning", data.consumption.history_days)}
                 </div>`,
             );
         }

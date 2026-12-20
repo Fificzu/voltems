@@ -73,3 +73,15 @@ export function has(key: string): boolean {
 export function tOr(key: string, fallback: string, params?: Params): string {
     return t(has(key) ? key : fallback, params);
 }
+
+const plurals = new Intl.PluralRules(uiLocale());
+
+/**
+ * A text with a number that changes the noun: `key.one|few|many|other` picked by Intl.PluralRules
+ * ("1 dzień", "2 dni", "5 dni"; "1 scalenie", "3 scalenia", "7 scaleń"). A missing form falls back
+ * to `other`. `count` is also a param.
+ */
+export function tp(key: string, count: number, params: Params = {}): string {
+    const form = `${key}.${plurals.select(count)}`;
+    return t(has(form) ? form : `${key}.other`, { count, ...params });
+}

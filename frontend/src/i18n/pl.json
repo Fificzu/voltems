@@ -283,7 +283,12 @@
             "busy": "Solcast jest chwilowo przeciążony. Pokazuję zapisaną prognozę, spróbuję ponownie za kilka minut.",
             "error": "Ostatnia aktualizacja z Solcast się nie udała; pokazuję zapisaną prognozę."
         },
-        "learning": "Uczę się zużycia ({days} dni danych). Prognoza zużycia będzie dokładniejsza po tygodniu.",
+        "learning": {
+            "one": "Uczę się zużycia ({count} dzień danych). Prognoza zużycia będzie dokładniejsza po tygodniu.",
+            "few": "Uczę się zużycia ({count} dni danych). Prognoza zużycia będzie dokładniejsza po tygodniu.",
+            "many": "Uczę się zużycia ({count} dni danych). Prognoza zużycia będzie dokładniejsza po tygodniu.",
+            "other": "Uczę się zużycia ({count} dnia danych). Prognoza zużycia będzie dokładniejsza po tygodniu."
+        },
         "tiles": {
             "today": "Prognoza na dziś",
             "produced": "Wyprodukowano",
@@ -320,11 +325,31 @@
             "next_update": "Następna aktualizacja",
             "accuracy": "Produkcja względem prognozy (7 dni)",
             "consumption": "Prognoza zużycia",
-            "learning": "uczę się ({days} dni)",
-            "history": "z {days} dni historii",
-            "history_temperature": "z temperaturą, {days} dni historii",
+            "learning": {
+                "one": "uczę się ({count} dzień)",
+                "few": "uczę się ({count} dni)",
+                "many": "uczę się ({count} dni)",
+                "other": "uczę się ({count} dnia)"
+            },
+            "history": {
+                "one": "z {count} dnia historii",
+                "few": "z {count} dni historii",
+                "many": "z {count} dni historii",
+                "other": "z {count} dnia historii"
+            },
+            "history_temperature": {
+                "one": "z temperaturą, {count} dzień historii",
+                "few": "z temperaturą, {count} dni historii",
+                "many": "z temperaturą, {count} dni historii",
+                "other": "z temperaturą, {count} dnia historii"
+            },
             "temperature": "Temperatura",
-            "temperature_days": "uczona z {days} dni pomiaru",
+            "temperature_days": {
+                "one": "uczona z {count} dnia pomiaru",
+                "few": "uczona z {count} dni pomiaru",
+                "many": "uczona z {count} dni pomiaru",
+                "other": "uczona z {count} dnia pomiaru"
+            },
             "temperature_learning": "uczę się ({days} z {needed} dni pomiaru)",
             "consumption_accuracy": "Trafność zużycia (7 dni)",
             "adaptation": "Pełna adaptacja prognozy zużycia: {full} dni historii. Przy ogrzewaniu elektrycznym prognoza zaczyna brać temperaturę po {needed} dniach pomiaru. Zdarzeń jednorazowych (goście, święta) nie przewiduje, ale nie psują jej na kolejne dni.",
@@ -695,7 +720,12 @@
             "line_same": "(tyle samo co szkic)",
             "line_is_auto": "Szkic to aktualny plan AUTO",
             "line_no_better": "AUTO: brak lepszego planu (różnica poniżej {threshold})",
-            "merged": "Plan dopasowano do 6 programów falownika: {count} scaleń zakresów, koszt ok. {loss}. Kolumna \"Planer\" pokazuje, co planer chciał przed scaleniem.",
+            "merged": {
+                "one": "Plan dopasowano do 6 programów falownika: {count} scalenie zakresów, koszt ok. {loss}. Kolumna \"Planer\" pokazuje, co planer chciał przed scaleniem.",
+                "few": "Plan dopasowano do 6 programów falownika: {count} scalenia zakresów, koszt ok. {loss}. Kolumna \"Planer\" pokazuje, co planer chciał przed scaleniem.",
+                "many": "Plan dopasowano do 6 programów falownika: {count} scaleń zakresów, koszt ok. {loss}. Kolumna \"Planer\" pokazuje, co planer chciał przed scaleniem.",
+                "other": "Plan dopasowano do 6 programów falownika: {count} scalenia zakresów, koszt ok. {loss}. Kolumna \"Planer\" pokazuje, co planer chciał przed scaleniem."
+            },
             "col_planner": "Planer",
             "load": "Wczytaj do szkicu",
             "load_confirm": "Godziny planu AUTO zastąpią obecny szkic. Szkic powtarza się codziennie, a plan AUTO jest liczony na najbliższe 24 h z obecnych cen i prognoz: jutro nie przeliczy się sam. Przed wysyłką możesz go poprawić; do następnej zmiany szkicu możesz też cofnąć wczytanie.",
