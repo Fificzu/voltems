@@ -38,7 +38,7 @@ from ..adapter.tou import ToUEntities, writable_entities
 from ..audit.model import AuditEvent, EventType, Severity
 from ..ha_adapter import state_lookup
 from ..planner.compiler import compile_runtime
-from ..planner.model import DaySchedule, RuntimeState, ToUProgram, WorkMode
+from ..planner.model import DaySchedule, Mode, RuntimeState, ToUProgram, WorkMode
 from ..planner.schedule_store import AppliedSchedule
 from ..planner.settings import flat_schedule
 from ..schedule_context import ScheduleContext
@@ -147,6 +147,8 @@ class Target:
     # The local hour whose globals ``state`` holds: a send that runs past the full hour must
     # not mark the next hour as applied (20.12 review).
     hour: datetime | None = None
+    # A sale of the sent AUTO program that AUTO's current plan no longer has (20.12 review).
+    sale_vetoed: bool = False
 
 
 class HaInverterIO:
@@ -485,6 +487,13 @@ class ControlService:
             # UTC: the repeated local hour of the autumn change is another hour (17.12 review).
             hour_start = dt_util.as_utc(now.replace(minute=0, second=0, microsecond=0))
             hour = with_day_constants(states[now.hour], states)
+            vetoed = (
+                source == "auto"
+                and hour.work_mode is WorkMode.SELLING_FIRST
+                and not self._auto_sells(now)
+            )
+            if vetoed:
+                hour = replace(hour, work_mode=installation.normal_variant, sell_blocked=True)
             state = effective_state(hour, soc, installation.normal_variant)
             if hour.work_mode is WorkMode.SELLING_FIRST:
                 key = (hour_start, hour.sell_stop_soc)
@@ -492,7 +501,23 @@ class ControlService:
                     state = replace(hour, work_mode=installation.normal_variant)
                 if soc is not None and state.work_mode is not WorkMode.SELLING_FIRST:
                     sell_stop = key
+            return Target(
+                source, schedule, result.program, state, sell_stop, hour_start, sale_vetoed=vetoed
+            )
         return Target(source, schedule, result.program, state, sell_stop, hour_start)
+
+    def _auto_sells(self, now: datetime) -> bool:
+        """Whether AUTO's current plan sells in this hour too (20.12 review).
+
+        The sent program is a daily template: a sale planned for today replays tomorrow unless
+        a newer plan is sent first, and the DP may not want it then (17.12 review: 1.98 kWh of
+        grid energy sold on day 2). Selling first is set by VoltEMS hour by hour, so a sale
+        also needs a current adopted plan (D-155: a recent successful run) that sells now.
+        """
+        auto = self.runtime.auto
+        if auto.schedule is None or not auto.sendable(dt_util.utcnow()):
+            return False
+        return auto.schedule.hours[now.hour].mode is Mode.SELL
 
     def _entities(self) -> ToUEntities | None:
         return ToUEntities.from_mapping(self.runtime.coordinator.mapping)
@@ -677,7 +702,7 @@ class ControlService:
                 await self._async_save()
             run = await applier.async_apply(target.state, self.runtime.tou.values)
             self._audit_txn("runtime", run.status.value, run.reason, len(run.written))
-            self._audit_sale(target.state)
+            self._audit_sale(target.state, vetoed=target.sale_vetoed)
             self._latch_sell_stop(target)
             result["runtime"] = run.status.value
             result["runtime_written"] = len(run.written)
@@ -1030,7 +1055,7 @@ class ControlService:
         self._audit_txn("runtime", run.status.value, run.reason, len(run.written))
         self._latch_sell_stop(target)
         if scheduled:
-            self._audit_sale(target.state)
+            self._audit_sale(target.state, vetoed=target.sale_vetoed)
             self._applied_hour = hour
         elif not stop:
             self._record(self.runtime_policy, now, run.status.value)
@@ -1208,7 +1233,7 @@ class ControlService:
             )
         )
 
-    def _audit_sale(self, state: RuntimeState) -> None:
+    def _audit_sale(self, state: RuntimeState, *, vetoed: bool = False) -> None:
         """Log a Sell hour as it starts: the price against the thresholds (D-138).
 
         28.11 a sale started at about 0.96 PLN/kWh; the draft was replaced before anyone could
@@ -1217,7 +1242,9 @@ class ControlService:
         if not state.sell_blocked and state.sell_price is None:
             return  # not a Sell hour
         price, least = state.sell_price, state.sell_min_price
-        if state.sell_blocked:
+        if vetoed:
+            outcome = "not_planned"
+        elif state.sell_blocked:
             if price is None:
                 outcome = "price_unknown"
             elif state.sell_floor is None and 0 < price >= (least or 0.0):

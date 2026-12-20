@@ -35,6 +35,7 @@ from custom_components.voltems.planner.model import (
     SlotCharge,
     ToUProgram,
     ToUSlot,
+    WorkMode,
     format_hmm,
     parse_hmm,
 )
@@ -1536,3 +1537,47 @@ async def test_repeated_autumn_hour_uses_its_own_sell_price(
     target = runtime.control.target(TargetKind.SEND)
     assert target.state is not None
     assert target.state.sell_price == 0.0
+
+
+async def test_auto_sale_needs_the_current_plan_to_sell_too(
+    hass: HomeAssistant, sunsynk_device: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 17.12 / 20.12 review: the sent AUTO program is a daily template, so today's sale replays
+    # tomorrow unless a newer plan is sent first; the DP may not want it then.
+    await hass.config.async_set_time_zone("Europe/Warsaw")
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    runtime = entry.runtime_data
+    control: ControlService = runtime.control
+
+    def day(date: Any) -> list[SimpleNamespace]:
+        start = dt_util.start_of_local_day(date)
+        return [
+            SimpleNamespace(
+                start=dt_util.as_utc(start + timedelta(hours=h)),
+                buy_final_pln_kwh=0.59,
+                sell_final_pln_kwh=1.5,
+                buy_distribution_pln_kwh=0.15,
+                zone=None,
+            )
+            for h in range(24)
+        ]
+
+    monkeypatch.setattr(runtime.prices, "day", day)
+    ctx = ScheduleContext(hass, entry, runtime)
+    sale = replace(ctx.profiles.sell, tou_soc=20, sell_stop_soc=None, min_sell_price=0.0)
+    selling = DaySchedule((sale,) * 24)
+    program = ToUProgram(tuple(ToUSlot(m, 20, 8000, SlotCharge.NONE) for m in range(0, 1440, 240)))
+    await runtime.schedule.async_set_applied(
+        AppliedSchedule(selling, program, dt_util.utcnow(), "auto")
+    )
+    runtime.auto.schedule = DaySchedule((ctx.profiles.normal,) * 24)  # today's plan: no sale
+    runtime.auto.valid_at = dt_util.utcnow()
+    target = control.target(TargetKind.ACTIVE)
+    assert target.state is not None
+    assert target.state.work_mode is not WorkMode.SELLING_FIRST
+    assert target.sale_vetoed
+
+    runtime.auto.schedule = selling  # the current plan sells too
+    assert control.target(TargetKind.ACTIVE).state.work_mode is WorkMode.SELLING_FIRST  # type: ignore[union-attr]
+    runtime.auto.valid_at = dt_util.utcnow() - timedelta(hours=2)  # ... but is not current
+    assert control.target(TargetKind.ACTIVE).sale_vetoed
