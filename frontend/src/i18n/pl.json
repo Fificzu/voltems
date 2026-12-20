@@ -1278,6 +1278,8 @@
             "result_tou": "Program ToU: {status}",
             "result_runtime": "Nastawy globalne: {status}",
             "result_blocked": "Nie wysłano: {reasons}",
+            "error_send": "Nie udało się wysłać: VoltEMS nie odpowiedział. Zapis mógł wykonać się w części, więc przed ponowną wysyłką sprawdź dziennik i stan falownika.",
+            "error_load": "Nie udało się przygotować podglądu wysyłki.",
             "hint": {
                 "tou_sell_active": "W co najmniej jednym programie falownika jest włączona sprzedaż (Sell, nowszy firmware Deye). Taki program sprzedaje baterię poza planem VoltEMS, więc VoltEMS go nie zapisuje. Wyłącz Sell we wszystkich programach (aplikacja Deye/Solarman albo encja integracji) i wyślij jeszcze raz.",
                 "time_window_stale": "Dodatek falownika w ciągu 30 s nie podał nowego zakresu godzin startu, więc VoltEMS nie zapisał tej godziny i wycofał zmiany. Najczęstsza przyczyna: dodatek Sunsynk po swoim restarcie nie dostał od HA statusu \"online\". Uruchom ponownie dodatek Sunsynk i wyślij jeszcze raz. Na stałe: w integracji MQTT włącz Retain dla wiadomości birth i will."

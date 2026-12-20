@@ -4,7 +4,9 @@ import { ScheduleMock } from "../../preview/schedule-mock";
 import { reasonText, sendOutcome } from "../lib/control-text";
 import type { HomeAssistant } from "../types/hass";
 import "./control-card";
+import "./control-send";
 import type { VoltemsControlCard } from "./control-card";
+import type { VoltemsControlSend } from "./control-send";
 
 type Msg = { type: string; [k: string]: unknown };
 /** Answers a message, or throws (a websocket error) for the types in `failing`. */
@@ -155,5 +157,41 @@ describe("send outcome words", () => {
         const o = sendOutcome({ status: "weird", tou: "weird_status", tou_reason: "x_y" });
         expect(o.tou).toBe("Program ToU: nieznany wynik");
         expect(o.bad).toBe(true);
+    });
+});
+
+describe("control send errors (review 20.12, 1.8)", () => {
+    it("a failed preview stops asking and offers a retry", async () => {
+        const mock = new ScheduleMock();
+        const failing = new Set(["voltems/control/preview"]);
+        const calls: Msg[] = [];
+        const el = document.createElement("voltems-control-send") as VoltemsControlSend;
+        el.hass = hassWith(mock, failing, calls);
+        document.body.appendChild(el);
+        await vi.waitFor(() => expect(el.loadError).toBe(true));
+        for (let i = 0; i < 5; i++) await el.updateComplete;
+        expect(calls.filter((c) => c.type === "voltems/control/preview")).toHaveLength(1);
+        const retry = shadow(el).querySelector<HTMLButtonElement>(".retry");
+        expect(retry?.textContent?.trim()).toBe("Spróbuj ponownie");
+        failing.clear();
+        retry?.click();
+        await vi.waitFor(() => expect(el.preview).toBeDefined());
+        expect(el.loadError).toBe(false);
+    });
+
+    it("a failed send stays visible after the preview reloads", async () => {
+        const mock = new ScheduleMock();
+        mock.controlEnabled = true;
+        const failing = new Set(["voltems/control/send"]);
+        const el = document.createElement("voltems-control-send") as VoltemsControlSend;
+        el.hass = hassWith(mock, failing);
+        document.body.appendChild(el);
+        await vi.waitFor(() => expect(el.preview).toBeDefined());
+        await (el as unknown as { send: () => Promise<void> }).send();
+        await el.updateComplete;
+        expect(el.sendError).toBe(true);
+        expect(shadow(el).querySelector(".note.error")?.textContent).toContain(
+            "Nie udało się wysłać",
+        );
     });
 });

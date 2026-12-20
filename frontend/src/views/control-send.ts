@@ -18,7 +18,8 @@ export class VoltemsControlSend extends LitElement {
         busy: { state: true },
         sending: { state: true },
         result: { state: true },
-        failed: { state: true },
+        loadError: { state: true },
+        sendError: { state: true },
     };
 
     declare hass: HomeAssistant | undefined;
@@ -26,7 +27,10 @@ export class VoltemsControlSend extends LitElement {
     declare busy: boolean;
     declare sending: boolean;
     declare result: ControlSendResult | undefined;
-    declare failed: boolean;
+    /** The preview did not load: no automatic retry (it looped), a button instead. */
+    declare loadError: boolean;
+    /** The last send got no answer; stays until the next send. */
+    declare sendError: boolean;
 
     constructor() {
         super();
@@ -35,7 +39,8 @@ export class VoltemsControlSend extends LitElement {
         this.busy = false;
         this.sending = false;
         this.result = undefined;
-        this.failed = false;
+        this.loadError = false;
+        this.sendError = false;
     }
 
     override connectedCallback(): void {
@@ -45,7 +50,9 @@ export class VoltemsControlSend extends LitElement {
     }
 
     protected override updated(): void {
-        if (this.hass && this.preview === undefined && !this.busy) void this.load();
+        if (this.hass && this.preview === undefined && !this.busy && !this.loadError) {
+            void this.load();
+        }
     }
 
     private async load(): Promise<void> {
@@ -63,10 +70,10 @@ export class VoltemsControlSend extends LitElement {
                     composed: true,
                 }),
             );
-            this.failed = false;
+            this.loadError = false;
         } catch (err) {
             console.error("[voltems] write preview failed", err);
-            this.failed = true;
+            this.loadError = true;
         } finally {
             this.busy = false;
         }
@@ -87,6 +94,7 @@ export class VoltemsControlSend extends LitElement {
         const hass = this.hass;
         if (!hass) return;
         this.result = undefined;
+        this.sendError = false;
         this.sending = true;
         this.busy = true;
         try {
@@ -95,7 +103,7 @@ export class VoltemsControlSend extends LitElement {
             });
         } catch (err) {
             console.error("[voltems] send failed", err);
-            this.failed = true;
+            this.sendError = true;
         } finally {
             this.busy = false;
             this.sending = false;
@@ -104,6 +112,14 @@ export class VoltemsControlSend extends LitElement {
     }
 
     private renderInfo(p: ControlPreview | undefined, count: number) {
+        if (this.loadError) {
+            return html`<p class="note error" role="alert">
+                ${t("control.send.error_load")}
+                <button type="button" class="btn small retry" ?disabled=${this.busy} @click=${() => void this.load()}>
+                    ${t("common.retry")}
+                </button>
+            </p>`;
+        }
         if (!p) return html`<p class="muted">${t("schedule.loading")}</p>`;
         return html`<p>
                 ${t("control.send.summary", {
@@ -121,6 +137,7 @@ export class VoltemsControlSend extends LitElement {
             }
             ${p.enabled && !p.armed ? html`<p class="note">${t("control.send.first_send")}</p>` : nothing}
             ${this.sending ? html`<p class="note progress" role="status">${t("control.send.progress")}</p>` : nothing}
+            ${this.sendError ? html`<p class="note error" role="alert">${t("control.send.error_send")}</p>` : nothing}
             ${this.result ? this.renderResult(this.result) : nothing}`;
     }
 
@@ -130,7 +147,6 @@ export class VoltemsControlSend extends LitElement {
         return html`<div class="box">
             <div class="info">
                 <h3>${t("control.send.title")}</h3>
-                ${this.failed ? html`<p class="note error" role="alert">${t("schedule.error")}</p>` : nothing}
                 ${this.renderInfo(p, count)}
             </div>
             <div class="actions">
@@ -219,6 +235,13 @@ export class VoltemsControlSend extends LitElement {
             }
             .progress {
                 color: var(--vem-text-2);
+            }
+            .note.error {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: var(--vem-space-2);
             }
         `,
     ];
