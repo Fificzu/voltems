@@ -71,6 +71,15 @@ afterEach(() => {
     document.body.innerHTML = "";
 });
 
+/** Text of the settings section list (its own element since the split). */
+async function listText(el: Element): Promise<string> {
+    const list = el.shadowRoot?.querySelector("voltems-settings-list") as
+        | (HTMLElement & { updateComplete: Promise<void> })
+        | null;
+    await list?.updateComplete;
+    return list?.shadowRoot?.textContent ?? "";
+}
+
 describe("week review (D-102)", () => {
     it("shows the totals and every day, empty days marked as such", async () => {
         const mock = new ScheduleMock();
@@ -731,7 +740,7 @@ describe("settings", () => {
         document.body.appendChild(el);
         await vi.waitFor(() => expect(el.settings).toBeDefined());
         await el.updateComplete;
-        const text = el.shadowRoot?.textContent ?? "";
+        const text = await listText(el);
         expect(text).toContain("30,7 kWh · rezerwa 20 %");
         expect(text).toContain("G12w · Enea");
 
@@ -846,7 +855,7 @@ describe("settings", () => {
         document.body.appendChild(el);
         await vi.waitFor(() => expect(el.schedule).toBeDefined());
         await el.updateComplete;
-        expect(el.shadowRoot?.textContent).toContain("Profile trybów");
+        expect(await listText(el)).toContain("Profile trybów");
 
         el.section = "profiles";
         await el.updateComplete;
