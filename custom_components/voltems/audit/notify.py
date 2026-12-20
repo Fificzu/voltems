@@ -22,7 +22,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from ..const import OPT_NOTIFY
-from ..i18n import async_t
+from ..i18n import CATEGORY, async_lookup, async_t
 from ..stats.model import Period
 from .grace import ISSUE_GRACE
 from .model import AuditEvent, EventType, Severity
@@ -41,6 +41,11 @@ CATEGORIES: Final = (
     "daily_summary",
 )
 THROTTLE: Final = {"plan_change": timedelta(hours=1), "stale_data": timedelta(hours=1)}
+# The same error again (same event, kind and reason) within this time is not sent again: an
+# unreadable field failed every hourly globals run, 24 notifications a day (20.12 review).
+# Another error goes out at once.
+ERROR_REPEAT: Final = timedelta(hours=6)
+_REASON_CODE: Final = re.compile(r"[^a-z0-9]+")
 # Transactions VoltEMS runs on its own (hourly globals, repairs): a refusal leaves the inverter
 # unchanged without anyone watching, so it is notified; a send from the panel shows its result.
 AUTOMATIC_TXN_KINDS: Final = frozenset({"runtime", "tou_repair", "auto_tou"})
@@ -149,6 +154,7 @@ class Notifier:
         self.hass = hass
         self.entry = entry
         self._last_sent: dict[str, datetime] = {}
+        self._errors_sent: dict[str, datetime] = {}
         self._stale_since: datetime | None = None
         self._stale_reported = False
 
@@ -196,14 +202,38 @@ class Notifier:
         last = self._last_sent.get(category)
         if throttle is not None and last is not None and now - last < throttle:
             return
+        if category == "errors":
+            key = f"{event.key}|{event.params.get('kind', '')}|{event.params.get('reason', '')}"
+            repeated = self._errors_sent.get(key)
+            if repeated is not None and now - repeated < ERROR_REPEAT:
+                return
+            self._errors_sent = {
+                k: t for k, t in self._errors_sent.items() if now - t < ERROR_REPEAT
+            }
+            self._errors_sent[key] = now
         self._last_sent[category] = now
         self.hass.async_create_task(self._async_send_event(category, event))
 
     async def _async_send_event(self, category: str, event: AuditEvent) -> None:
         params = {k: v for k, v in event.params.items() if v is not None}
+        if "reason" in params:
+            params["reason"] = await self._reason_text(str(params["reason"]))
         title = await async_t(self.hass, f"notify_title_{category}")
         body = await async_t(self.hass, f"notify_{event.key}", **params)
         await self.async_send(category, title, body)
+
+    async def _reason_text(self, reason: str) -> str:
+        """Put a technical reason in words (20.12 review: raw codes in Polish messages).
+
+        ``"code"`` or ``"code: detail"`` (e.g. ``field unreadable: solar_export``): the code is
+        translated, the detail (a field) kept in brackets; unknown codes stay as they are.
+        """
+        code, _, detail = reason.partition(":")
+        slug = _REASON_CODE.sub("_", code.strip().lower()).strip("_")
+        text = await async_lookup(self.hass, CATEGORY, f"notify_reason_{slug}") if slug else None
+        if text is None:
+            return reason
+        return f"{text} ({detail.strip()})" if detail.strip() else text
 
     @callback
     def _data_tick(self, _now: datetime) -> None:

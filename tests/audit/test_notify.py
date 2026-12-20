@@ -226,10 +226,36 @@ async def test_e4b_events_have_readable_texts(hass: HomeAssistant, sunsynk_devic
         await hass.async_block_till_done()
     messages = [c.data["message"] for c in calls]
     assert len(messages) == 6
-    assert "nie został wykonany (busy)" in messages[0]
+    assert "nie został wykonany (trwa inny zapis)" in messages[0]  # reasons in words (20.12)
     assert "wstrzymał naprawę" in messages[1]
     assert "profil bezpieczny" in messages[2]
     assert "limit zapisów" in messages[3]
     assert "Ustaw 20 ręcznie" in messages[4]
-    assert "nie przywrócił prog1_capacity (number.x) do 20 (przyczyna: changed)" in messages[5]
+    assert "do 20 (przyczyna: wartość zmieniona w międzyczasie)" in messages[5]
     assert not any("notify_" in m for m in messages)  # every key has a text
+
+
+async def test_the_same_error_is_sent_once_per_six_hours(
+    hass: HomeAssistant, sunsynk_device: str, freezer: FrozenDateTimeFactory
+) -> None:
+    # 20.12 review: an unreadable field failed every hourly globals run, 24 messages a day.
+    calls: list[ServiceCall] = async_mock_service(hass, "notify", "mobile_app_pixel")
+    entry = await async_setup_voltems(
+        hass, sunsynk_device, extra_options={OPT_NOTIFY: {"target": "mobile_app_pixel"}}
+    )
+    audit = entry.runtime_data.audit
+    unreadable = "field unreadable: solar_export"
+    for _ in range(3):
+        audit.async_add(txn("txn_rejected", "runtime", reason=unreadable, written=0))
+        await hass.async_block_till_done()
+        freezer.tick(timedelta(hours=1))
+    errors = [c for c in calls if c.data["data"]["tag"] == "errors"]  # the clock ages the data
+    assert len(errors) == 1
+    assert "pole nieczytelne (solar_export)" in errors[0].data["message"]
+    audit.async_add(txn("txn_rejected", "runtime", reason="busy", written=0))  # another one
+    await hass.async_block_till_done()
+    assert len([c for c in calls if c.data["data"]["tag"] == "errors"]) == 2
+    freezer.tick(timedelta(hours=4))
+    audit.async_add(txn("txn_rejected", "runtime", reason=unreadable, written=0))
+    await hass.async_block_till_done()
+    assert len([c for c in calls if c.data["data"]["tag"] == "errors"]) == 3  # 6 h later
