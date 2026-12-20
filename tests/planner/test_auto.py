@@ -613,6 +613,53 @@ def test_reserve_out_of_reach_is_noted() -> None:
     assert result.hours[-1].soc_end > 20  # it still did what it could
 
 
+def test_reserve_is_not_worth_a_peak_purchase() -> None:
+    # 20.12 review: G12w (cheap from 21:00), Friday 19:00, 20 %, reserve 60 % from midnight,
+    # 3 kW: three cheap hours do not reach 60 % by midnight, so the DP bought 20:00-21:00 at
+    # the peak price (5 PLN/kWh/h shortfall). Saturday is cheap all day: an hour late is fine.
+    friday = datetime(2026, 11, 6, 19, tzinfo=TZ)
+    rows = horizon(friday, 29, pv=0.0, load=1.0)
+    floors = reserve_floors(rows, TZ, {date(2026, 11, 7)}, 60, 0)
+    for strategy in (Strategy.BALANCED, Strategy.MAX_PROFIT):
+        weak = replace(SETTINGS, strategy=strategy, max_grid_charge_kw=3.0)
+        result = make_plan(
+            rows[0].start,
+            20,
+            rows,
+            next_window(friday + timedelta(hours=29)),
+            weak,
+            reserve=floors,
+            tz=TZ,
+        )
+        assert isinstance(result, Plan)
+        peak = [h for h in result.hours if h.buy > OFFPEAK]
+        assert all(h.action is not Action.GRID_CHARGE for h in peak), strategy
+        saturday = [h for h in result.hours if h.start.astimezone(TZ).day == 7]
+        assert max(h.soc_end for h in saturday[:3]) >= 60 - 1  # reached, a little late
+
+
+def test_storm_reserve_charges_at_once_in_single_window_arbitrage() -> None:
+    # 20.12 review: "one window" allowed grid charging only in the cheapest zone, also under a
+    # storm alert: a workday 10:00 at 25 % stayed under the 60 % storm reserve until 21:00.
+    workday = datetime(2026, 11, 4, 10, tzinfo=TZ)
+    rows = horizon(workday, 38, pv=0.0, load=1.0)
+    single = replace(SETTINGS, arbitrage=ArbitrageMode.SINGLE)
+    result = make_plan(
+        rows[0].start,
+        25,
+        rows,
+        next_window(workday + timedelta(hours=38)),
+        single,
+        reserve=storm_floors(None, len(rows), 60),
+        tz=TZ,
+        storm=True,
+    )
+    assert isinstance(result, Plan)
+    assert result.hours[0].action is Action.GRID_CHARGE
+    assert result.hours[2].soc_end >= 60 - 1
+    assert all(h.charge_ok for h in result.hours)  # slot fitting may not forbid it either
+
+
 def test_cheap_days_need_a_multi_zone_tariff_and_one_zone_all_day() -> None:
     weekday: list[str | None] = [*(["peak"] * 15), *(["offpeak"] * 9)]
     weekend: list[str | None] = [*(["offpeak"] * 24)]

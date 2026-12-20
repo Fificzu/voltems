@@ -214,6 +214,7 @@ def compute(
         reserve=prepared.reserve,
         tz=inputs.tz,
         sale_phase=phase,
+        storm=prepared.storm,
     )
     if isinstance(result, PlanError):
         return result.code, ""

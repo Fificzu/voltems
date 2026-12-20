@@ -34,9 +34,14 @@ type Array = npt.NDArray[np.float64]
 STEP_KWH: Final = 0.1
 G_STEP_KWH: Final = 0.5
 LEVELS: Final = (0.25, 0.5, 0.75, 1.0)
-# PLN per kWh below a raised floor (reserve on cheap days, D-086): the DP charges in time instead
-# (cheaper), and if it cannot (charging power, cheap hours) it gets as close as possible.
+# PLN per kWh and hour below a raised floor: the DP charges in time instead, and if it cannot
+# (charging power, cheap hours) it gets as close as possible. The storm reserve (D-146) is
+# urgent; the cheap-day reserve (D-086) is not worth a peak-price purchase: 20.12 review, G12w
+# Friday, 3 kW: the DP bought 20:00-21:00 at the peak price to be ready at midnight, while the
+# cheap zone started at 21:00 and Saturday is cheap all day. Below the zone spread, it charges
+# in the cheap hours and reaches the reserve an hour or two late instead.
 RESERVE_SHORTFALL_PLN_KWH: Final = 5.0
+CHEAP_DAY_SHORTFALL_PLN_KWH: Final = 0.30
 # PLN: a hold must beat normal work by more than this, else the hour stays normal. Near-ties
 # (live 9.11: 2.3 grosz)
 # made the plan flip between hold and normal work hour by hour, and every hold hour has its own
@@ -275,9 +280,9 @@ def _hour_inputs(
     return hours[t]
 
 
-def _shortfall(floor: float, battery: Battery, e_end: Array) -> Array | float:
+def _shortfall(floor: float, battery: Battery, e_end: Array, rate: float) -> Array | float:
     if floor > battery.floor_kwh:
-        return RESERVE_SHORTFALL_PLN_KWH * np.maximum(0.0, floor - e_end)
+        return rate * np.maximum(0.0, floor - e_end)
     return 0.0
 
 
@@ -296,6 +301,7 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
     sale_days: Sequence[int] | None = None,
     phase0: int = BEFORE_WINDOW,
     action_hours: ActionHours | None = None,
+    shortfall_rate: float = RESERVE_SHORTFALL_PLN_KWH,
 ) -> DpResult:
     """Cheapest plan for ``hours`` starting with ``e0`` kWh, ``g0`` of them from the grid.
 
@@ -305,6 +311,7 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
     hours. ``sale_days`` (a local day key per hour) allows one sale window per day, starting
     from ``phase0`` (D-088). ``action_hours`` replaces ``hours`` for some actions (grid charging
     and sales with their own profiles' power limits, D-156); prices, PV and load are the same.
+    ``shortfall_rate`` prices every kWh below a raised floor at an hour's end (PLN/kWh).
     """
     hour_floors = list(floors) if floors is not None else [0.0] * len(hours)
     charge = list(charge_ok) if charge_ok is not None else [True] * len(hours)
@@ -321,6 +328,7 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
             days=list(sale_days),
             phase0=phase0,
             action_hours=action_hours,
+            shortfall_rate=shortfall_rate,
         )
     ne = round(battery.max_kwh / STEP_KWH) + 1
     e_axis = np.minimum(np.arange(ne) * STEP_KWH, battery.max_kwh)[:, None]
@@ -343,7 +351,7 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
             value = (
                 res.objective + INTERVENTION_PENALTY[action] + _interp(future, res.e_end, res.g_end)
             )
-            best = np.minimum(best, value + _shortfall(floor, battery, res.e_end))
+            best = np.minimum(best, value + _shortfall(floor, battery, res.e_end, shortfall_rate))
         tables.append(best)
         future = best
     tables.reverse()  # tables[t] = cost-to-go before hour t
@@ -367,7 +375,7 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
                     res.objective
                     + INTERVENTION_PENALTY[action]
                     + _interp(tables[t + 1], res.e_end, res.g_end)
-                    + _shortfall(floor, battery, res.e_end)
+                    + _shortfall(floor, battery, res.e_end, shortfall_rate)
                 )[0, 0]
             )
             candidates.append((score, action, level, res))
@@ -418,6 +426,7 @@ def _optimize_window(  # noqa: PLR0913 - explicit inputs of a pure function
     days: Sequence[int],
     phase0: int,
     action_hours: ActionHours | None = None,
+    shortfall_rate: float = RESERVE_SHORTFALL_PLN_KWH,
 ) -> DpResult:
     """``optimize`` with one battery sale window per local day (single-window arbitrage, D-088).
 
@@ -441,7 +450,9 @@ def _optimize_window(  # noqa: PLR0913 - explicit inputs of a pure function
             hin = _hour_inputs(hours, action_hours, t, action)
             res = simulate_batch(e_axis, zero, action, level, hin, battery, floor_kwh=floor)
             base = (
-                res.objective + INTERVENTION_PENALTY[action] + _shortfall(floor, battery, res.e_end)
+                res.objective
+                + INTERVENTION_PENALTY[action]
+                + _shortfall(floor, battery, res.e_end, shortfall_rate)
             )
             for phase in range(PHASES):
                 after = next_phase(phase, action, new_day=new_day(t))
@@ -474,7 +485,7 @@ def _optimize_window(  # noqa: PLR0913 - explicit inputs of a pure function
                     res.objective
                     + INTERVENTION_PENALTY[action]
                     + _interp(table, res.e_end, res.g_end)
-                    + _shortfall(floor, battery, res.e_end)
+                    + _shortfall(floor, battery, res.e_end, shortfall_rate)
                 )[0, 0]
             )
             candidates.append((score, action, level, (res, after)))

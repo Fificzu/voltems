@@ -19,7 +19,13 @@ from typing import Any, Final
 from ..adapter.capabilities import Capabilities
 from .compiler import compile_tou, hour_ranges
 from .deposit import effective_buy
-from .dp import DpResult, Step, optimize
+from .dp import (
+    CHEAP_DAY_SHORTFALL_PLN_KWH,
+    RESERVE_SHORTFALL_PLN_KWH,
+    DpResult,
+    Step,
+    optimize,
+)
 from .model import HOURS_PER_DAY, DaySchedule, HourSetting, Installation, Limits, PvExport
 from .settings import Profiles
 from .simulate import (
@@ -427,6 +433,7 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
     reserve: Sequence[int] | None = None,
     tz: tzinfo = UTC,
     sale_phase: int = 0,
+    storm: bool = False,
 ) -> Plan | PlanError:
     """Plan the horizon; fail-closed on missing SOC, prices or consumption.
 
@@ -435,7 +442,9 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
     ``grid_kwh`` is the estimated grid-origin energy in the battery now (never sold, D-085).
     ``reserve`` is a SOC floor per horizon hour (cheap-day reserve, D-086; 0 = none).
     Single-window arbitrage (D-088) splits the days in ``tz`` and starts from ``sale_phase``
-    (today's window not yet / still / already used).
+    (today's window not yet / still / already used). ``storm``: ``reserve`` holds the storm
+    reserve (D-146): urgent, charged at once and in any zone, also in single-window arbitrage
+    (20.12 review: it waited for the cheap zone, 11 h under the reserve).
     """
     if soc_now is None or not 0 <= soc_now <= 100:
         return PlanError("soc_unknown")
@@ -471,8 +480,10 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
     sale_days: list[int] | None = None
     if strategy.single_window:
         # The cheapest zone of the whole horizon: a horizon cut short to peak hours would make
-        # the peak the cheapest zone (D-157).
+        # the peak the cheapest zone (D-157). A storm charges in any zone.
         charge_ok = cheapest_zone_hours(horizon)[: len(usable)]
+        if storm:
+            charge_ok = [True] * len(usable)
         sale_days = [h.start.astimezone(tz).date().toordinal() for h in usable]
         if any(h.zone is None for h in usable):
             notes.append("zone_unknown")
@@ -492,6 +503,7 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
             sale_days=sale_days,
             phase0=sale_phase,
             action_hours=action_inputs,
+            shortfall_rate=RESERVE_SHORTFALL_PLN_KWH if storm else CHEAP_DAY_SHORTFALL_PLN_KWH,
         )
         if best is None or result.objective < best.objective - 1e-9:
             best = result
