@@ -3,13 +3,23 @@ import "../components/voltems-card";
 import "../components/voltems-overlay";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
+import { blockerText, sendOutcome } from "../lib/control-text";
 import { controls } from "../styles/controls";
 import type { HomeAssistant } from "../types/hass";
-import type { ControlPreview } from "../types/schedule";
+import type {
+    ControlDisableResponse,
+    ControlEnableResponse,
+    ControlPreview,
+    ControlSendResult,
+} from "../types/schedule";
 import "./control-checklist";
 import "./control-probe";
-import { blockerText } from "./control-send";
 import "./write-preview";
+
+type Message = { type: string; [k: string]: unknown };
+
+/** A command's answer, or why there is none (the websocket failed): never a silent undefined. */
+export type Outcome<T> = { ok: true; value: T } | { ok: false; error: string };
 
 /**
  * Inverter control (D-098, D-105): state; while off, the checklist, and "Włącz sterowanie" only
@@ -28,6 +38,9 @@ export class VoltemsControlCard extends LitElement {
         safeProfile: { state: true },
         safePreview: { state: true },
         busy: { state: true },
+        enableError: { state: true },
+        disableError: { state: true },
+        safeFailed: { state: true },
     };
 
     declare hass: HomeAssistant | undefined;
@@ -40,6 +53,12 @@ export class VoltemsControlCard extends LitElement {
     declare safeProfile: boolean;
     declare safePreview: ControlPreview | undefined;
     declare busy: boolean;
+    /** The last "Włącz sterowanie" got no answer. */
+    declare enableError: boolean;
+    /** The last "Wyłącz" got no answer: the dialog stays open for a retry. */
+    declare disableError: boolean;
+    /** Control went off, but the safe profile was not loaded: why, shown in the dialog. */
+    declare safeFailed: ControlSendResult | undefined;
 
     constructor() {
         super();
@@ -53,17 +72,21 @@ export class VoltemsControlCard extends LitElement {
         this.safeProfile = true;
         this.safePreview = undefined;
         this.busy = false;
+        this.enableError = false;
+        this.disableError = false;
+        this.safeFailed = undefined;
     }
 
-    private async message<T>(msg: { type: string; [k: string]: unknown }): Promise<T | undefined> {
+    private async message<T>(msg: Message): Promise<Outcome<T>> {
         const hass = this.hass;
-        if (!hass) return undefined;
+        if (!hass) return { ok: false, error: "no_connection" };
         this.busy = true;
         try {
-            return await hass.connection.sendMessagePromise<T>(msg);
+            return { ok: true, value: await hass.connection.sendMessagePromise<T>(msg) };
         } catch (err) {
             console.error("[voltems] control command failed", msg.type, err);
-            return undefined;
+            const code = (err as { code?: unknown } | null)?.code;
+            return { ok: false, error: typeof code === "string" ? code : "request_failed" };
         } finally {
             this.busy = false;
         }
@@ -79,23 +102,64 @@ export class VoltemsControlCard extends LitElement {
     }
 
     private async enable(): Promise<void> {
-        const result = await this.message<{ enabled: boolean; blocked: string[] }>({
+        const result = await this.message<ControlEnableResponse>({
             type: "voltems/control/enable",
         });
-        this.blocked = result?.blocked ?? [];
+        this.enableError = !result.ok;
+        this.blocked = result.ok ? result.value.blocked : undefined;
     }
 
     private async openDisable(): Promise<void> {
         this.disableOpen = true;
-        this.safePreview = await this.message<ControlPreview>({
+        this.disableError = false;
+        this.safeFailed = undefined;
+        const preview = await this.message<ControlPreview>({
             type: "voltems/control/preview",
             kind: "safe",
         });
+        // Without the preview the dialog just has no "show the writes" part.
+        this.safePreview = preview.ok ? preview.value : undefined;
     }
 
+    /**
+     * Switching off always succeeds on the backend. No answer keeps the dialog for a retry; a
+     * safe profile that was not loaded keeps it open to say so (control is off anyway).
+     */
     private async disable(): Promise<void> {
-        await this.message({ type: "voltems/control/disable", safe_profile: this.safeProfile });
+        const safe = this.safeProfile;
+        const answer = await this.message<ControlDisableResponse>({
+            type: "voltems/control/disable",
+            safe_profile: safe,
+        });
+        this.disableError = !answer.ok;
+        if (!answer.ok) return;
+        const result = answer.value.result;
+        if (safe && result?.ok === false) {
+            this.safeFailed = result;
+            return;
+        }
         this.disableOpen = false;
+    }
+
+    private closeDisable(): void {
+        this.disableOpen = false;
+        this.disableError = false;
+        this.safeFailed = undefined;
+    }
+
+    private renderSafeFailed(result: ControlSendResult) {
+        const o = sendOutcome(result);
+        return html`<div class="note warn" role="alert">
+                <p class="lead">${t("control.disable.safe_failed")}</p>
+                ${[o.blocked, o.tou, o.hint, o.runtime].map((line) =>
+                    line ? html`<div>${line}</div>` : nothing,
+                )}
+            </div>
+            <div class="actions end">
+                <button type="button" class="btn primary" @click=${() => this.closeDisable()}>
+                    ${t("control.disable.close")}
+                </button>
+            </div>`;
     }
 
     private renderDisable() {
@@ -103,11 +167,14 @@ export class VoltemsControlCard extends LitElement {
             variant="modal"
             heading=${t("control.disable.title")}
             .open=${this.disableOpen}
-            @closed=${() => {
-                this.disableOpen = false;
-            }}
+            @closed=${() => this.closeDisable()}
         >
-            <label class="choice">
+            ${this.safeFailed ? this.renderSafeFailed(this.safeFailed) : this.renderChoice()}
+        </voltems-overlay>`;
+    }
+
+    private renderChoice() {
+        return html`<label class="choice">
                 <input
                     type="radio"
                     name="off"
@@ -143,17 +210,19 @@ export class VoltemsControlCard extends LitElement {
                       </details>`
                     : nothing
             }
+            ${
+                this.disableError
+                    ? html`<p class="note error" role="alert">${t("control.error.disable")}</p>`
+                    : nothing
+            }
             <div class="actions end">
-                <button type="button" class="btn" @click=${() => {
-                    this.disableOpen = false;
-                }}>
+                <button type="button" class="btn" @click=${() => this.closeDisable()}>
                     ${t("settings.cancel")}
                 </button>
                 <button type="button" class="btn primary" ?disabled=${this.busy} @click=${() => void this.disable()}>
-                    ${t("control.disable.confirm")}
+                    ${t(this.disableError ? "common.retry" : "control.disable.confirm")}
                 </button>
-            </div>
-        </voltems-overlay>`;
+            </div>`;
     }
 
     override render() {
@@ -162,6 +231,11 @@ export class VoltemsControlCard extends LitElement {
                 ${t(this.enabled ? "control.state_on" : "control.state_off")}
             </span>
             <p class="small muted">${t("control.intro")}</p>
+            ${
+                this.enableError
+                    ? html`<p class="note error" role="alert">${t("control.error.enable")}</p>`
+                    : nothing
+            }
             ${
                 this.blocked?.length
                     ? html`<p class="small">${t("control.enable_refused")}</p>
@@ -269,6 +343,11 @@ export class VoltemsControlCard extends LitElement {
             }
             details {
                 margin-top: var(--vem-space-2);
+            }
+            .note .lead {
+                margin: 0 0 var(--vem-space-1);
+                color: var(--vem-text);
+                font-weight: 600;
             }
             summary {
                 cursor: pointer;

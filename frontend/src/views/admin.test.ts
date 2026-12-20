@@ -264,8 +264,9 @@ describe("inverter control (D-098)", () => {
         await el.updateComplete;
         const note = el.shadowRoot?.querySelector(".note.warn");
         expect(note?.textContent).toContain(
-            "Program ToU: nieudane, wycofano zapisane pola (readback_timeout)",
+            "Program ToU: nieudane, wycofano zapisane pola (falownik nie potwierdził zapisu w czasie)",
         );
+        expect(note?.textContent).not.toContain("readback_timeout");
         expect(note?.textContent).not.toContain("Sunsynk");
         el.result = {
             status: "rolled_back",
@@ -275,7 +276,7 @@ describe("inverter control (D-098)", () => {
         };
         await el.updateComplete;
         const stale = el.shadowRoot?.querySelector(".note.warn")?.textContent ?? "";
-        expect(stale).toContain("(time_window_stale)");
+        expect(stale).toContain("(dodatek falownika nie podał nowego zakresu godzin)");
         expect(stale).toContain("Uruchom ponownie dodatek Sunsynk");
         el.result = {
             status: "committed",
@@ -387,7 +388,7 @@ describe("test write of one field (D-106)", () => {
                 reason: "sink_error",
             }),
         ).toBe(
-            "Program 1: SOC: nie udało się przywrócić 20 (sink_error). W falowniku może być 35: ustaw 20 ręcznie i sprawdź falownik!",
+            "Program 1: SOC: nie udało się przywrócić 20 (usługa HA zwróciła błąd). W falowniku może być 35: ustaw 20 ręcznie i sprawdź falownik!",
         );
         expect(probeFieldLabel("export_limit_power")).toBe("Limit eksportu");
         expect(probeFieldLabel("prog2_time")).toBe("Program 2: start");

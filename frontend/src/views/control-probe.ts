@@ -2,10 +2,10 @@ import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-overlay";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
+import { blockerText, reasonText } from "../lib/control-text";
 import { controls } from "../styles/controls";
 import type { HomeAssistant } from "../types/hass";
 import type { ProbeField, ProbePreview, ProbeResult } from "../types/schedule";
-import { blockerText } from "./control-send";
 
 type ProbeValue = number | string | boolean;
 
@@ -39,7 +39,7 @@ export function probeResultText(r: ProbeResult): string {
         field: probeFieldLabel(r.field ?? ""),
         value: String(r.after ?? ""),
         before: String(r.before ?? ""),
-        reason: r.reason ?? "",
+        reason: reasonText(r.reason),
     });
 }
 

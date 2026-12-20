@@ -506,15 +506,18 @@ export class ScheduleMock {
             case "voltems/control/send":
                 return this.controlEnabled
                     ? this.sendResult()
-                    : { status: "blocked", blocked: this.lockBlockers() };
+                    : { ok: false, status: "blocked", blocked: this.lockBlockers() };
             case "voltems/control/enable": {
                 const blocked = this.checklist().blocked;
                 if (blocked.length === 0) this.controlEnabled = true;
                 return { enabled: this.controlEnabled, blocked };
             }
-            case "voltems/control/disable":
+            case "voltems/control/disable": {
+                // The safe profile is a send; switching off itself always succeeds.
+                const safe = msg.safe_profile !== false && this.controlEnabled;
                 this.controlEnabled = false;
-                return { enabled: false, result: null };
+                return { enabled: false, result: safe ? this.sendResult() : null };
+            }
             case "voltems/control/probe_preview":
                 return this.probePreview(msg.field as string | undefined, msg.value, msg.hold_min);
             case "voltems/control/probe":
@@ -658,6 +661,7 @@ export class ScheduleMock {
         const preview = this.controlPreview("send");
         const status = (n: number) => (n > 0 ? "committed" : "nothing_to_do");
         return {
+            ok: true,
             status: "committed",
             blocked: [],
             tou: status(preview.tou.calls.length),

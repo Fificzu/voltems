@@ -5,6 +5,9 @@
         "reload_needed": "Odśwież stronę",
         "demo": "Symulator"
     },
+    "common": {
+        "retry": "Spróbuj ponownie"
+    },
     "nav": {
         "label": "Nawigacja VoltEMS",
         "status": "Start",
@@ -1233,6 +1236,10 @@
         "state_off": "Wyłączone",
         "enable": "Włącz sterowanie",
         "enable_refused": "Nie można włączyć sterowania:",
+        "error": {
+            "enable": "Nie udało się włączyć sterowania: VoltEMS nie odpowiedział. Spróbuj ponownie.",
+            "disable": "Nie udało się wyłączyć sterowania: VoltEMS nie odpowiedział. Sterowanie może być nadal włączone."
+        },
         "blocked": {
             "writes_locked": "Zapis do falownika jest zablokowany w tej wersji (tryb podglądu).",
             "control_off": "Sterowanie VoltEMS jest wyłączone.",
@@ -1247,7 +1254,8 @@
             "probe_active": "Trwa zapis testowy.",
             "preset_not_verified": "Preset eksperymentalny: przed pierwszą wysyłką zrób zapis testowy każdego rodzaju pola (Sterowanie → Zapis testowy).",
             "off_grid": "Falownik pracuje bez sieci (zanik zasilania): zapisy wstrzymane do powrotu sieci.",
-            "grid_unknown": "Nie da się odczytać połączenia z siecią: zapisy wstrzymane."
+            "grid_unknown": "Nie da się odczytać połączenia z siecią: zapisy wstrzymane.",
+            "unknown": "Nieznana przeszkoda (szczegóły w dzienniku)."
         },
         "disable": {
             "button": "Wyłącz sterowanie",
@@ -1256,7 +1264,9 @@
             "safe_hint": "Normalna praca przez całą dobę, SOC nie niżej niż rezerwa, bez ładowania z sieci i bez sprzedaży z baterii.",
             "keep": "Zostaw obecne ustawienia",
             "keep_hint": "Falownik zostaje z tym, co ma teraz (np. gdy sterowanie przejmuje inny system, który i tak je nadpisze).",
-            "confirm": "Wyłącz"
+            "confirm": "Wyłącz",
+            "safe_failed": "Sterowanie jest wyłączone, ale profil bezpieczny nie został wgrany. Falownik zostaje z obecnymi ustawieniami.",
+            "close": "Zamknij"
         },
         "send": {
             "title": "Wysyłka do falownika",
@@ -1287,7 +1297,31 @@
             "nothing_to_do": "bez zmian",
             "rejected": "odrzucono ({reason})",
             "rolled_back": "nieudane, wycofano zapisane pola ({reason})",
-            "failed": "nieudane, wycofanie niepełne ({reason}). Sprawdź falownik!"
+            "failed": "nieudane, wycofanie niepełne ({reason}). Sprawdź falownik!",
+            "unknown": "nieznany wynik"
+        },
+        "reason": {
+            "control_off": "sterowanie wyłączone",
+            "off_grid": "falownik pracuje bez sieci",
+            "grid_unknown": "nie da się odczytać połączenia z siecią",
+            "no_transaction": "zapis poza transakcją",
+            "entity_unavailable": "encja falownika niedostępna",
+            "wrong_domain": "zły rodzaj encji",
+            "not_mapped": "pole nie jest zmapowane",
+            "wrong_type": "zły rodzaj wartości",
+            "range_unknown": "nieznany zakres wartości pola",
+            "out_of_range": "wartość poza zakresem pola",
+            "not_an_option": "falownik nie oferuje takiej wartości",
+            "daily_limit": "wyczerpany dzienny limit zapisów",
+            "dry_run": "tryb na sucho, bez zapisu",
+            "sink_error": "usługa HA zwróciła błąd",
+            "busy": "trwa inny zapis",
+            "readback_incomplete": "nie da się odczytać programu z falownika",
+            "tou_sell_active": "w programie falownika jest włączona sprzedaż (Sell)",
+            "write_order": "nie da się ustalić bezpiecznej kolejności zapisów",
+            "readback_timeout": "falownik nie potwierdził zapisu w czasie",
+            "time_window_stale": "dodatek falownika nie podał nowego zakresu godzin",
+            "unknown": "nieznana przyczyna, szczegóły w dzienniku"
         },
         "enable_locked": "zablokowane w tej wersji",
         "enable_not_ready": "Włączysz, gdy wszystkie punkty listy będą spełnione.",

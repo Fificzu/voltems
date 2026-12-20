@@ -271,6 +271,8 @@ export interface ProbeResult extends Partial<ProbePlan> {
 
 /** Result of `voltems/control/send`. */
 export interface ControlSendResult {
+    /** The backend's verdict (also false when blocked); older backends leave it out. */
+    ok?: boolean;
     status: string;
     blocked?: string[];
     tou?: string;
@@ -279,4 +281,16 @@ export interface ControlSendResult {
     runtime?: string;
     runtime_written?: number;
     runtime_reason?: string | null;
+}
+
+/** `voltems/control/disable`: control is always off afterwards; `result` of the safe profile. */
+export interface ControlDisableResponse {
+    enabled: boolean;
+    result: ControlSendResult | null;
+}
+
+/** `voltems/control/enable`: on, or the blockers that refused it. */
+export interface ControlEnableResponse {
+    enabled: boolean;
+    blocked: string[];
 }

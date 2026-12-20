@@ -1,24 +1,10 @@
 import { css, html, LitElement, nothing } from "lit";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
+import { blockerText, sendOutcome } from "../lib/control-text";
 import { controls } from "../styles/controls";
 import type { HomeAssistant } from "../types/hass";
 import type { ControlPreview, ControlSendResult } from "../types/schedule";
-
-/** Blocking reasons as text; unknown codes are shown raw. */
-export function blockerText(code: string): string {
-    const key = `control.blocked.${code}`;
-    const text = t(key);
-    return text === key ? code : text;
-}
-
-/** What to do about a failed send, for the reasons that have advice (D-128). */
-export function failureHint(reason: string | null | undefined): string | null {
-    if (!reason) return null;
-    const key = `control.send.hint.${reason}`;
-    const text = t(key);
-    return text === key ? null : text;
-}
 
 /**
  * "Wyślij do falownika" (D-098): what a send would change, why it is blocked, the send itself,
@@ -88,28 +74,12 @@ export class VoltemsControlSend extends LitElement {
 
     /** Readable outcome of a send (D-103): each part, its writes and why it failed. */
     private renderResult(r: ControlSendResult) {
-        if (r.status === "blocked") {
-            const reasons = (r.blocked ?? []).map(blockerText).join(" ");
-            return html`<p class="note warn">${t("control.send.result_blocked", { reasons })}</p>`;
-        }
-        const part = (
-            status: string | undefined,
-            written: number | undefined,
-            reason?: string | null,
-        ) =>
-            status
-                ? t(`control.status.${status}`, { written: written ?? 0, reason: reason ?? "" })
-                : null;
-        const tou = part(r.tou, r.tou_written, r.tou_reason);
-        const hint = failureHint(r.tou_reason);
-        const runtime = part(r.runtime, r.runtime_written, r.runtime_reason);
-        const bad = [r.tou, r.runtime].some(
-            (s) => s && !["committed", "applied", "nothing_to_do"].includes(s),
-        );
-        return html`<div class="note ${bad ? "warn" : "ok"}" role="status">
-            ${tou ? html`<div>${t("control.send.result_tou", { status: tou })}</div>` : nothing}
-            ${hint ? html`<div>${hint}</div>` : nothing}
-            ${runtime ? html`<div>${t("control.send.result_runtime", { status: runtime })}</div>` : nothing}
+        const o = sendOutcome(r);
+        if (o.blocked) return html`<p class="note warn">${o.blocked}</p>`;
+        return html`<div class="note ${o.bad ? "warn" : "ok"}" role="status">
+            ${o.tou ? html`<div>${o.tou}</div>` : nothing}
+            ${o.hint ? html`<div>${o.hint}</div>` : nothing}
+            ${o.runtime ? html`<div>${o.runtime}</div>` : nothing}
         </div>`;
     }
 
