@@ -54,6 +54,21 @@ def fail_on_voltems_errors(
 
 
 @pytest.fixture(autouse=True)
+def fail_on_voltems_deprecations(caplog: pytest.LogCaptureFixture) -> Iterator[None]:
+    """HA only logs a custom integration's use of a deprecated API ("Detected that custom
+    integration 'voltems' ..."), until the release that removes it. Fail the test instead,
+    e.g. ``DeviceEntry.config_entries``, removed in HA 2027.10.
+    """
+    yield
+    reports = [
+        r.getMessage()
+        for r in caplog.get_records("call")
+        if "custom integration 'voltems'" in r.getMessage()
+    ]
+    assert not reports, reports
+
+
+@pytest.fixture(autouse=True)
 def no_rce_network(monkeypatch: pytest.MonkeyPatch) -> None:
     """Never call PSE from tests: RCE "not published yet" unless a test patches it."""
 
@@ -102,6 +117,41 @@ def load_sunsynk_fixture() -> dict[str, Any]:
         (Path(__file__).parent / "fixtures" / "sunsynk_kellerza.json").read_text("utf-8")
     )
     return data
+
+
+def populate_device(hass: HomeAssistant, fixture: str) -> str:
+    """Populate the registries and states from a tests/fixtures capture; return the device id."""
+    raw: dict[str, Any] = json.loads(
+        (REPO_ROOT / "tests" / "fixtures" / fixture).read_text(encoding="utf-8")
+    )
+    device_raw = raw["device"]
+    entry = MockConfigEntry(
+        domain=device_raw["config_entry_domain"], entry_id=device_raw["config_entry_id"]
+    )
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(d, v) for d, v in device_raw["identifiers"]},
+        connections={(k, v) for k, v in device_raw["connections"]},
+        manufacturer=device_raw["manufacturer"],
+        model=device_raw["model"],
+        name=device_raw["name"],
+    )
+    registry = er.async_get(hass)
+    for entity in raw["entities"]:
+        domain, object_id = entity["entity_id"].split(".", 1)
+        registry.async_get_or_create(
+            domain,
+            entity["platform"],
+            entity["unique_id"],
+            suggested_object_id=object_id,
+            device_id=device.id,
+            config_entry=entry,
+            disabled_by=er.RegistryEntryDisabler.INTEGRATION if entity["disabled"] else None,
+        )
+    for entity_id, state in raw["states"].items():
+        hass.states.async_set(entity_id, state["state"], state["attributes"])
+    return device.id
 
 
 @pytest.fixture

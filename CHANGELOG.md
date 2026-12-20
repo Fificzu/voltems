@@ -5,6 +5,12 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+### Naprawiono
+
+- **Zgodność z Home Assistant 2027.10:** VoltEMS czytał listę wpisów konfiguracji urządzenia
+  (`DeviceEntry.config_entries`), którą HA wycofuje (od 2026.12 ostrzeżenie w logu). Teraz
+  korzysta z jednego wpisu urządzenia (`config_entry_id`), dostępnego od wspieranego minimum.
+
 ## [1.0.10] - 2026-12-19
 
 ### Zmieniono

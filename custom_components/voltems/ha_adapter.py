@@ -59,22 +59,27 @@ def device_entities(hass: HomeAssistant, device_id: str) -> list[RegistryEntity]
     ]
 
 
+def _owned_by(hass: HomeAssistant, device: dr.DeviceEntry, platform: str) -> bool:
+    """Whether the device belongs to a config entry of the platform.
+
+    A device has exactly one config entry since HA 2026.8 (``config_entry_id``); the old
+    ``config_entries`` set is deprecated and goes away in HA 2027.10.
+    """
+    entry = hass.config_entries.async_get_entry(device.config_entry_id)
+    return entry is not None and entry.domain == platform
+
+
 def device_ids(hass: HomeAssistant, device: dr.DeviceEntry, platform: str) -> DeviceIds:
     """Return the device's own ids a preset's unique_id template may use (D-158)."""
-    entries = [
-        entry_id
-        for entry_id in sorted(device.config_entries)
-        if (entry := hass.config_entries.async_get_entry(entry_id)) is not None
-        and entry.domain == platform
-    ]
+    entries = [device.config_entry_id] if _owned_by(hass, device, platform) else []
     mac = next(
         (value for kind, value in sorted(device.connections) if kind == dr.CONNECTION_NETWORK_MAC),
         None,
     )
     return DeviceIds(
         serial=serial_from_identifiers(device.identifiers, platform, exclude=entries),
-        # ha-solarman: unique_id = slugify(f"{entry_id}_{key}"); one entry per device.
-        entry_id=slugify(entries[0]) if len(entries) == 1 else None,
+        # ha-solarman: unique_id = slugify(f"{entry_id}_{key}").
+        entry_id=slugify(entries[0]) if entries else None,
         mac=mac.upper() if mac is not None else None,
     )
 
@@ -99,11 +104,7 @@ def candidate_devices(hass: HomeAssistant, preset: Preset) -> list[str]:
     }
     scored: list[tuple[int, str]] = []
     for device in dr.async_get(hass).devices:
-        if not any(
-            (entry := hass.config_entries.async_get_entry(entry_id)) is not None
-            and entry.domain == preset.platform
-            for entry_id in device.config_entries
-        ):
+        if not _owned_by(hass, device, preset.platform):
             continue
         found = len(required & set(map_device(hass, preset, device.id).fields))
         if found:
