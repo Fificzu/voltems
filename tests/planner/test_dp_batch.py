@@ -9,7 +9,14 @@ from hypothesis import strategies as st
 import numpy as np
 import pytest
 
-from custom_components.voltems.planner.dp import Batch, DpResult, simulate_batch
+from custom_components.voltems.planner.dp import (
+    G_STEP_KWH,
+    STEP_KWH,
+    Batch,
+    DpResult,
+    _interp,
+    simulate_batch,
+)
 from custom_components.voltems.planner.simulate import (
     Action,
     Battery,
@@ -206,3 +213,32 @@ def test_measured_charge_hours_are_replayed(
     result = simulate_hour(15.0, Action.GRID_CHARGE, 1.0, inputs, battery)
     gained_pp = 100 * (result.e_end - 15.0) / 30
     assert gained_pp == pytest.approx(measured_pp, abs=1.0)
+
+
+@given(
+    e=st.floats(min_value=0, max_value=10, allow_nan=False),
+    share=st.floats(min_value=0, max_value=1, allow_nan=False),
+)
+def test_origin_interpolation_is_exact_for_a_value_linear_in_the_real_states(
+    e: float, share: float
+) -> None:
+    # 17.12 review: a row's last grid node holds g = e (6.2 in the 6.2 kWh row), but the weight
+    # assumed 6.5. A value linear in (e, g) over the real states must interpolate exactly.
+    ne, ng = round(10 / STEP_KWH) + 1, int(10 // G_STEP_KWH) + 1
+    e_axis = (np.arange(ne) * STEP_KWH)[:, None]
+    g_state = np.minimum((np.arange(ng) * G_STEP_KWH)[None, :], e_axis)
+    table = 2.0 * e_axis + 3.0 * g_state
+    g = e * share
+    got = float(_interp(table, np.array([[e]]), np.array([[g]]))[0, 0])
+    # Within a row the grid energy is linear in the real nodes; across rows the cap moves
+    # with e, so the tolerance allows the e-direction blend near the cap.
+    assert got == pytest.approx(2.0 * e + 3.0 * g, abs=3.0 * STEP_KWH + 1e-9)
+
+
+def test_origin_interpolation_at_the_row_cap() -> None:
+    ne, ng = 63, 15  # nodes up to 7.0 kWh: the 6.2 row repeats 6.2 from node 13 on
+    e_axis = (np.arange(ne) * STEP_KWH)[:, None]
+    g_state = np.minimum((np.arange(ng) * G_STEP_KWH)[None, :], e_axis)
+    table = 3.0 * g_state
+    got = float(_interp(table, np.array([[6.2]]), np.array([[6.2]]))[0, 0])
+    assert got == pytest.approx(3.0 * 6.2)  # before: 0.6 x 6.0 + 0.4 x 6.2 -> 18.24

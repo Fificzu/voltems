@@ -210,8 +210,13 @@ def simulate_batch(  # noqa: PLR0913, PLR0917 - one pure function with every kno
     )
 
 
-def _interp(table: Array, e: Array, g: Array) -> Array:
-    """Bilinear interpolation of ``table[e_index, g_index]``."""
+def _interp(table: Array, e: Array, g: Array, g_step: float = G_STEP_KWH) -> Array:
+    """Bilinear interpolation of ``table[e_index, g_index]``.
+
+    A row's grid-origin nodes stop at its own energy (``g <= e``): in the row of 6.2 kWh the
+    node after 6.0 holds g = 6.2, not 6.5. The weight between two nodes uses their real
+    positions (17.12 review: 6.2 was weighed as 0.4 of the way to 6.5, mixing in the 6.0 node).
+    """
     ne, ng = table.shape
     xe = np.clip(e / STEP_KWH, 0, ne - 1)
     i = np.minimum(np.floor(xe).astype(np.intp), ne - 1)
@@ -220,12 +225,22 @@ def _interp(table: Array, e: Array, g: Array) -> Array:
     if ng == 1:
         flat: Array = table[i, 0] * (1 - fe) + table[j, 0] * fe
         return flat
-    xg = np.clip(g / G_STEP_KWH, 0, ng - 1)
+    xg = np.clip(g / g_step, 0, ng - 1)
     k = np.minimum(np.floor(xg).astype(np.intp), ng - 1)
     m = np.minimum(k + 1, ng - 1)
-    fg = xg - k
-    low = table[i, k] * (1 - fg) + table[i, m] * fg
-    high = table[j, k] * (1 - fg) + table[j, m] * fg
+
+    def weight(row: npt.NDArray[np.intp]) -> Array:
+        cap = row * STEP_KWH  # the row's energy: no node holds more grid energy than that
+        lower = np.minimum(k * g_step, cap)
+        upper = np.minimum(m * g_step, cap)
+        span = upper - lower
+        safe = np.where(span > 1e-9, span, 1.0)
+        w: Array = np.where(span > 1e-9, np.clip((np.minimum(g, cap) - lower) / safe, 0, 1), 0.0)
+        return w
+
+    wi, wj = weight(i), weight(j)
+    low = table[i, k] * (1 - wi) + table[i, m] * wi
+    high = table[j, k] * (1 - wj) + table[j, m] * wj
     result: Array = low * (1 - fe) + high * fe
     return result
 
