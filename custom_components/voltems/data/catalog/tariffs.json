@@ -1,6 +1,7 @@
 {
     "catalog_version": "2026.4",
     "valid_from": "2026-01-01",
+    "valid_until": "2026-12-31",
     "vat_rate": 0.23,
     "excise_pln_kwh": 0.005,
     "osd": [

@@ -159,6 +159,13 @@ class Catalog:
     excise_pln_kwh: float
     osd: Mapping[str, Osd]
     sellers: Mapping[str, Seller]
+    # Last day the rates are known to hold (20.12 review): later, the rates of the last year
+    # stay in use, flagged as outdated, until a release brings the new tariffs.
+    valid_until: date | None = None
+
+    def outdated(self, day: date) -> bool:
+        """Tell whether ``day`` is past the catalog's validity."""
+        return self.valid_until is not None and day > self.valid_until
 
 
 @dataclass(frozen=True, slots=True)
@@ -316,6 +323,9 @@ def parse_catalog(raw: Mapping[str, Any]) -> Catalog:
             excise_pln_kwh=_number(raw["excise_pln_kwh"]),
             osd=osd,
             sellers=sellers,
+            valid_until=(
+                date.fromisoformat(raw["valid_until"]) if raw.get("valid_until") else None
+            ),
         )
     except (KeyError, TypeError, ValueError) as err:
         raise CatalogError(f"invalid tariff catalog: {err!r}") from err

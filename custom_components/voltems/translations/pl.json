@@ -623,6 +623,10 @@
         }
     },
     "issues": {
+        "catalog_outdated": {
+            "title": "VoltEMS: cenniki taryf mogą być nieaktualne",
+            "description": "Katalog taryf VoltEMS ({version}) obowiązuje do {valid_until}. Do czasu aktualizacji VoltEMS liczy ceny zakupu według ostatnich znanych stawek, więc kwoty i decyzje AUTO mogą się trochę różnić od rachunku. Zaktualizuj VoltEMS (HACS), gdy pojawi się wersja z nowymi taryfami."
+        },
         "time_zone": {
             "title": "VoltEMS: strefa czasowa Home Assistant to nie Polska",
             "description": "Home Assistant ma strefę czasową {time_zone}. VoltEMS liczy ceny RCE, strefy taryfy i statystyki w czasie polskim (Europe/Warsaw), ale godziny harmonogramu i programów falownika są w strefie Home Assistant. Ustaw strefę Europe/Warsaw (Ustawienia → System → Ogólne), żeby godziny się zgadzały."

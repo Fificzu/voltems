@@ -13,6 +13,7 @@ import logging
 from typing import Any, Final
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_change,
@@ -20,7 +21,14 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN, OPT_DYNAMIC, OPT_SELL, OPT_TARIFF, PRICE_TZ
+from ..const import (
+    DOMAIN,
+    ISSUE_CATALOG_OUTDATED,
+    OPT_DYNAMIC,
+    OPT_SELL,
+    OPT_TARIFF,
+    PRICE_TZ,
+)
 from ..payloads import TariffInfo, tariff_info
 from .dynamic_price import DynamicSettings, hourly_prices
 from .money import TodayMoney, async_hourly_flows, reconcile, settle
@@ -132,6 +140,7 @@ class PriceService:
                 self.hass, self._money_tick, MONEY_REFRESH, name="voltems_money"
             ),
         ]
+        self._check_catalog()
         if self.dynamic is not None:
             unsubs.append(
                 async_track_state_change_event(
@@ -188,7 +197,30 @@ class PriceService:
 
     @callback
     def _hour_changed(self, _now: datetime) -> None:
+        self._check_catalog()
         self._notify()
+
+    @callback
+    def _check_catalog(self) -> None:
+        """Flag a catalog past its validity in Repairs (its rates stay in use)."""
+        catalog = self.catalog
+        today = dt_util.utcnow().astimezone(PRICE_TZ).date()
+        if catalog is None or not catalog.outdated(today) or catalog.valid_until is None:
+            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_CATALOG_OUTDATED)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            ISSUE_CATALOG_OUTDATED,
+            is_fixable=False,
+            is_persistent=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=ISSUE_CATALOG_OUTDATED,
+            translation_placeholders={
+                "version": catalog.version,
+                "valid_until": catalog.valid_until.isoformat(),
+            },
+        )
 
     def _notify(self) -> None:
         for listener in list(self._listeners):

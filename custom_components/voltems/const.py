@@ -48,6 +48,7 @@ PRICE_TZ: Final = ZoneInfo("Europe/Warsaw")
 # ── Repairs ──────────────────────────────────────────────────────────────
 ISSUE_NOT_CONFIGURED: Final = "not_configured"
 ISSUE_TIME_ZONE: Final = "time_zone"
+ISSUE_CATALOG_OUTDATED: Final = "catalog_outdated"
 ISSUE_TARIFF_MISSING: Final = "tariff_missing"
 # Sign of a mapped power looks reversed (D-158): issue id = translation key.
 ISSUE_SIGN_PREFIX: Final = "sign_"
