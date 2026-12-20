@@ -65,7 +65,9 @@ def test_planner_limits_come_from_the_profiles_and_the_battery() -> None:
     assert settings.slot_power_w == 8000  # the replay caps each hour's discharge (D-154)
     assert settings.max_grid_charge_kw == pytest.approx(100 * 51.2 / 1000)
     assert settings.max_export_kw == pytest.approx(7.5)
-    assert settings.min_sell_price == pytest.approx(PROFILES.sell.min_sell_price or 0.0)
+    # 20.12 (Filip): the DP weighs every sale; the Sell profile's threshold is Manual's.
+    assert PROFILES.sell.min_sell_price
+    assert settings.min_sell_price == 0.0
 
 
 def test_unknown_voltage_falls_back_to_nominal_and_no_installation_means_no_cap() -> None:

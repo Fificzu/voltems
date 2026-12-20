@@ -314,7 +314,7 @@ def _reason(
     if step_action is Action.GRID_CHARGE:
         return "grid_charge", {"buy": inputs.buy, "later": later_max_buy}
     if step_action is Action.BATTERY_SELL:
-        return "battery_sell", {"sell": inputs.sell, "min": s.min_sell_price}
+        return "battery_sell", {"sell": inputs.sell}
     if result_export > 0:
         return "self_use_export", {"sell": inputs.sell}
     if surplus and not inputs.export_allowed:

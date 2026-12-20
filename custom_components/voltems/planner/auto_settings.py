@@ -144,7 +144,8 @@ def planner_settings(  # noqa: PLR0913 - explicit inputs of a pure function
     """Planner limits from the mode profiles (what the inverter will be told) and the battery.
 
     Each action plans with its own profile's limits (D-156): a sale never exports more than
-    the Sell profile allows (before, the larger of the Sell and Normal limits).
+    the Sell profile allows (before, the larger of the Sell and Normal limits). The Sell
+    profile's price threshold is not used (Manual only, 20.12).
     """
     v = voltage if voltage and voltage > 0 else NOMINAL_VOLTAGE
     slot_power_w = installation.slot_power_w if installation else None
@@ -158,7 +159,11 @@ def planner_settings(  # noqa: PLR0913 - explicit inputs of a pure function
         wear_pln_kwh=battery.wear_cost_pln_kwh,
         sell_margin_pln_kwh=battery.sell_margin_pln_kwh,
         min_export_price=normal.min_sell_price or 0.0,
-        min_sell_price=sell.min_sell_price or 0.0,
+        # The DP weighs every sale itself (margin, energy origin, terminal value); the Sell
+        # profile's threshold is Manual's (20.12, Filip). As a hard limit it blocked summer
+        # morning sales that make room for the PV (about 10 PLN on a sunny day in the model).
+        # AUTO's Sell hours then only need a published, positive price.
+        min_sell_price=0.0,
         max_charge_kw=normal_limits.charge_kw,
         max_discharge_kw=normal_limits.discharge_kw,
         max_grid_charge_kw=charge_kw(charge.grid_charge_current_a, v),

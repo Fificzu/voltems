@@ -874,6 +874,51 @@ def test_deposit_value_keeps_the_battery_for_the_day() -> None:
     assert all(h.grid_import < 0.1 for h in winter.hours if 10 <= h.start.astimezone(TZ).hour < 15)
 
 
+def test_without_a_sale_threshold_the_morning_sale_makes_room_for_the_pv() -> None:
+    # 20.12 review: June, 70 % at 4:00, SELL 0.74-0.92 in the morning and 0.12-0.30 at noon.
+    # A 1.10 threshold (the Sell profile's, a hard limit in AUTO until 20.12) kept the energy,
+    # and the noon PV then went out for almost nothing. The DP now weighs the sale itself.
+    def zone(local: datetime) -> float:
+        workday = local.weekday() < 5
+        return PEAK if workday and (6 <= local.hour < 13 or 15 <= local.hour < 22) else OFFPEAK
+
+    pv = [0] * 5 + [0.3, 1, 2.5, 4, 5.5, 6.5, 7, 7, 6.5, 5.5, 4, 2.5, 1, 0.3] + [0] * 5
+    rce = {5: 0.45, 6: 0.6, 7: 0.75, 8: 0.6, 9: 0.35, 10: 0.22, 11: 0.15, 12: 0.1, 13: 0.1}
+    rce |= {14: 0.15, 15: 0.25, 16: 0.4, 17: 0.7, 18: 0.95, 19: 1.1, 20: 0.9, 21: 0.7}
+    start = datetime(2026, 6, 10, 4, tzinfo=TZ)
+    rows = []
+    for i in range(44):
+        local = start + timedelta(hours=i)
+        rows.append(
+            PlanHourInput(
+                local.astimezone(UTC),
+                zone(local),
+                rce.get(local.hour, 0.4) * 1.23,
+                False,
+                pv[local.hour] * 0.6,
+                pv[local.hour],
+                0.6,
+                zone="off" if zone(local) == OFFPEAK else "peak",
+                deposit_value=0.6,
+                buy_distribution=0.386 if zone(local) == PEAK else 0.154,
+            )
+        )
+    nxt = [zone(start + timedelta(hours=44 + i)) for i in range(72)]
+
+    def morning_sale(threshold: float) -> float:
+        s = replace(SETTINGS, min_sell_price=threshold, min_export_price=0.2)
+        plan = make_plan(rows[0].start, 70, rows, nxt, s, tz=TZ)
+        assert isinstance(plan, Plan)
+        return sum(
+            h.grid_export
+            for h in plan.hours[:6]
+            if h.action is Action.BATTERY_SELL and h.start.astimezone(TZ).hour < 9
+        )
+
+    assert morning_sale(1.10) == 0
+    assert morning_sale(0.0) > 5
+
+
 def test_storm_floors_raise_every_hour_and_keep_higher_ones() -> None:
     # D-146: the storm reserve lifts every hour; a higher cheap-day floor stays.
     assert storm_floors(None, 3, 60) == [60, 60, 60]
