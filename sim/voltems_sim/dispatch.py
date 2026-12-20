@@ -480,6 +480,7 @@ class Dispatcher:
                 reserve_ready_hour=int(msg.get("reserve_ready_hour", current.reserve_ready_hour)),
                 storm_entity=None,
                 storm_reserve_soc=int(msg.get("storm_reserve_soc", current.storm_reserve_soc)),
+                sell_threshold=bool(msg.get("sell_threshold", current.sell_threshold)),
             )
             AutoSettings.from_dict(updated.to_dict())  # the integration's range checks
         except (TypeError, ValueError) as err:

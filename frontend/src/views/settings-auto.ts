@@ -167,6 +167,26 @@ export class VoltemsSettingsAuto extends LitElement {
         );
     }
 
+    /**
+     * Whether AUTO also keeps the Sell profile's price threshold (D-165). Only strategies that
+     * sell; off, the planner weighs each sale itself (D-162).
+     */
+    private renderSellThreshold(d: AutoSettings) {
+        if (d.strategy !== "max_profit") return nothing;
+        return html`<label class="field">
+            <span
+                >${t("settings.auto.sell_threshold")}
+                <span class="hint">${t("settings.auto.sell_threshold_hint")}</span></span
+            >
+            <input
+                type="checkbox"
+                .checked=${d.sell_threshold ?? false}
+                @change=${(e: Event) =>
+                    this.patch({ sell_threshold: (e.target as HTMLInputElement).checked })}
+            />
+        </label>`;
+    }
+
     /** Cheap-day reserve (D-086): SOC kept on days wholly in the cheapest zone. */
     private renderReserve(d: AutoSettings) {
         // A label: the whole row toggles, not only the 20 px box.
@@ -246,6 +266,7 @@ export class VoltemsSettingsAuto extends LitElement {
                 )}
             </div>
             ${this.renderArbitrage(d)}
+            ${this.renderSellThreshold(d)}
             <label class="field">
                 <span
                     >${t("settings.auto.hysteresis")}

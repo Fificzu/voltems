@@ -546,7 +546,7 @@
             },
             "yes": "Tak",
             "no": "Nie",
-            "min_price_sell_hint": "Ten próg działa w trybie Manual. W AUTO o sprzedaży decyduje planer: liczy jej opłacalność i sprzedaje tylko energię z PV, nie z sieci."
+            "min_price_sell_hint": "W trybie Manual ten próg obowiązuje zawsze. W AUTO tylko wtedy, gdy włączysz to w Ustawieniach AUTO; inaczej planer sam liczy opłacalność sprzedaży."
         },
         "profiles": {
             "title": "Profile trybów",
@@ -936,7 +936,9 @@
             "storm_off": "Wyłączona",
             "storm_soc": "Rezerwa w czasie alarmu",
             "storm_now_on": "alarm trwa: rezerwa działa",
-            "storm_now_off": "teraz alarmu nie ma"
+            "storm_now_off": "teraz alarmu nie ma",
+            "sell_threshold": "Sprzedawaj nie taniej niż próg z profilu Sprzedaż",
+            "sell_threshold_hint": "Wyłączone: AUTO samo liczy, kiedy sprzedaż się opłaca, także poniżej progu (np. rano przed słonecznym dniem, żeby zrobić miejsce na PV). Włączone: AUTO nie sprzeda baterii poniżej ceny ustawionej w profilu Sprzedaż (Ustawienia → Profile trybów)."
         },
         "notify": {
             "title": "Powiadomienia",

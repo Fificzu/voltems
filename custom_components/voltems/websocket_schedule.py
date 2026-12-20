@@ -293,6 +293,7 @@ async def ws_auto_mode(
         vol.Optional("reserve_ready_hour"): vol.All(vol.Coerce(int), vol.Range(min=0, max=12)),
         vol.Optional("storm_entity"): vol.Any(None, str),
         vol.Optional("storm_reserve_soc"): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
+        vol.Optional("sell_threshold"): bool,
     }
 )
 @websocket_api.require_admin
@@ -317,6 +318,7 @@ async def ws_auto_settings(
         reserve_ready_hour=msg.get("reserve_ready_hour", current.reserve_ready_hour),
         storm_entity=msg.get("storm_entity", current.storm_entity) or None,
         storm_reserve_soc=msg.get("storm_reserve_soc", current.storm_reserve_soc),
+        sell_threshold=msg.get("sell_threshold", current.sell_threshold),
     )
     if updated.storm_entity is not None and (
         updated.storm_entity.split(".", 1)[0] not in STORM_DOMAINS

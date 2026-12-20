@@ -68,6 +68,25 @@ def test_planner_limits_come_from_the_profiles_and_the_battery() -> None:
     # 20.12 (Filip): the DP weighs every sale; the Sell profile's threshold is Manual's.
     assert PROFILES.sell.min_sell_price
     assert settings.min_sell_price == 0.0
+    # ... unless AUTO is told to keep it too (D-165).
+    keeping = planner_settings(
+        replace(auto, sell_threshold=True),
+        battery=BATTERY,
+        profiles=PROFILES,
+        installation=Installation(WorkMode.ZERO_EXPORT_LOAD, 8000),
+        soc_min=15,
+        voltage=51.2,
+    )
+    assert keeping.min_sell_price == pytest.approx(PROFILES.sell.min_sell_price)
+
+
+def test_sell_threshold_choice_round_trips_and_defaults_off() -> None:
+    assert AutoSettings().sell_threshold is False
+    assert AutoSettings.from_dict({"strategy": "max_profit"}).sell_threshold is False
+    on = AutoSettings(sell_threshold=True)
+    assert AutoSettings.from_dict(on.to_dict()) == on
+    with pytest.raises(TypeError):
+        AutoSettings.from_dict({"sell_threshold": "yes"})
 
 
 def test_unknown_voltage_falls_back_to_nominal_and_no_installation_means_no_cap() -> None:

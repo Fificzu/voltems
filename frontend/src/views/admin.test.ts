@@ -672,6 +672,39 @@ describe("settings", () => {
         expect(el.draft?.arbitrage).toBe("full");
     });
 
+    it("lets AUTO keep the Sell profile's threshold, only for strategies that sell (D-165)", async () => {
+        const el = document.createElement("voltems-settings-auto") as VoltemsSettingsAuto;
+        el.settings = {
+            strategy: "max_profit",
+            arbitrage: "off",
+            hysteresis_pln: 0.2,
+            reserve_enabled: false,
+            reserve_soc: 50,
+            reserve_ready_hour: 0,
+            storm_entity: null,
+            storm_reserve_soc: 50,
+            sell_threshold: false,
+        };
+        document.body.appendChild(el);
+        await el.updateComplete;
+        const box = () =>
+            [...(el.shadowRoot?.querySelectorAll<HTMLLabelElement>("label.field") ?? [])]
+                .find((l) => l.textContent?.includes("próg z profilu Sprzedaż"))
+                ?.querySelector<HTMLInputElement>('input[type="checkbox"]');
+        const input = box();
+        expect(input?.checked).toBe(false);
+        if (input) {
+            input.checked = true;
+            input.dispatchEvent(new Event("change"));
+        }
+        await el.updateComplete;
+        expect(el.draft?.sell_threshold).toBe(true);
+        el.draft = { ...(el.draft as NonNullable<typeof el.draft>), strategy: "balanced" };
+        await el.updateComplete;
+        expect(box()).toBeUndefined(); // Balanced never sells
+        el.remove();
+    });
+
     it("about: version, GPL-3.0 and the repository (D-089)", async () => {
         const el = document.createElement("voltems-settings-about") as HTMLElement & {
             version?: string;

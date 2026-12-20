@@ -18,6 +18,8 @@ export interface AutoSettings {
     /** Storm / blackout reserve (D-146): while this on/off entity is on, every hour keeps it. */
     storm_entity: string | null;
     storm_reserve_soc: number;
+    /** AUTO keeps the Sell profile's price threshold too (D-165); absent before 20.12. */
+    sell_threshold?: boolean;
 }
 
 /** An on/off entity offered for the storm reserve (`voltems/auto/storm_candidates`). */

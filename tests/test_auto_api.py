@@ -302,6 +302,7 @@ async def test_settings_and_arbitrage_consent_are_logged(
         "reserve_ready_hour": 0,
         "storm_entity": None,
         "storm_reserve_soc": 50,
+        "sell_threshold": False,
     }
     (consent,) = entry.runtime_data.audit.events([EventType.CONFIG_CHANGE])
     assert consent.key == "arbitrage_changed"

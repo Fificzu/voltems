@@ -62,6 +62,9 @@ class AutoSettings:
     # Storm / blackout reserve (D-146): while ``storm_entity`` is on, every hour keeps this SOC.
     storm_entity: str | None = None
     storm_reserve_soc: int = DEFAULT_STORM_RESERVE_SOC
+    # AUTO sells only at or above the Sell profile's threshold too (D-165). Off: the DP weighs
+    # each sale itself (D-162).
+    sell_threshold: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         """Serialise."""
@@ -74,6 +77,7 @@ class AutoSettings:
             "reserve_ready_hour": self.reserve_ready_hour,
             "storm_entity": self.storm_entity,
             "storm_reserve_soc": self.storm_reserve_soc,
+            "sell_threshold": self.sell_threshold,
         }
 
     @classmethod
@@ -104,6 +108,10 @@ class AutoSettings:
         if not 0 <= storm_soc <= 100:
             msg = f"invalid storm reserve: {storm_soc} %"
             raise ValueError(msg)
+        sell_threshold = raw.get("sell_threshold", False)
+        if not isinstance(sell_threshold, bool):
+            msg = "sell_threshold must be a boolean"
+            raise TypeError(msg)
         return cls(
             Strategy(raw.get("strategy", Strategy.MAX_PROFIT.value)),
             _arbitrage_mode(raw.get("arbitrage", ArbitrageMode.OFF.value)),
@@ -113,6 +121,7 @@ class AutoSettings:
             ready,
             storm_entity or None,
             storm_soc,
+            sell_threshold,
         )
 
 
@@ -145,7 +154,7 @@ def planner_settings(  # noqa: PLR0913 - explicit inputs of a pure function
 
     Each action plans with its own profile's limits (D-156): a sale never exports more than
     the Sell profile allows (before, the larger of the Sell and Normal limits). The Sell
-    profile's price threshold is not used (Manual only, 20.12).
+    profile's price threshold applies only with ``auto.sell_threshold`` (D-162, D-165).
     """
     v = voltage if voltage and voltage > 0 else NOMINAL_VOLTAGE
     slot_power_w = installation.slot_power_w if installation else None
@@ -160,10 +169,11 @@ def planner_settings(  # noqa: PLR0913 - explicit inputs of a pure function
         sell_margin_pln_kwh=battery.sell_margin_pln_kwh,
         min_export_price=normal.min_sell_price or 0.0,
         # The DP weighs every sale itself (margin, energy origin, terminal value); the Sell
-        # profile's threshold is Manual's (20.12, Filip). As a hard limit it blocked summer
-        # morning sales that make room for the PV (about 10 PLN on a sunny day in the model).
-        # AUTO's Sell hours then only need a published, positive price.
-        min_sell_price=0.0,
+        # profile's threshold is Manual's (D-162). As a hard limit it blocked summer morning
+        # sales that make room for the PV (about 10 PLN on a sunny day in the model), so it
+        # applies only when chosen in AUTO's settings (D-165); otherwise AUTO's Sell hours
+        # need a published, positive price.
+        min_sell_price=(sell.min_sell_price or 0.0) if auto.sell_threshold else 0.0,
         max_charge_kw=normal_limits.charge_kw,
         max_discharge_kw=normal_limits.discharge_kw,
         max_grid_charge_kw=charge_kw(charge.grid_charge_current_a, v),
