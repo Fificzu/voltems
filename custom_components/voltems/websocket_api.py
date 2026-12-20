@@ -70,6 +70,7 @@ def build_payload(
         },
         "mode": runtime.controls.mode,
         "control_enabled": runtime.controls.control_enabled,
+        "execution": runtime.control.execution_view(),
         "battery": {
             "capacity_kwh": runtime.battery.capacity_kwh,
             "reserve_soc": runtime.battery.reserve_soc,

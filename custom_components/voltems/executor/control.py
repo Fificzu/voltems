@@ -234,6 +234,8 @@ class ControlService:
         self._auto_last_send: datetime | None = None
         self._auto_failures = 0
         self._auto_reported: AutoSend | None = None
+        self._auto_decision: AutoSend | None = None  # the last check's, for the panel
+        self.last_sent_at: datetime | None = None
         self._sale_logged: tuple[datetime, str] | None = None  # (local hour, outcome), D-140
         # D-155: sales whose stop SOC was reached, (local hour, stop): normal work to the end
         # of that hour, so a SOC around the stop does not flip the work mode back and forth.
@@ -711,6 +713,7 @@ class ControlService:
             self._applied_hour = target.hour
         result["ok"] = send_ok(result)
         self.last_result = result
+        self.last_sent_at = dt_util.utcnow()
         return result
 
     def _latch_sell_stop(self, target: Target) -> None:
@@ -809,6 +812,61 @@ class ControlService:
         except TimeoutError:
             return False
         return True
+
+    # ── what the inverter runs now (docs/12, pt 1) ─────────────────────
+
+    def execution_view(self) -> dict[str, Any]:
+        """Describe what VoltEMS can tell about the inverter now (the panel's "Now" row).
+
+        Cheap (read on every panel update): no compilation. ``state``: ``off`` (control off,
+        AUTO only proposes), ``not_armed`` (on, before the first send, D-108), ``held``
+        (nothing automatic now: ``held`` lists why) or ``active``. ``auto_pending``: AUTO's
+        adopted schedule differs from the sent one; ``auto_decision`` says why it waits.
+        """
+        runtime = self.runtime
+        applied = runtime.schedule.applied
+        held: list[str] = []
+        grid = self.grid_state()
+        if grid is GridState.OFF:
+            held.append(Blocker.OFF_GRID.value)
+        elif grid is GridState.UNKNOWN:
+            held.append(Blocker.GRID_UNKNOWN.value)
+        if runtime.coordinator.data.status.value != "ok":
+            held.append(Blocker.DATA_NOT_OK.value)
+        if self.tou_policy.paused or self.runtime_policy.paused:
+            held.append("repair_paused")
+        if self.probe.holding is not None:
+            held.append(Blocker.PROBE_ACTIVE.value)
+        if runtime.controls.mode == "auto" and self._auto_decision in (
+            AutoSend.PAUSED,
+            AutoSend.BUDGET,
+        ):
+            held.append(f"auto_{self._auto_decision.value}")
+        if not self.enabled:
+            state = "off"
+        elif not self._armed:
+            state = "not_armed"
+        else:
+            state = "held" if held else "active"
+        pending = False
+        if runtime.controls.mode == "auto" and runtime.auto.schedule is not None:
+            sent = applied.hours if applied is not None else None
+            pending = bool(differing_hours(runtime.auto.schedule, sent))
+        reading = runtime.coordinator.data.read.state
+        work_mode = runtime.tou.values.get("work_mode")
+        return {
+            "state": state,
+            "held": held,
+            "tou": runtime.tou.report.status.value,
+            "work_mode": work_mode if isinstance(work_mode, str) else None,
+            "read_at": reading.read_at.isoformat() if reading is not None else None,
+            "applied_source": applied.source if applied is not None else None,
+            "applied_at": applied.at.isoformat() if applied is not None else None,
+            "last_send_ok": send_ok(self.last_result) if self.last_result else None,
+            "last_send_at": self.last_sent_at.isoformat() if self.last_sent_at else None,
+            "auto_pending": pending,
+            "auto_decision": self._auto_decision.value if self._auto_decision else None,
+        }
 
     # ── test write of one field (D-106) ────────────────────────────────
 
@@ -1079,6 +1137,7 @@ class ControlService:
             writes_today=self.guard.sent_today,
             failures=self._auto_failures,
         )
+        self._auto_decision = decision
         if decision in (AutoSend.PAUSED, AutoSend.BUDGET):
             if self._auto_reported is not decision:  # once per episode
                 self._auto_reported = decision

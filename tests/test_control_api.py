@@ -41,6 +41,7 @@ from custom_components.voltems.planner.model import (
 )
 from custom_components.voltems.planner.schedule_store import AppliedSchedule
 from custom_components.voltems.schedule_context import ScheduleContext
+from custom_components.voltems.websocket_api import build_payload
 
 from .conftest import async_setup_voltems
 from .planner.test_auto import PROFILES
@@ -1581,3 +1582,32 @@ async def test_auto_sale_needs_the_current_plan_to_sell_too(
     assert control.target(TargetKind.ACTIVE).state.work_mode is WorkMode.SELLING_FIRST  # type: ignore[union-attr]
     runtime.auto.valid_at = dt_util.utcnow() - timedelta(hours=2)  # ... but is not current
     assert control.target(TargetKind.ACTIVE).sale_vetoed
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_execution_view_says_what_the_inverter_runs(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, sunsynk_device: str
+) -> None:
+    # docs/12 pt 1: the switch alone let the panel read "AUTO controls" before anything was sent.
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    _fake_inverter_services(hass)
+    runtime = entry.runtime_data
+    control: ControlService = runtime.control
+    assert control.execution_view()["state"] == "off"
+    ws = await hass_ws_client(hass)
+    await _enabled(hass, ws)
+    view = control.execution_view()
+    assert (view["state"], view["last_send_at"]) == ("not_armed", None)
+    assert (await call(ws, "control/send"))["result"]["ok"] is True
+    view = control.execution_view()
+    assert (view["state"], view["last_send_ok"], view["applied_source"]) == (
+        "active",
+        True,
+        "manual",
+    )
+    assert view["read_at"] is not None
+    good = runtime.coordinator.data
+    runtime.coordinator.data = replace(good, status=Status.STALE)
+    assert control.execution_view()["held"] == ["data_not_ok"]
+    runtime.coordinator.data = good
+    assert build_payload(runtime)["execution"]["state"] == "active"  # in the panel's snapshot

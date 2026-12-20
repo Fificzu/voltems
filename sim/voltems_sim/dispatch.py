@@ -189,6 +189,20 @@ class Dispatcher:
             "features": {"read": True, "tou": True, "control": True},
             "mode": engine.mode,
             "control_enabled": False,
+            # The simulator never controls anything: AUTO only proposes (shadow mode).
+            "execution": {
+                "state": "off",
+                "held": [],
+                "tou": "no_expected",
+                "work_mode": None,
+                "read_at": engine.now.isoformat(),
+                "applied_source": None,
+                "applied_at": None,
+                "last_send_ok": None,
+                "last_send_at": None,
+                "auto_pending": False,
+                "auto_decision": None,
+            },
             "battery": {
                 "capacity_kwh": derived.battery.capacity_kwh,
                 "reserve_soc": derived.battery.reserve_soc,
