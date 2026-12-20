@@ -98,11 +98,23 @@ def hourly_prices(attributes: Mapping[str, Any]) -> dict[datetime, float]:
     steps = {b - a for a, b in pairwise(starts) if b > a}
     step = min(steps) if steps else HOUR
     per_hour = max(1, round(HOUR / step))
-    grouped: dict[datetime, list[float]] = defaultdict(list)
+    # Every period of an hour exactly once (17.12 review: 00, 15, 30, 30 averaged to a price
+    # without 45). A period repeated with the same value counts once; with another value the
+    # hour is unknown (which one holds cannot be told).
+    by_start: dict[datetime, set[float]] = defaultdict(set)
     for start, value in entries:
-        grouped[start.replace(minute=0, second=0, microsecond=0)].append(value)
-    return {
-        hour: sum(values) / len(values)
-        for hour, values in grouped.items()
-        if len(values) >= per_hour  # incomplete hour: unknown
-    }
+        by_start[start].add(round(value, 6))
+    grouped: dict[datetime, dict[datetime, float]] = defaultdict(dict)
+    conflicting: set[datetime] = set()
+    for start, values in by_start.items():
+        hour = start.replace(minute=0, second=0, microsecond=0)
+        if len(values) > 1:
+            conflicting.add(hour)
+        grouped[hour][start] = next(iter(values))
+    result: dict[datetime, float] = {}
+    for hour, periods in grouped.items():
+        expected = {hour + k * step for k in range(per_hour)}
+        if hour in conflicting or set(periods) != expected:
+            continue  # incomplete or ambiguous hour: unknown
+        result[hour] = sum(periods.values()) / per_hour
+    return result

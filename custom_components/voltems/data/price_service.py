@@ -76,6 +76,10 @@ def selection_from_options(options: Mapping[str, Any]) -> TariffSelection | None
         return None
 
 
+# How long dynamic prices dropped by their source are kept (memory only: a restart forgets them).
+DYNAMIC_KEEP: Final = timedelta(days=2)
+
+
 @dataclass(frozen=True, slots=True)
 class MoneySources:
     """Inputs of today's money (D-045)."""
@@ -121,6 +125,9 @@ class PriceService:
         self._money = money
         self.today_money: TodayMoney | None = None
         self._money_listeners: list[Callable[[], None]] = []
+        # Dynamic prices seen so far: at midnight the source drops yesterday, while the
+        # statistics settle 23:00 at 00:15 (20.12 review: BUY unknown, retried for 7 days).
+        self._dynamic_seen: dict[datetime, float] = {}
 
     @property
     def configured(self) -> bool:
@@ -230,7 +237,13 @@ class PriceService:
         dynamic = None
         if self.dynamic is not None:
             state = self.hass.states.get(self.dynamic.entity_id)
-            dynamic = hourly_prices(state.attributes) if state is not None else {}
+            fresh = hourly_prices(state.attributes) if state is not None else {}
+            # The source's newest prices win; hours it dropped stay for DYNAMIC_KEEP.
+            cutoff = dt_util.utcnow() - DYNAMIC_KEEP
+            seen = {h: p for h, p in self._dynamic_seen.items() if h >= cutoff}
+            seen.update(fresh)
+            self._dynamic_seen = seen
+            dynamic = dict(seen)
         return PricingContext(
             tz=PRICE_TZ,  # tariff zones run on Polish time
             catalog=self.catalog,

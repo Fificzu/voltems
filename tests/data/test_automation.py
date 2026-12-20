@@ -73,6 +73,13 @@ def test_unknown_price_now_is_unknown_and_unknown_hours_are_skipped() -> None:
     assert result.next_start == T0 + timedelta(hours=3)
 
 
+def test_too_few_known_prices_are_unknown() -> None:
+    # 17.12 review: with only the current price known, every hour was "the cheapest".
+    late = day([1.0] * 19 + [0.9] * 5)  # 19:00-23:00 known, tomorrow's prices missing
+    assert cheap_hour(late, at(19)) is None  # 5 known hours
+    assert cheap_hour(late, at(18)) is not None  # 6 known hours
+
+
 def test_window_is_24_hours_from_now() -> None:
     # Tomorrow evening is cheaper, but beyond 24 h from 08:00 today it does not count.
     prices: Sequence[float | None] = [0.6] * 24 + [0.6] * 9 + [0.1] * 15

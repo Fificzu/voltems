@@ -19,6 +19,10 @@ from typing import Final
 
 CHEAP_MARGIN_PLN: Final = 0.05  # gross PLN/kWh above the cheapest hour still counts as cheap
 CHEAP_WINDOW: Final = timedelta(hours=24)
+# Known prices needed from now on (the current hour included) to call an hour cheap: with the
+# current price alone, every hour was "the cheapest" (17.12 review). Day-ahead prices come by
+# about 14:00, so fewer known hours mean tomorrow's prices are missing late in the day.
+MIN_KNOWN_HOURS: Final = 6
 
 SURPLUS_ON_W: Final = 500.0  # spare PV to switch on
 SURPLUS_OFF_W: Final = 200.0  # ... and to stay on (hysteresis)
@@ -49,10 +53,11 @@ class CheapHour:
 
 
 def cheap_hour(hours: Sequence[PricedHour], now: datetime) -> CheapHour | None:
-    """Cheap-hour signal from the hours of today and tomorrow; None when the price now is unknown.
+    """Cheap-hour signal from the hours of today and tomorrow; None when it cannot be told.
 
     Forward-looking: only hours from the current one to 24 h ahead count, unknown prices are
     skipped. So "cheap" means "no cheaper hour ahead among the known prices" (``known_hours``).
+    Unknown (None) when the price now is unknown or fewer than ``MIN_KNOWN_HOURS`` are known.
     """
     current = next((h for h in hours if h.start <= now < h.start + timedelta(hours=1)), None)
     if current is None or current.buy is None:
@@ -62,6 +67,8 @@ def cheap_hour(hours: Sequence[PricedHour], now: datetime) -> CheapHour | None:
         key=lambda h: h.start,
     )
     known = [h for h in window if h.buy is not None]
+    if len(known) < MIN_KNOWN_HOURS:
+        return None
     cheapest = min(h.buy for h in known if h.buy is not None)
     threshold = round(cheapest + CHEAP_MARGIN_PLN, 4)
 

@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 import json
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
@@ -13,13 +14,20 @@ from homeassistant.helpers import issue_registry as ir
 import pytest
 from pytest_homeassistant.common import async_fire_time_changed
 
-from custom_components.voltems.const import DOMAIN, ISSUE_CATALOG_OUTDATED, OPT_SELL, OPT_TARIFF
+from custom_components.voltems.const import (
+    DOMAIN,
+    ISSUE_CATALOG_OUTDATED,
+    OPT_DYNAMIC,
+    OPT_SELL,
+    OPT_TARIFF,
+)
 from custom_components.voltems.data import rce_source
 from custom_components.voltems.data.price_service import PriceService, async_get_catalog
 from custom_components.voltems.data.rce import parse_records
 from custom_components.voltems.data.rce_source import RceSource
 
 TODAY = date(2026, 11, 5)
+WARSAW = ZoneInfo("Europe/Warsaw")
 MORNING = datetime(2026, 11, 5, 9, 30, tzinfo=UTC)  # 10:30 local, weekday peak
 FIXTURE = Path(__file__).resolve().parent.parent / "fixtures" / "rce" / "2026-11-05.json"
 OPTIONS: dict[str, Any] = {
@@ -136,3 +144,34 @@ async def test_catalog_past_its_validity_is_flagged_and_still_prices(
         "valid_until": "2026-12-31",
     }
     unsub()
+
+
+async def test_dynamic_prices_outlive_the_sources_midnight_switch(
+    hass: HomeAssistant, rce: RceSource
+) -> None:
+    # 20.12 review: the statistics settle 23:00 at 00:15, after the source (e.g. Pstryk)
+    # dropped yesterday from its lists: BUY was unknown and retried for 7 days.
+    entity = "sensor.pstryk_buy_prices"
+
+    def hours(day: date, price: float) -> list[dict[str, Any]]:
+        start = datetime.combine(day, datetime.min.time(), WARSAW).astimezone(UTC)
+        return [
+            {"start": (start + timedelta(hours=i)).isoformat(), "price": price} for i in range(24)
+        ]
+
+    hass.states.async_set(entity, "0.5", {"raw_today": hours(TODAY, 0.5)})
+    options = {
+        **OPTIONS,
+        OPT_DYNAMIC: {"entity_id": entity, "role": "all_in"},
+    }
+    service = PriceService(hass, rce, await async_get_catalog(hass), options)
+    late = datetime.combine(TODAY, datetime.min.time(), WARSAW) + timedelta(hours=23)
+    before = service.at(late)
+    assert before is not None
+    assert before.buy_final_pln_kwh == pytest.approx(0.5)
+
+    tomorrow = TODAY + timedelta(days=1)
+    hass.states.async_set(entity, "0.7", {"raw_today": hours(tomorrow, 0.7)})
+    after = service.at(late)
+    assert after is not None
+    assert after.buy_final_pln_kwh == pytest.approx(0.5)

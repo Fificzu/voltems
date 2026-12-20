@@ -93,6 +93,20 @@ def test_quarters_are_averaged_and_incomplete_hours_dropped() -> None:
     assert prices == {H10: pytest.approx(1.0)}  # the 11:00 hour has a single quarter
 
 
+def test_an_hour_needs_each_quarter_exactly_once() -> None:
+    # 17.12 review: 00, 15, 30, 30 counted as four quarters, priced 0.45 without the 45th minute.
+    q = timedelta(minutes=15)
+    entries = _pstryk(H10, [0.2, 0.4, 0.6], q)
+    entries.append(entries[2])  # 30 again, no 45
+    assert hourly_prices({"raw_today": entries}) == {}
+    # The same quarter twice with the same price: counted once.
+    full = _pstryk(H10, [0.2, 0.4, 0.6, 0.8], q)
+    assert hourly_prices({"raw_today": [*full, full[1]]}) == {H10: pytest.approx(0.5)}
+    # ... with another price: which one holds cannot be told, the hour is unknown.
+    other = {**full[1], "price": 9.9}
+    assert hourly_prices({"raw_today": [*full, other]}) == {}
+
+
 def test_mwh_unit_and_value_key() -> None:
     attrs = {
         "unit_of_measurement": "PLN/MWh",
