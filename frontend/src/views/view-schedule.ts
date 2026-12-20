@@ -11,6 +11,7 @@ import "./control-send";
 import "./control-advanced";
 import { defineOnce } from "../define";
 import { t, uiLocale } from "../i18n/i18n";
+import { formatMoney } from "../lib/format";
 import { navigate } from "../lib/navigation";
 import { hourOf } from "../lib/prices";
 import {
@@ -39,7 +40,6 @@ import "./schedule-auto";
 import "./schedule-auto-preview";
 import { type AutoPreview, previewSummary } from "./schedule-auto-preview";
 import "./schedule-estimate";
-import { pln } from "./schedule-estimate";
 import "./schedule-editor";
 import "./schedule-instruction";
 import "./schedule-list";
@@ -463,7 +463,9 @@ export class VoltemsViewSchedule extends LitElement {
     private renderDraftBar(view: ScheduleView) {
         if (this.draftInView || this.selection.size) return nothing;
         const v = view.validation;
-        const gain = view.estimate ? pln(view.estimate.gain, this.locale, true) : null;
+        const gain = view.estimate
+            ? formatMoney(view.estimate.gain, { locale: this.locale, sign: "both" })
+            : null;
         return html`<div class="dbar" role="region" aria-label=${t("schedule.summary.title")}>
             <span class="dbar-text">
                 <span class=${`dbar-count ${v.ok ? "ok" : "bad"}`}>${t("schedule.summary.ranges", { count: v.range_count, max: v.max_slots })}</span>

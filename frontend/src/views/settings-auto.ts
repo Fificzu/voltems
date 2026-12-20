@@ -264,7 +264,7 @@ export class VoltemsSettingsAuto extends LitElement {
                             if (Number.isFinite(n) && n >= 0) this.patch({ hysteresis_pln: n });
                         }}
                     />
-                    <span class="unit">zł</span>
+                    <span class="unit">${t("format.currency")}</span>
                 </span>
             </label>
             ${this.reserveAvailable ? this.renderReserve(d) : nothing}

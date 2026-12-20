@@ -11,22 +11,10 @@ import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-stat-tile";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
-import { formatEnergy, formatPercent, MISSING } from "../lib/format";
+import { formatEnergy, formatMoney, formatPercent, MISSING } from "../lib/format";
 import { formatPln } from "../lib/prices";
 import { rowLabel } from "../lib/stats";
 import type { StatsBucket, StatsPeriod, StatsTotals } from "../types/payload";
-
-/** "12,34 zł" (sign only for negatives); "—" when unknown. */
-export function formatMoney(
-    value: number | null | undefined,
-    locale?: string,
-    signed = false,
-): string {
-    if (value === null || value === undefined || !Number.isFinite(value)) return MISSING;
-    const text = formatPln(Math.abs(value), locale);
-    const sign = value < 0 ? "−" : signed && value > 0 ? "+" : "";
-    return `${sign}${text} zł`;
-}
 
 interface Tile {
     icon: string;
@@ -74,7 +62,7 @@ export class VoltemsStatsTiles extends LitElement {
             {
                 icon: mdiScaleBalance,
                 tone: s.balance_pln >= 0 ? "grid_export" : "grid_import",
-                value: formatMoney(s.balance_pln, l, true),
+                value: formatMoney(s.balance_pln, { locale: l, sign: "both" }),
                 label: t("stats.tiles.balance"),
                 hint: t("stats.tiles.balance_hint"),
                 accent: true,
@@ -82,14 +70,14 @@ export class VoltemsStatsTiles extends LitElement {
             {
                 icon: mdiTransmissionTowerExport,
                 tone: "grid_export",
-                value: formatMoney(s.sold_pln, l),
+                value: formatMoney(s.sold_pln, { locale: l }),
                 label: t("stats.tiles.sold"),
                 hint: formatEnergy(s.sold_kwh, l),
             },
             {
                 icon: mdiTransmissionTowerImport,
                 tone: "grid_import",
-                value: formatMoney(s.bought_pln, l),
+                value: formatMoney(s.bought_pln, { locale: l }),
                 label: t("stats.tiles.bought"),
                 hint: formatEnergy(s.bought_kwh, l),
             },
@@ -227,7 +215,7 @@ export class VoltemsStatsTable extends LitElement {
                             <small>${empty ? "" : formatEnergy(b.bought_kwh, l)}</small>
                         </td>
                         <td class=${`num ${b.balance_pln >= 0 ? "pos" : "neg"}`}>
-                            ${empty ? MISSING : formatMoney(b.balance_pln, l, true).replace(" zł", "")}
+                            ${empty ? MISSING : formatMoney(b.balance_pln, { locale: l, sign: "both", unit: false })}
                         </td>
                     </tr>`;
                 })}

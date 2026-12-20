@@ -2,7 +2,7 @@ import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-tou-table";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
-import { formatPower } from "../lib/format";
+import { formatMoney, formatPower } from "../lib/format";
 import { controls } from "../styles/controls";
 import type { ControlValue, Instruction, ScheduleView } from "../types/schedule";
 
@@ -21,11 +21,6 @@ export function controlText(
         return name.endsWith("_current") ? `${n} A` : n;
     }
     return String(value);
-}
-
-function priceText(value: number | null, locale: string | undefined): string {
-    if (value == null) return "—";
-    return `${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} zł`;
 }
 
 /**
@@ -148,7 +143,10 @@ export class VoltemsScheduleInstruction extends LitElement {
                               (h) => html`<li>
                                   ${t("schedule.instruction.price_blocked", {
                                       hour: h.hour,
-                                      price: priceText(h.sell_price, this.locale),
+                                      price: formatMoney(h.sell_price, {
+                                          locale: this.locale,
+                                          sign: "intl",
+                                      }),
                                   })}
                               </li>`,
                           )}

@@ -4,7 +4,7 @@ import "../components/voltems-card";
 import "../components/voltems-icon";
 import { defineOnce } from "../define";
 import { t, uiLocale } from "../i18n/i18n";
-import { formatNumber } from "../lib/format";
+import { formatMoney, formatNumber } from "../lib/format";
 import { planActionKey } from "../lib/schedule";
 import { controls } from "../styles/controls";
 import type { AutoHistory, HistoryHour, PlanAction } from "../types/admin";
@@ -126,15 +126,15 @@ export class VoltemsScheduleActual extends LitElement {
         return html`<div class="totals">
             <div>
                 <span class="muted">${t("schedule.actual.plan")}</span>
-                <strong>${num(s.planned_pln)} zł</strong>
+                <strong>${formatMoney(s.planned_pln)}</strong>
             </div>
             <div>
                 <span class="muted">${t("schedule.actual.reality")}</span>
-                <strong>${num(s.actual_pln)} zł</strong>
+                <strong>${formatMoney(s.actual_pln)}</strong>
             </div>
             <div>
                 <span class="muted">${t("schedule.actual.difference")}</span>
-                <strong class=${worse ? "worse" : "better"}>${num(s.difference_pln, 2, true)} zł</strong>
+                <strong class=${worse ? "worse" : "better"}>${formatMoney(s.difference_pln, { sign: "both" })}</strong>
             </div>
         </div>
         <p class="small muted">${t("schedule.actual.hours", { hours: s.hours })}</p>`;
@@ -153,7 +153,7 @@ export class VoltemsScheduleActual extends LitElement {
                         ? html`<span class="mode-chip ${MODE_CLASS[p.action]}">${t(`plan.action.${planActionKey(p)}`)}</span>`
                         : html`<span class="muted small">${t("schedule.actual.no_plan")}</span>`
                 }
-                <span class="cost">${num(a?.cost)} / ${num(p?.cost)} zł</span>
+                <span class="cost">${formatMoney(a?.cost, { unit: false })} / ${formatMoney(p?.cost)}</span>
             </div>
             <div class="detail muted">
                 ${t("schedule.actual.grid", { actual: num(a?.net_kwh, 1, true), plan: num(p?.net_kwh, 1, true) })}

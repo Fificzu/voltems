@@ -3,8 +3,10 @@ import type { HourSetting } from "../types/schedule";
 import { batteryActivity, batteryEstimate, hoursMinutes } from "./battery";
 import {
     formatEnergy,
+    formatMoney,
     formatPercent,
     formatPower,
+    formatPrice,
     formatTemperature,
     MISSING,
     numberLocale,
@@ -14,6 +16,30 @@ import { isReserveTopUp } from "./schedule";
 
 const PL = "pl";
 const nb = (s: string) => s.replace(/ | /g, " ");
+
+describe("formatMoney / formatPrice (review 20.12, 5.6)", () => {
+    it("writes amounts as the eight old formatters did", () => {
+        // schedule-estimate pln(): unsigned = absolute, signed = + / −
+        expect(formatMoney(-4.256, { locale: PL, sign: "abs" })).toBe("4,26 zł");
+        expect(formatMoney(-4.256, { locale: PL, sign: "both" })).toBe("−4,26 zł");
+        expect(formatMoney(8.161, { locale: PL, sign: "both" })).toBe("+8,16 zł");
+        expect(formatMoney(0, { locale: PL, sign: "both" })).toBe("0,00 zł");
+        // stats: "−" for negatives only (the default), number only in the balance column
+        expect(formatMoney(-3.5, { locale: PL })).toBe("−3,50 zł");
+        expect(formatMoney(3.5, { locale: PL })).toBe("3,50 zł");
+        expect(formatMoney(2.04, { locale: PL, sign: "both", unit: false })).toBe("+2,04");
+        // schedule list and instruction: Intl's own sign
+        expect(formatMoney(-0.2, { locale: PL, sign: "intl" })).toBe("-0,20 zł");
+        expect(formatMoney(null)).toBe(MISSING);
+        expect(formatMoney(Number.NaN)).toBe(MISSING);
+    });
+
+    it("writes prices per kWh", () => {
+        expect(formatPrice(1.193715, PL)).toBe("1,19 zł/kWh");
+        expect(formatPrice(0.59123, PL, 4)).toBe("0,5912 zł/kWh");
+        expect(formatPrice(undefined, PL)).toBe(MISSING);
+    });
+});
 
 describe("format", () => {
     it("formats power in W below 1 kW and kW above, without sign", () => {

@@ -12,8 +12,7 @@ import "../components/voltems-card";
 import "../components/voltems-stat-tile";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
-import { formatEnergy } from "../lib/format";
-import { formatPln } from "../lib/prices";
+import { formatEnergy, formatMoney, type MoneySign } from "../lib/format";
 import { shared } from "../styles/tokens";
 import type { ConfiguredPayload } from "../types/payload";
 
@@ -70,8 +69,8 @@ export class VoltemsTodayCard extends PayloadCard {
     private renderMoney() {
         const money = this.payload.prices?.today_money;
         if (!money) return nothing;
-        const zl = (v: number) => `≈ ${formatPln(Math.abs(v), this.locale)} zł`;
-        const sign = money.balance_pln > 0 ? "+" : money.balance_pln < 0 ? "−" : "";
+        const zl = (v: number, sign: MoneySign = "abs") =>
+            `≈ ${formatMoney(v, { locale: this.locale, sign })}`;
         return html`<div class="money" aria-label=${t("today.money.title")}>
                 <div>
                     <span class="label">${t("today.money.bought")}</span>
@@ -83,7 +82,7 @@ export class VoltemsTodayCard extends PayloadCard {
                 </div>
                 <div>
                     <span class="label">${t("today.money.balance")}</span>
-                    <span class="value-sm">≈ ${sign}${formatPln(Math.abs(money.balance_pln), this.locale)} zł</span>
+                    <span class="value-sm">${zl(money.balance_pln, "both")}</span>
                 </div>
             </div>
             <p class="label note">

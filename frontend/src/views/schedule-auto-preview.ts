@@ -1,11 +1,11 @@
 import { css, html, LitElement, nothing } from "lit";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
+import { formatMoney } from "../lib/format";
 import { hourOf } from "../lib/prices";
 import { type HourSoc, modeKey, planActionKey, socByHour } from "../lib/schedule";
 import { controls } from "../styles/controls";
 import type { DraftEstimate, HourSetting, ScheduleView } from "../types/schedule";
-import { pln } from "./schedule-estimate";
 
 const HOURS = 24;
 
@@ -239,12 +239,12 @@ export class VoltemsScheduleAutoPreview extends LitElement {
                         strategy: p.strategy ? t(`settings.auto.strategy.${p.strategy}`) : "AUTO",
                     })}
                 </dt>
-                <dd>${autoGain === undefined ? "—" : pln(autoGain, l, true)}</dd>
+                <dd>${autoGain === undefined ? "—" : formatMoney(autoGain, { locale: l, sign: "both" })}</dd>
                 <dt>${t("schedule.preview.draft_gain")}</dt>
-                <dd>${draftGain === undefined ? "—" : pln(draftGain, l, true)}</dd>
+                <dd>${draftGain === undefined ? "—" : formatMoney(draftGain, { locale: l, sign: "both" })}</dd>
                 <dt class="total">${t("schedule.preview.difference")}</dt>
                 <dd class=${`total ${diff === undefined ? "" : diff > 0.005 ? "up" : diff < -0.005 ? "down" : ""}`}>
-                    ${diff === undefined ? "—" : pln(diff, l, true)}
+                    ${diff === undefined ? "—" : formatMoney(diff, { locale: l, sign: "both" })}
                 </dd>
             </dl>
             <p class="hint">${t("schedule.preview.gain_hint")}</p>
@@ -253,7 +253,7 @@ export class VoltemsScheduleAutoPreview extends LitElement {
                     ? html`<p class="note warn">
                           ${t("schedule.preview.merged", {
                               count: p.merges,
-                              loss: pln(p.merge_loss_pln ?? 0, l),
+                              loss: formatMoney(p.merge_loss_pln ?? 0, { locale: l, sign: "abs" }),
                           })}
                       </p>`
                     : nothing

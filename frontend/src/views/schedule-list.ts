@@ -1,16 +1,11 @@
 import { css, html, LitElement, nothing } from "lit";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
-import { formatPercent, formatPower, MISSING } from "../lib/format";
+import { formatMoney, formatPercent, formatPower, MISSING } from "../lib/format";
 import { HOURS, hourLabel, isReserveTopUp, modeKey, rangeOfHour, socByHour } from "../lib/schedule";
 import { controls } from "../styles/controls";
 import type { HourSetting, ScheduleView } from "../types/schedule";
 import { headCell, priceCell, priceColumnStyles, priceLegend } from "./price-columns";
-
-function formatPrice(value: number | null, locale: string | undefined): string {
-    if (value == null) return MISSING;
-    return `${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} zł`;
-}
 
 /** Price threshold that matters for the hour (selling, or exporting PV by price). */
 function priceOf(hour: HourSetting): number | null {
@@ -131,7 +126,7 @@ export class VoltemsScheduleList extends LitElement {
                 >
                 <span class="soc">${formatPercent(hour.tou_soc, this.locale)}</span>
                 <span class="power">${formatPower(hour.export_limit_w, this.locale)}</span>
-                <span class="min-price">${formatPrice(priceOf(hour), this.locale)}</span>
+                <span class="min-price">${formatMoney(priceOf(hour), { locale: this.locale, sign: "intl" })}</span>
                 ${priceCell("buy", view.prices?.[index]?.buy, hour.mode === "charge", false, this.locale, view.prices?.[index]?.tomorrow)}
                 ${priceCell("sell", view.prices?.[index]?.sell, hour.mode === "sell", false, this.locale, view.prices?.[index]?.tomorrow)}
             </button>

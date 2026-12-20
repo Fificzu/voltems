@@ -2,7 +2,7 @@
  * Number formatting in the HA user's locale. Missing values render as an em dash, never as 0
  * (docs/06-ui.md).
  */
-import { uiLocale } from "../i18n/i18n";
+import { t, uiLocale } from "../i18n/i18n";
 import type { HassLocale } from "../types/hass";
 
 export const MISSING = "—";
@@ -34,11 +34,32 @@ export function setNumberLocale(locale: string | undefined): void {
     panelNumberLocale = locale;
 }
 
+const formats = new Map<string, Intl.NumberFormat>();
+
+/**
+ * A cached Intl.NumberFormat: building one costs far more than formatting, and lists format
+ * hundreds of numbers per render. `locale` undefined = the browser's own.
+ */
+export function numberFormat(
+    locale: string | undefined,
+    minDigits: number,
+    maxDigits = minDigits,
+): Intl.NumberFormat {
+    const key = `${locale ?? ""}|${minDigits}|${maxDigits}`;
+    let format = formats.get(key);
+    if (!format) {
+        format = new Intl.NumberFormat(locale, {
+            minimumFractionDigits: minDigits,
+            maximumFractionDigits: maxDigits,
+        });
+        formats.set(key, format);
+    }
+    return format;
+}
+
 /** Up to `maxDigits` decimals, no trailing zeros ("32", "30,7"), in the panel's number locale. */
 export function formatUpTo(value: number, maxDigits = 1): string {
-    return new Intl.NumberFormat(panelNumberLocale, { maximumFractionDigits: maxDigits }).format(
-        value,
-    );
+    return numberFormat(panelNumberLocale, 0, maxDigits).format(value);
 }
 
 /** A plain number with fixed decimals in the panel's number locale; missing -> "—". */
@@ -51,10 +72,7 @@ export function formatNumber(
 }
 
 function fmt(value: number, locale: string | undefined, digits: number): string {
-    return new Intl.NumberFormat(locale, {
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
-    }).format(value);
+    return numberFormat(locale, digits).format(value);
 }
 
 const isNumber = (v: number | null | undefined): v is number =>
@@ -81,4 +99,44 @@ export function formatPercent(value: number | null | undefined, locale?: string)
 export function formatTemperature(celsius: number | null | undefined, locale?: string): string {
     if (!isNumber(celsius)) return MISSING;
     return `${fmt(celsius, locale, 1)} °C`;
+}
+
+/**
+ * Sign of an amount: "intl" as Intl writes it ("-0,20"), "abs" none (the caller says which way),
+ * "minus" "−" for negatives only, "both" "+" or "−".
+ */
+export type MoneySign = "intl" | "abs" | "minus" | "both";
+
+export interface MoneyOptions {
+    /** Number locale; omitted = the panel's (HA's number format). */
+    locale?: string | undefined;
+    digits?: number;
+    sign?: MoneySign;
+    /** false: the number only, e.g. in a column whose heading has the unit. */
+    unit?: boolean;
+}
+
+function signed(value: number, locale: string | undefined, digits: number, sign: MoneySign) {
+    if (sign === "intl") return fmt(value, locale, digits);
+    const text = fmt(Math.abs(value), locale, digits);
+    if (sign === "abs") return text;
+    if (value < 0) return `−${text}`;
+    return sign === "both" && value > 0 ? `+${text}` : text;
+}
+
+/** "12,34 zł" ("−4,26 zł", "+8,16 zł" by `sign`); "—" when unknown. The unit is from i18n. */
+export function formatMoney(value: number | null | undefined, options: MoneyOptions = {}): string {
+    if (!isNumber(value)) return MISSING;
+    const { locale = panelNumberLocale, digits = 2, sign = "minus", unit = true } = options;
+    const text = signed(value, locale, digits, sign);
+    return unit ? t("format.money", { value: text }) : text;
+}
+
+/** "1,19 zł/kWh"; "—" when unknown. */
+export function formatPrice(
+    value: number | null | undefined,
+    locale: string | undefined = panelNumberLocale,
+    digits = 2,
+): string {
+    return isNumber(value) ? t("format.price", { value: fmt(value, locale, digits) }) : MISSING;
 }

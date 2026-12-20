@@ -7,12 +7,11 @@ import "../components/voltems-segmented";
 import "../components/voltems-stats-chart";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
-import { formatEnergy } from "../lib/format";
+import { formatEnergy, formatMoney } from "../lib/format";
 import { drillDown, periodTitle, rowLabel, type StatsUnit } from "../lib/stats";
 import type { HomeAssistant } from "../types/hass";
 import type { StatsPeriod, StatsResponse, VoltemsPayload } from "../types/payload";
 import "./stats-cards";
-import { formatMoney } from "./stats-cards";
 
 type BucketsView = "chart" | "list";
 const PERIODS: StatsPeriod[] = ["day", "week", "month", "year"];
@@ -282,10 +281,10 @@ export class VoltemsViewStats extends LitElement {
                 b
                     ? html`<ul class="details">
                           <li>
-                              ${t("stats.hour.sold", { pln: formatMoney(b.sold_pln, l), kwh: formatEnergy(b.sold_kwh, l) })}
+                              ${t("stats.hour.sold", { pln: formatMoney(b.sold_pln, { locale: l }), kwh: formatEnergy(b.sold_kwh, l) })}
                           </li>
                           <li>
-                              ${t("stats.hour.bought", { pln: formatMoney(b.bought_pln, l), kwh: formatEnergy(b.bought_kwh, l) })}
+                              ${t("stats.hour.bought", { pln: formatMoney(b.bought_pln, { locale: l }), kwh: formatEnergy(b.bought_kwh, l) })}
                           </li>
                           <li>
                               ${t("stats.hour.energy", { pv: formatEnergy(b.pv_kwh, l), load: formatEnergy(b.load_kwh, l) })}

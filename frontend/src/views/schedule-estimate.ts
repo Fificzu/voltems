@@ -2,18 +2,9 @@ import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-card";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
-import { formatNumber, formatPercent } from "../lib/format";
+import { formatMoney, formatNumber, formatPercent } from "../lib/format";
 import type { DraftEstimate } from "../types/schedule";
 import type { AutoSummary } from "./schedule-auto-preview";
-
-export function pln(value: number, locale?: string, signed = false): string {
-    const text = new Intl.NumberFormat(locale, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    }).format(Math.abs(value));
-    const sign = signed ? (value > 0 ? "+" : value < 0 ? "−" : "") : "";
-    return `${sign}${text} zł`;
-}
 
 function kwh(value: number, locale?: string): string {
     return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value)} kWh`;
@@ -72,7 +63,7 @@ export class VoltemsScheduleEstimate extends LitElement {
             return html`<p class="auto muted">${t("schedule.preview.line_is_auto")} · ${details}</p>`;
         if (a.state === "no_better")
             return html`<p class="auto muted">
-                ${t("schedule.preview.line_no_better", { threshold: pln(a.threshold ?? 0, this.locale) })} ·
+                ${t("schedule.preview.line_no_better", { threshold: formatMoney(a.threshold ?? 0, { locale: this.locale, sign: "abs" }) })} ·
                 ${details}
             </p>`;
         const l = this.locale;
@@ -82,10 +73,10 @@ export class VoltemsScheduleEstimate extends LitElement {
                 : Math.abs(a.diff) < 0.005
                   ? t("schedule.preview.line_same")
                   : t(a.diff > 0 ? "schedule.preview.line_more" : "schedule.preview.line_less", {
-                        amount: pln(Math.abs(a.diff), l),
+                        amount: formatMoney(Math.abs(a.diff), { locale: l, sign: "abs" }),
                     });
         return html`<p class="auto">
-            <span>${t("schedule.preview.line", { gain: a.gain === undefined ? "—" : pln(a.gain, l, true) })}</span>
+            <span>${t("schedule.preview.line", { gain: a.gain === undefined ? "—" : formatMoney(a.gain, { locale: l, sign: "both" }) })}</span>
             ${compare ? html`<span class=${`cmp ${a.diff !== undefined && a.diff > 0.005 ? "up" : ""}`}>${compare}</span>` : nothing}
             · ${details}
         </p>`;
@@ -119,23 +110,23 @@ export class VoltemsScheduleEstimate extends LitElement {
                 e === null
                     ? html`<p class="muted">${t("schedule.estimate.none")}</p>`
                     : html`<p class="gain ${e.gain > 0.005 ? "up" : e.gain < -0.005 ? "down" : ""}">
-                              <span class="value">${pln(e.gain, this.locale, true)}</span>
+                              <span class="value">${formatMoney(e.gain, { locale: this.locale, sign: "both" })}</span>
                               <span class="label">${t("schedule.estimate.gain")}</span>
                           </p>
                           ${this.renderAuto()}
                           <dl class="sum">
                               <dt>${t("schedule.estimate.revenue")}</dt>
-                              <dd>${pln(e.revenue, this.locale, true)}</dd>
+                              <dd>${formatMoney(e.revenue, { locale: this.locale, sign: "both" })}</dd>
                               <dt>${t("schedule.estimate.purchase")}</dt>
-                              <dd>${pln(-e.purchase, this.locale, true)}</dd>
+                              <dd>${formatMoney(-e.purchase, { locale: this.locale, sign: "both" })}</dd>
                               <dt class="total">${t("schedule.estimate.balance")}</dt>
-                              <dd class="total">${pln(-e.cost, this.locale, true)}</dd>
+                              <dd class="total">${formatMoney(-e.cost, { locale: this.locale, sign: "both" })}</dd>
                               <dt>${t("schedule.estimate.baseline")}</dt>
-                              <dd>${pln(-e.baseline_cost, this.locale, true)}</dd>
+                              <dd>${formatMoney(-e.baseline_cost, { locale: this.locale, sign: "both" })}</dd>
                               <dt>${t("schedule.estimate.end_energy")}</dt>
-                              <dd>${pln(e.end_value - e.baseline_end_value, this.locale, true)}</dd>
+                              <dd>${formatMoney(e.end_value - e.baseline_end_value, { locale: this.locale, sign: "both" })}</dd>
                               <dt class="total">${t("schedule.estimate.gain_row")}</dt>
-                              <dd class="total">${pln(e.gain, this.locale, true)}</dd>
+                              <dd class="total">${formatMoney(e.gain, { locale: this.locale, sign: "both" })}</dd>
                           </dl>
                           <dl class="facts">
                               <dt>${t("schedule.estimate.grid")}</dt>

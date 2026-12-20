@@ -164,15 +164,15 @@ export class VoltemsSettingsBattery extends LitElement {
             </div>
             ${
                 this.mode === "price"
-                    ? html`${this.numberField("price_pln", "zł")} ${this.numberField("cycles", "")}
+                    ? html`${this.numberField("price_pln", t("format.currency"))} ${this.numberField("cycles", "")}
                           <p class="calc">
                               ${t("settings.battery.wear_computed", {
                                   value: formatNumber(wear, 3),
                               })}
                           </p>`
-                    : this.numberField("wear_cost_pln_kwh", "zł/kWh")
+                    : this.numberField("wear_cost_pln_kwh", t("format.price_unit"))
             }
-            ${this.numberField("sell_margin_pln_kwh", "zł/kWh", { min: 0, max: 5 })}
+            ${this.numberField("sell_margin_pln_kwh", t("format.price_unit"), { min: 0, max: 5 })}
             ${this.renderDeposit()}
             ${this.errors.base ? html`<p class="note error">${t(`settings.errors.${this.errors.base}`)}</p>` : nothing}
             <div class="actions end">

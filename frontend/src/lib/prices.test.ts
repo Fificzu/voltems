@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { PriceRow } from "../types/payload";
+import { formatPrice } from "./format";
 import {
     cheapZone,
     currentIndex,
     dayStats,
-    formatPrice,
     hourLabel,
     hourOf,
     hourRange,

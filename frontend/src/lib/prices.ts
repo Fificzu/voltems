@@ -3,7 +3,7 @@
  * Prices are computed by the backend only (05-data-sources.md); nothing is recalculated here.
  */
 import type { PriceRow } from "../types/payload";
-import { MISSING } from "./format";
+import { MISSING, numberFormat } from "./format";
 
 const HOUR_MS = 3_600_000;
 
@@ -73,16 +73,7 @@ export function currentIndex(rows: readonly { start: string }[], now: Date): num
 
 /** Price with fixed decimals, no unit ("1,19"); "—" when unknown. */
 export function formatPln(value: number | null | undefined, locale?: string, digits = 2): string {
-    if (!isNumber(value)) return MISSING;
-    return new Intl.NumberFormat(locale, {
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
-    }).format(value);
-}
-
-/** "1,19 zł/kWh"; "—" when unknown. */
-export function formatPrice(value: number | null | undefined, locale?: string, digits = 2): string {
-    return isNumber(value) ? `${formatPln(value, locale, digits)} zł/kWh` : MISSING;
+    return isNumber(value) ? numberFormat(locale, digits).format(value) : MISSING;
 }
 
 export interface Extreme {

@@ -1,8 +1,9 @@
 import { css, html, LitElement, nothing, svg } from "lit";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
+import { formatPrice } from "../lib/format";
 import { HourPointer } from "../lib/hour-pointer";
-import { cheapZone, formatPln, formatPrice, hourOf, hourRange, priceScale } from "../lib/prices";
+import { cheapZone, formatPln, hourOf, hourRange, priceScale } from "../lib/prices";
 import type { PriceRow } from "../types/payload";
 
 const HEIGHT = 190;

@@ -179,10 +179,15 @@ export class VoltemsHourEditor extends LitElement {
                     max: limits?.export_limit_max_w,
                     step: 100,
                 })}
-                ${this.number("min_sell_price", t("schedule.editor.min_price_sell"), "zł", {
-                    min: 0,
-                    step: 0.01,
-                })}`;
+                ${this.number(
+                    "min_sell_price",
+                    t("schedule.editor.min_price_sell"),
+                    t("format.currency"),
+                    {
+                        min: 0,
+                        step: 0.01,
+                    },
+                )}`;
         }
         return html`${this.number("tou_soc", t("schedule.editor.tou_soc_normal"), "%", soc)}
             ${this.renderPvExport(v)}`;
@@ -202,10 +207,15 @@ export class VoltemsHourEditor extends LitElement {
         )}
         ${
             v.pv_export === "by_price"
-                ? this.number("min_sell_price", t("schedule.editor.min_price_export"), "zł", {
-                      min: 0,
-                      step: 0.01,
-                  })
+                ? this.number(
+                      "min_sell_price",
+                      t("schedule.editor.min_price_export"),
+                      t("format.currency"),
+                      {
+                          min: 0,
+                          step: 0.01,
+                      },
+                  )
                 : nothing
         }`;
     }

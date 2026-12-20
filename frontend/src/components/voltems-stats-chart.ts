@@ -1,7 +1,7 @@
 import { css, html, LitElement, nothing, svg } from "lit";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
-import { formatEnergy, MISSING } from "../lib/format";
+import { formatEnergy, formatMoney, MISSING } from "../lib/format";
 import { HourPointer } from "../lib/hour-pointer";
 import { formatPln } from "../lib/prices";
 import {
@@ -101,10 +101,8 @@ export class VoltemsStatsChart extends LitElement {
         const l = this.locale;
         const empty = b.hours === 0;
         const kwh = this.unit === "kwh";
-        const money = (v: number, signed = false) => {
-            const sign = v < 0 ? "−" : signed && v > 0 ? "+" : "";
-            return `${sign}${formatPln(Math.abs(v), l)} zł`;
-        };
+        const money = (v: number, signed = false) =>
+            formatMoney(v, { locale: l, sign: signed ? "both" : "minus" });
         const sold = empty ? MISSING : kwh ? formatEnergy(b.sold_kwh, l) : money(b.sold_pln);
         const bought = empty ? MISSING : kwh ? formatEnergy(b.bought_kwh, l) : money(b.bought_pln);
         const net = b.sold_kwh - b.bought_kwh;

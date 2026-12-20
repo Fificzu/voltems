@@ -8,6 +8,12 @@
     "common": {
         "retry": "Spróbuj ponownie"
     },
+    "format": {
+        "money": "{value} zł",
+        "price": "{value} zł/kWh",
+        "currency": "zł",
+        "price_unit": "zł/kWh"
+    },
     "nav": {
         "label": "Nawigacja VoltEMS",
         "status": "Start",

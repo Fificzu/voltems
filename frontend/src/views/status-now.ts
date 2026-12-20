@@ -17,8 +17,8 @@ import "../components/voltems-price-gauge";
 import { splitUnit } from "../components/voltems-stat-tile";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
-import { formatTemperature } from "../lib/format";
-import { dayStats, formatPrice } from "../lib/prices";
+import { formatPrice, formatTemperature } from "../lib/format";
+import { dayStats } from "../lib/prices";
 import type { PriceRow } from "../types/payload";
 import { PayloadCard } from "./status-cards";
 

@@ -10,11 +10,11 @@ import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-stat-tile";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
+import { formatPrice } from "../lib/format";
 import {
     cheapZone,
     dayStats,
     formatPln,
-    formatPrice,
     hourLabel,
     hourRange,
     hourRanges,
