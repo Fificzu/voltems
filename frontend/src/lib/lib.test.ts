@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HourSetting } from "../types/schedule";
 import { batteryActivity, batteryEstimate, hoursMinutes } from "./battery";
+import { repeatedHourOffsets, utcOffset } from "./dst";
 import {
     formatEnergy,
     formatMoney,
@@ -122,5 +123,33 @@ describe("reserve top-up (D-100)", () => {
         expect(isReserveTopUp({ ...charge, grid_charge: false }, 20, 15)).toBe(false);
         expect(isReserveTopUp({ ...charge, mode: "normal" }, 20, 15)).toBe(false);
         expect(isReserveTopUp({ ...charge, tou_soc: 15 }, 10, 15)).toBe(true); // inverter minimum
+    });
+});
+
+describe("clock change (docs/12, 4.3)", () => {
+    const TZ = "Europe/Warsaw";
+    it("labels the repeated 02:00 of 25.10.2026 with its UTC offset", () => {
+        const starts = [
+            "2026-10-24T23:00:00Z", // 01:00 CEST
+            "2026-10-25T00:00:00Z", // 02:00 CEST
+            "2026-10-25T01:00:00Z", // 02:00 CET
+            "2026-10-25T02:00:00Z", // 03:00 CET
+        ];
+        const offsets = repeatedHourOffsets(starts, TZ);
+        expect([...offsets]).toEqual([
+            ["2026-10-25T00:00:00Z", "UTC+2"],
+            ["2026-10-25T01:00:00Z", "UTC+1"],
+        ]);
+    });
+
+    it("leaves ordinary days and the spring change alone", () => {
+        const day = Array.from(
+            { length: 24 },
+            (_, h) => `2026-12-20T${String(h).padStart(2, "0")}:00:00Z`,
+        );
+        expect(repeatedHourOffsets(day, TZ).size).toBe(0);
+        const spring = ["2026-03-29T00:00:00Z", "2026-03-29T01:00:00Z", "2026-03-29T02:00:00Z"];
+        expect(repeatedHourOffsets(spring, TZ).size).toBe(0);
+        expect(utcOffset("2026-07-01T12:00:00Z", "UTC")).toBe("UTC");
     });
 });

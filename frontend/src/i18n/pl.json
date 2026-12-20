@@ -379,6 +379,8 @@
             "plan": "Plan",
             "reality": "Było",
             "difference": "Różnica",
+            "better": "taniej niż plan",
+            "worse": "drożej niż plan",
             "hours": "Porównane godziny: {hours}. Kwoty to bilans z siecią (bez zużycia baterii); minus oznacza zarobek.",
             "empty": "Brak godzin do porównania (plan zapisuje się od włączenia AUTO, maks. 7 dni).",
             "legend": "Kwota: było / plan. Sieć: + zakup, - sprzedaż.",
@@ -634,6 +636,13 @@
             "merges": "Połączono zakresy {count}×, strata ok. {loss} zł",
             "instruction": "Instrukcja z planu",
             "hours": "Godziny planu",
+            "hour_name": {
+                "base": "{day}, {time}: {action}. SOC {from} → {to} %. Zakup {buy}, sprzedaż {sell}.{notes}",
+                "buy_decides": "O tej godzinie decyduje cena zakupu.",
+                "sell_decides": "O tej godzinie decyduje cena sprzedaży.",
+                "sell_estimated": "Cena sprzedaży jest szacowana.",
+                "fitted": "Po dopasowaniu do programów falownika SOC na koniec {soc} %."
+            },
             "settings_link": "Strategię zmienisz w: Ustawienia → AUTO.",
             "error": {
                 "soc_unknown": "Brak odczytu SOC baterii.",

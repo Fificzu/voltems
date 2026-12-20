@@ -3,7 +3,8 @@ import "../components/voltems-card";
 import "../components/voltems-overlay";
 import { defineOnce } from "../define";
 import { has, t, tOr } from "../i18n/i18n";
-import { dateFormat, formatNumber } from "../lib/format";
+import { repeatedHourOffsets } from "../lib/dst";
+import { dateFormat, formatNumber, formatPrice } from "../lib/format";
 import { planActionKey } from "../lib/schedule";
 import { controls } from "../styles/controls";
 import type { AutoResponse, PlanAction, PlannedHour } from "../types/admin";
@@ -179,8 +180,68 @@ export class VoltemsScheduleAuto extends LitElement {
         </span>`;
     }
 
+    /**
+     * What a screen reader says for an hour: the row shows it in columns and colours, so the
+     * name spells out the day, hour, action, SOC and which price decides (docs/12, 4.2).
+     */
+    private hourName(hour: PlannedHour, day: string, offset: string | undefined): string {
+        const notes = [
+            hour.action === "grid_charge" ? t("schedule.auto.hour_name.buy_decides") : "",
+            hour.action === "battery_sell" ? t("schedule.auto.hour_name.sell_decides") : "",
+            hour.sell_estimated ? t("schedule.auto.hour_name.sell_estimated") : "",
+            fittedOff(hour)
+                ? t("schedule.auto.hour_name.fitted", {
+                      soc: Math.round(hour.fitted_soc_end ?? 0),
+                  })
+                : "",
+        ].filter(Boolean);
+        return t("schedule.auto.hour_name.base", {
+            day,
+            time: offset ? `${this.time(hour.start)} ${offset}` : this.time(hour.start),
+            action: t(`plan.action.${planActionKey(hour)}`),
+            from: Math.round(hour.soc_start),
+            to: Math.round(hour.soc_end),
+            buy: formatPrice(hour.buy),
+            sell: formatPrice(hour.sell),
+            notes: notes.length ? ` ${notes.join(" ")}` : "",
+        });
+    }
+
+    private renderHour(hour: PlannedHour, day: string, offset: string | undefined) {
+        return html`<li>
+            <button
+                type="button"
+                class="row"
+                aria-label=${this.hourName(hour, day, offset)}
+                @click=${() => {
+                    this.selected = hour;
+                }}
+            >
+                <span class="hour"
+                    >${this.time(hour.start)}${offset ? html`<small class="tz">${offset}</small>` : nothing}</span
+                >
+                <span><span class="mode-chip ${MODE_CLASS[hour.action]}">${t(`plan.action.${planActionKey(hour)}`)}</span></span>
+                ${this.renderSoc(hour)}
+                ${priceCell("buy", hour.buy, hour.action === "grid_charge")}
+                ${priceCell("sell", hour.sell, hour.action === "battery_sell", hour.sell_estimated)}
+            </button>
+        </li>`;
+    }
+
+    /** One list of native buttons per day, under the day's name. */
     private renderHours(hours: PlannedHour[]) {
-        let lastDay = "";
+        // The autumn clock change repeats 02:00: those rows say which one (UTC+2, UTC+1).
+        const offsets = repeatedHourOffsets(
+            hours.map((h) => h.start),
+            this.timeZone,
+        );
+        const days: { day: string; hours: PlannedHour[] }[] = [];
+        for (const hour of hours) {
+            const day = this.dayOf(hour.start);
+            const last = days[days.length - 1];
+            if (last?.day === day) last.hours.push(hour);
+            else days.push({ day, hours: [hour] });
+        }
         return html`<voltems-card heading=${t("schedule.auto.hours")}>
             <div class="hours">
             <div class="row head" aria-hidden="true">
@@ -188,30 +249,24 @@ export class VoltemsScheduleAuto extends LitElement {
                 ${headCell("soc")} ${headCell("buy")}
                 ${headCell("sell")}
             </div>
-            <div role="list">
-                ${hours.map((hour) => {
-                    const day = this.dayOf(hour.start);
-                    const header = day !== lastDay ? html`<p class="day">${day}</p>` : nothing;
-                    lastDay = day;
-                    return html`${header}<button
-                            type="button"
-                            role="listitem"
-                            class="row"
-                            @click=${() => {
-                                this.selected = hour;
-                            }}
-                        >
-                            <span class="hour">${this.time(hour.start)}</span>
-                            <span><span class="mode-chip ${MODE_CLASS[hour.action]}">${t(`plan.action.${planActionKey(hour)}`)}</span></span>
-                            ${this.renderSoc(hour)}
-                            ${priceCell("buy", hour.buy, hour.action === "grid_charge")}
-                            ${priceCell("sell", hour.sell, hour.action === "battery_sell", hour.sell_estimated)}
-                        </button>`;
-                })}
+            <div class="days">
+                ${days.map(
+                    (d) => html`<p class="day">${d.day}</p>
+                        <ul class="day-hours" aria-label=${d.day}>
+                            ${d.hours.map((hour) => this.renderHour(hour, d.day, offsets.get(hour.start)))}
+                        </ul>`,
+                )}
             </div>
             ${priceLegend(hours.some((h) => h.sell_estimated))}
             </div>
         </voltems-card>`;
+    }
+
+    /** " UTC+1" when the selected hour is one of a repeated pair (clock change), else "". */
+    private offsetOf(hour: PlannedHour): string {
+        const starts = this.auto?.plan?.hours.map((h) => h.start) ?? [];
+        const offset = repeatedHourOffsets(starts, this.timeZone).get(hour.start);
+        return offset ? ` ${offset}` : "";
     }
 
     override render() {
@@ -222,7 +277,7 @@ export class VoltemsScheduleAuto extends LitElement {
                 ${this.renderSummary(auto)} ${auto.plan ? this.renderHours(auto.plan.hours) : nothing}
             </div>
             <voltems-overlay
-                heading=${s ? `${this.time(s.start, true)} · ${t(`plan.action.${planActionKey(s)}`)}` : ""}
+                heading=${s ? `${this.time(s.start, true)}${this.offsetOf(s)} · ${t(`plan.action.${planActionKey(s)}`)}` : ""}
                 .open=${s !== undefined}
                 @closed=${() => {
                     this.selected = undefined;
@@ -296,6 +351,16 @@ export class VoltemsScheduleAuto extends LitElement {
             }
             .hours {
                 container-type: inline-size;
+            }
+            .day-hours {
+                margin: 0;
+                padding: 0;
+                list-style: none;
+            }
+            .tz {
+                display: block;
+                font-size: 11px;
+                color: var(--vem-text-3);
             }
             .row {
                 display: grid;

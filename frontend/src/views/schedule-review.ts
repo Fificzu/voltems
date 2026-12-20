@@ -2,7 +2,9 @@ import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-card";
 import { defineOnce } from "../define";
 import { t, tOr } from "../i18n/i18n";
+import { ActionErrors } from "../lib/action-errors";
 import { dateFormat, formatNumber } from "../lib/format";
+import { controls } from "../styles/controls";
 import type { AutoReview, ReviewDay } from "../types/admin";
 import type { HomeAssistant } from "../types/hass";
 
@@ -27,38 +29,43 @@ export class VoltemsScheduleReview extends LitElement {
         hass: { attribute: false },
         revision: { type: Number },
         review: { state: true },
-        failed: { state: true },
     };
 
     declare hass: HomeAssistant | undefined;
     declare revision: number;
     declare review: AutoReview | undefined;
-    declare failed: boolean;
     private fetched = -1;
+    /** Number of the last request: a late answer (or error) of an older one is ignored. */
+    private request = 0;
+    private readonly errors = new ActionErrors<"load">(this);
 
     constructor() {
         super();
         this.hass = undefined;
         this.revision = 0;
         this.review = undefined;
-        this.failed = false;
     }
 
     protected override updated(): void {
         if (!this.hass || this.revision === this.fetched) return;
         this.fetched = this.revision;
-        void this.load();
+        void this.errors.run("load", () => this.load());
     }
 
-    private async load(): Promise<void> {
+    /** The week review; only the last request's answer or error counts. */
+    private async load(): Promise<boolean> {
+        const hass = this.hass;
+        if (!hass) return true;
+        const request = ++this.request;
         try {
-            this.review = await this.hass?.connection.sendMessagePromise<AutoReview>({
+            const review = await hass.connection.sendMessagePromise<AutoReview>({
                 type: "voltems/auto/review",
             });
-            this.failed = false;
+            if (request === this.request) this.review = review;
+            return true;
         } catch (err) {
             console.error("[voltems] review failed", err);
-            this.failed = true;
+            return request !== this.request;
         }
     }
 
@@ -132,10 +139,12 @@ export class VoltemsScheduleReview extends LitElement {
         const r = this.review;
         return html`<voltems-card .heading=${t("schedule.review.title")}>
             <p class="small muted">${t("schedule.review.intro")}</p>
-            ${this.failed ? html`<p class="note error" role="alert">${t("schedule.error")}</p>` : nothing}
+            ${this.errors.render("load", { message: t("common.load_failed") })}
             ${
                 !r
-                    ? html`<p class="muted">${t("schedule.loading")}</p>`
+                    ? this.errors.has("load")
+                        ? nothing
+                        : html`<p class="muted">${t("schedule.loading")}</p>`
                     : html`<div class="totals">
                               <div>
                                   ${t("schedule.review.changes", { count: r.totals.plan_changes })}
@@ -164,7 +173,9 @@ export class VoltemsScheduleReview extends LitElement {
         </voltems-card>`;
     }
 
-    static override styles = css`
+    static override styles = [
+        controls,
+        css`
         :host {
             display: block;
             font-size: 14px;
@@ -212,7 +223,8 @@ export class VoltemsScheduleReview extends LitElement {
             font-size: 12px;
             color: var(--vem-text-2);
         }
-    `;
+    `,
+    ];
 }
 
 defineOnce("voltems-schedule-review", VoltemsScheduleReview);

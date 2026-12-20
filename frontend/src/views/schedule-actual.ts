@@ -4,6 +4,8 @@ import "../components/voltems-card";
 import "../components/voltems-icon";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
+import { ActionErrors } from "../lib/action-errors";
+import { repeatedHourOffsets } from "../lib/dst";
 import { dateFormat, formatMoney, formatNumber } from "../lib/format";
 import { planActionKey } from "../lib/schedule";
 import { controls } from "../styles/controls";
@@ -35,7 +37,6 @@ export class VoltemsScheduleActual extends LitElement {
         revision: { type: Number },
         history: { state: true },
         day: { state: true },
-        failed: { state: true },
     };
 
     declare hass: HomeAssistant | undefined;
@@ -44,8 +45,10 @@ export class VoltemsScheduleActual extends LitElement {
     declare history: AutoHistory | undefined;
     /** Shown day (ISO); undefined = today. */
     declare day: string | undefined;
-    declare failed: boolean;
     private fetched = "";
+    /** Number of the last request: an answer (or error) for an older one arrives late, ignored. */
+    private request = 0;
+    private readonly errors = new ActionErrors<"load">(this);
 
     constructor() {
         super();
@@ -54,28 +57,33 @@ export class VoltemsScheduleActual extends LitElement {
         this.revision = 0;
         this.history = undefined;
         this.day = undefined;
-        this.failed = false;
     }
 
     protected override updated(): void {
         const key = `${this.day ?? ""}|${this.revision}`;
         if (!this.hass || key === this.fetched) return;
         this.fetched = key;
-        void this.load();
+        void this.errors.run("load", () => this.load());
     }
 
-    private async load(): Promise<void> {
+    /**
+     * The shown day's plan vs reality. Switching days quickly sends several requests; only the
+     * last one's answer or error counts (docs/12, 4.1). False only when that one failed.
+     */
+    private async load(): Promise<boolean> {
         const hass = this.hass;
-        if (!hass) return;
+        if (!hass) return true;
+        const request = ++this.request;
         try {
-            this.history = await hass.connection.sendMessagePromise<AutoHistory>({
+            const history = await hass.connection.sendMessagePromise<AutoHistory>({
                 type: "voltems/auto/history",
                 ...(this.day ? { date: this.day } : {}),
             });
-            this.failed = false;
+            if (request === this.request) this.history = history;
+            return true;
         } catch (err) {
             console.error("[voltems] plan history failed", err);
-            this.failed = true;
+            return request !== this.request;
         }
     }
 
@@ -123,6 +131,7 @@ export class VoltemsScheduleActual extends LitElement {
         const s = h.totals;
         if (!s.hours) return html`<p class="muted">${t("schedule.actual.empty")}</p>`;
         const worse = s.difference_pln > 0.005;
+        const better = s.difference_pln < -0.005;
         return html`<div class="totals">
             <div>
                 <span class="muted">${t("schedule.actual.plan")}</span>
@@ -135,19 +144,26 @@ export class VoltemsScheduleActual extends LitElement {
             <div>
                 <span class="muted">${t("schedule.actual.difference")}</span>
                 <strong class=${worse ? "worse" : "better"}>${formatMoney(s.difference_pln, { sign: "both" })}</strong>
+                ${
+                    worse || better
+                        ? html`<small class="verdict">${t(worse ? "schedule.actual.worse" : "schedule.actual.better")}</small>`
+                        : nothing
+                }
             </div>
         </div>
         <p class="small muted">${t("schedule.actual.hours", { hours: s.hours })}</p>`;
     }
 
-    private renderRow(row: HistoryHour) {
+    private renderRow(row: HistoryHour, offset: string | undefined) {
         const p = row.planned;
         const a = row.actual;
         // Future hours are on the Plan tab; here only hours that started.
         if ((!p && !a) || new Date(row.start).getTime() > Date.now()) return nothing;
         return html`<li>
             <div class="line">
-                <span class="time">${this.hour(row.start)}</span>
+                <span class="time"
+                    >${this.hour(row.start)}${offset ? html`<small class="tz"> ${offset}</small>` : nothing}</span
+                >
                 ${
                     p
                         ? html`<span class="mode-chip ${MODE_CLASS[p.action]}">${t(`plan.action.${planActionKey(p)}`)}</span>`
@@ -169,19 +185,30 @@ export class VoltemsScheduleActual extends LitElement {
         </li>`;
     }
 
+    private renderHistory(h: AutoHistory) {
+        // The autumn clock change repeats 02:00: those rows say which one (UTC+2, UTC+1).
+        const offsets = repeatedHourOffsets(
+            h.hours.map((row) => row.start),
+            this.timeZone,
+        );
+        return html`${this.renderNav(h)} ${this.renderTotals(h)}
+            <p class="small muted legend">${t("schedule.actual.legend")}</p>
+            <ul>
+                ${h.hours.map((row) => this.renderRow(row, offsets.get(row.start)))}
+            </ul>`;
+    }
+
     override render() {
         const h = this.history;
         return html`<voltems-card .heading=${t("schedule.actual.title")}>
             <p class="small muted">${t("schedule.actual.intro")}</p>
-            ${this.failed ? html`<p class="note error" role="alert">${t("schedule.error")}</p>` : nothing}
+            ${this.errors.render("load", { message: t("common.load_failed") })}
             ${
                 !h
-                    ? html`<p class="muted">${t("schedule.loading")}</p>`
-                    : html`${this.renderNav(h)} ${this.renderTotals(h)}
-                          <p class="small muted legend">${t("schedule.actual.legend")}</p>
-                          <ul>
-                              ${h.hours.map((row) => this.renderRow(row))}
-                          </ul>`
+                    ? this.errors.has("load")
+                        ? nothing
+                        : html`<p class="muted">${t("schedule.loading")}</p>`
+                    : this.renderHistory(h)
             }
         </voltems-card>`;
     }
@@ -249,6 +276,15 @@ export class VoltemsScheduleActual extends LitElement {
             }
             .better {
                 color: var(--vem-accent);
+            }
+            /* Better or worse in words, not only by colour. */
+            .verdict {
+                font-size: 11px;
+                color: var(--vem-text-2);
+            }
+            .tz {
+                font-size: 11px;
+                color: var(--vem-text-3);
             }
             .legend {
                 margin-top: var(--vem-space-3);
