@@ -5,6 +5,7 @@
  */
 import type {
     ConfiguredPayload,
+    ExecutionView,
     ForecastResponse,
     ForecastRow,
     PriceRow,
@@ -285,6 +286,23 @@ const settings = new SettingsMock();
 if (params.get("mode") === "auto") schedule.mode = "auto";
 const controlOn = params.get("control") === "on";
 
+/** What the inverter runs, as the Now card's "Falownik" row reads it. */
+function execution(controlled: boolean): ExecutionView {
+    return {
+        state: controlled ? "active" : "off",
+        held: [],
+        tou: "in_sync",
+        work_mode: "zero_export_load",
+        read_at: new Date().toISOString(),
+        applied_source: controlled ? schedule.mode : null,
+        applied_at: null,
+        last_send_ok: controlled ? true : null,
+        last_send_at: null,
+        auto_pending: false,
+        auto_decision: null,
+    };
+}
+
 function mountPreview(): void {
     const payload = scenarios[params.get("scenario") ?? "night"] ?? base;
     const hass = createFakeHass({
@@ -313,7 +331,14 @@ function mountPreview(): void {
                               ...payload,
                               control_enabled: controlOn || payload.control_enabled,
                               mode: schedule.mode,
-                              auto: { mode: schedule.mode, revision: Date.now(), error: null },
+                              execution: execution(controlOn || payload.control_enabled),
+                              auto: {
+                                  mode: schedule.mode,
+                                  revision: Date.now(),
+                                  error: null,
+                                  vs_baseline_pln: 7.4,
+                                  horizon_end: new Date(Date.now() + 30 * 3_600_000).toISOString(),
+                              },
                           }
                         : payload,
                 );

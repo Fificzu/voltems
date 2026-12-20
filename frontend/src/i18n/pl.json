@@ -141,7 +141,7 @@
         },
         "read_at": "odczyt {time}",
         "vs_baseline_label": "AUTO vs bez sterowania",
-        "vs_baseline": "{value} do {end}"
+        "vs_baseline_until": "plan do {end}"
     },
     "today": {
         "title": "Dziś",

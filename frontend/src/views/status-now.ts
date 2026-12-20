@@ -47,13 +47,34 @@ function chip(icon: string, tone = ""): TemplateResult {
     return html`<span class=${`chip ${tone ? `tone-${tone}` : ""}`}><voltems-icon .path=${icon}></voltems-icon></span>`;
 }
 
+/** One row: chip, label, value and an optional detail line under the value. */
+function row(
+    icon: TemplateResult,
+    name: string,
+    value: string,
+    valueClass = "",
+    detail: string | null = null,
+): TemplateResult {
+    return html`<div class="row">
+        ${icon}
+        <span class="name">${name}</span>
+        <span class=${`val ${valueClass}`}>${value}</span>
+        ${detail ? html`<span class="detail">${detail}</span>` : nothing}
+    </div>`;
+}
+
 const ROWS = css`
     .rows {
         display: grid;
-        grid-template-columns: 28px minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 6px var(--vem-space-3);
+        gap: 6px;
         font-size: 14px;
+    }
+    /* Each row sizes on its own: a long value never squeezes the labels of the other rows. */
+    .row {
+        display: grid;
+        grid-template-columns: 28px auto minmax(min-content, 1fr);
+        align-items: center;
+        gap: 2px var(--vem-space-3);
     }
     .chip {
         display: inline-grid;
@@ -80,6 +101,12 @@ const ROWS = css`
         font-weight: 600;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
+    }
+    .detail {
+        grid-column: 2 / -1;
+        text-align: right;
+        font-size: 12px;
+        color: var(--vem-text-2);
     }
 `;
 
@@ -134,26 +161,32 @@ export class VoltemsNowCard extends PayloadCard {
     }
 
     /** "Falownik": what VoltEMS can confirm, not just the switch (docs/12 pt 1). */
-    private execution(): { text: string; tone: string; note: string | null } | null {
+    private execution(): {
+        text: string;
+        tone: string;
+        detail: string;
+        note: string | null;
+    } | null {
         const exec = this.payload.execution;
         if (!exec) return null;
         const time = exec.read_at ? formatTime(exec.read_at) : null;
-        const read = time ? t("now.read_at", { time }) : null;
+        const details: string[] = [];
         let text: string;
         let tone = "muted";
         if (exec.state === "active") {
-            const mode = exec.work_mode
+            text = exec.work_mode
                 ? tOr(`schedule.work_mode.${exec.work_mode}`, "now.exec.active_unknown")
                 : t("now.exec.active_unknown");
-            text = `${mode} · ${t(`now.tou.${exec.tou}`)}`;
+            details.push(t(`now.tou.${exec.tou}`));
             tone = exec.tou === "in_sync" ? "ok" : "warn";
         } else if (exec.state === "held") {
-            const why = exec.held.map((h) => tOr(`now.held.${h}`, "now.held.unknown")).join(", ");
-            text = `${t("now.exec.held")}: ${why}`;
+            text = t("now.exec.held");
+            details.push(exec.held.map((h) => tOr(`now.held.${h}`, "now.held.unknown")).join(", "));
             tone = "warn";
         } else {
             text = t(`now.exec.${exec.state}`);
         }
+        if (time) details.push(t("now.read_at", { time }));
         let note: string | null = null;
         if (exec.auto_pending && this.payload.mode === "auto" && exec.state !== "off") {
             const why = tOr(
@@ -162,7 +195,7 @@ export class VoltemsNowCard extends PayloadCard {
             );
             note = t("now.auto_pending", { why });
         }
-        return { text: read ? `${text} (${read})` : text, tone, note };
+        return { text, tone, detail: details.join(" · "), note };
     }
 
     /** AUTO's plan against plain self-use, when AUTO runs (20.12 review). */
@@ -171,34 +204,43 @@ export class VoltemsNowCard extends PayloadCard {
         const value = auto?.vs_baseline_pln;
         if (this.payload.mode !== "auto" || value == null || !auto?.horizon_end) return nothing;
         const end = formatTime(auto.horizon_end, true);
-        const amount = formatMoney(value, { locale: this.locale, sign: "both" });
-        return html`${chip(mdiScaleBalance)}
-            <span class="name">${t("now.vs_baseline_label")}</span>
-            <span class=${`val wrap ${value > 0 ? "ok" : ""}`}
-                >${t("now.vs_baseline", { value: amount, end })}</span
-            >`;
+        return row(
+            chip(mdiScaleBalance),
+            t("now.vs_baseline_label"),
+            formatMoney(value, { locale: this.locale, sign: "both" }),
+            value > 0 ? "ok" : "",
+            t("now.vs_baseline_until", { end }),
+        );
     }
 
     override render() {
         const { mode, control_enabled } = this.payload;
         const exec = this.execution();
+        const controlChip = html`<span class=${`chip ${control_enabled ? "on" : ""}`}
+            ><voltems-icon .path=${control_enabled ? mdiShieldCheckOutline : mdiEyeOutline}></voltems-icon
+        ></span>`;
         return html`<voltems-card heading=${t("now.title")}>
             <div class="rows">
-                ${chip(mode === "auto" ? mdiRobotOutline : mdiCalendarClockOutline)}
-                <span class="name">${t("now.mode_label")}</span>
-                <span class="val">${t(`now.mode_short.${mode}`)}</span>
-                <span class=${`chip ${control_enabled ? "on" : ""}`}
-                    ><voltems-icon .path=${control_enabled ? mdiShieldCheckOutline : mdiEyeOutline}></voltems-icon
-                ></span>
-                <span class="name">${t("now.control_label")}</span>
-                <span class=${`val ${control_enabled ? "ok" : "muted"}`}
-                    >${t(`now.control_short.${control_enabled ? "on" : "off"}`)}</span
-                >
+                ${row(
+                    chip(mode === "auto" ? mdiRobotOutline : mdiCalendarClockOutline),
+                    t("now.mode_label"),
+                    t(`now.mode_short.${mode}`),
+                )}
+                ${row(
+                    controlChip,
+                    t("now.control_label"),
+                    t(`now.control_short.${control_enabled ? "on" : "off"}`),
+                    control_enabled ? "ok" : "muted",
+                )}
                 ${
                     exec
-                        ? html`${chip(mdiSolarPowerVariantOutline)}
-                              <span class="name">${t("now.inverter_label")}</span>
-                              <span class=${`val wrap ${exec.tone}`}>${exec.text}</span>`
+                        ? row(
+                              chip(mdiSolarPowerVariantOutline),
+                              t("now.inverter_label"),
+                              exec.text,
+                              `wrap ${exec.tone}`,
+                              exec.detail || null,
+                          )
                         : nothing
                 }
                 ${this.vsBaseline()}
@@ -243,10 +285,9 @@ export class VoltemsNowCard extends PayloadCard {
             .val.warn {
                 color: var(--vem-warning);
             }
-            /* The inverter row may be a sentence: it wraps instead of overflowing at 360 px. */
+            /* "czeka na pierwszą wysyłkę" wraps instead of overflowing at 320 px. */
             .val.wrap {
                 white-space: normal;
-                text-align: right;
             }
             .note {
                 margin-top: var(--vem-space-3);
@@ -313,11 +354,7 @@ export class VoltemsTemperaturesCard extends PayloadCard {
         ];
         return html`<voltems-card .heading=${t("temps.title")}>
             <div class="rows">
-                ${items.map(
-                    (i) => html`${chip(i.icon, i.tone)}
-                        <span class="name">${i.label}</span>
-                        <span class="val">${i.value}</span>`,
-                )}
+                ${items.map((i) => row(chip(i.icon, i.tone), i.label, i.value))}
             </div>
             ${s?.fault ? html`<p class="fault">${t("temps.fault", { fault: s.fault })}</p>` : nothing}
         </voltems-card>`;

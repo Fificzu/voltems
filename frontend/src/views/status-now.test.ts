@@ -57,14 +57,13 @@ async function text(p: ConfiguredPayload): Promise<string> {
 describe("the Now card says what the inverter runs (docs/12 pt 1)", () => {
     it("shows the confirmed work mode and the program sync", async () => {
         const out = await text(payload({}));
-        expect(out).toContain("Falownik");
-        expect(out).toContain("Selling First · program zgodny");
+        expect(out).toContain("Falownik Selling First program zgodny · odczyt");
     });
 
     it("never reads as control before the first send or while held", async () => {
         expect(await text(payload({ state: "not_armed" }))).toContain("czeka na pierwszą wysyłkę");
         const held = await text(payload({ state: "held", held: ["data_not_ok", "something_new"] }));
-        expect(held).toContain("wstrzymane: nieaktualne dane z falownika, inna przyczyna");
+        expect(held).toContain("wstrzymane nieaktualne dane z falownika, inna przyczyna · odczyt");
     });
 
     it("says why AUTO's newer plan waits", async () => {
@@ -79,9 +78,24 @@ describe("the Now card says what the inverter runs (docs/12 pt 1)", () => {
             payload({}, { vs_baseline_pln: 8.16, horizon_end: "2026-12-21T23:00:00Z" }),
         );
         expect(out).toContain("AUTO vs bez sterowania");
-        expect(out).toContain("+8,16 zł do");
+        expect(out).toContain("+8,16 zł plan do");
         expect(await text(payload({}, { vs_baseline_pln: null }))).not.toContain(
             "AUTO vs bez sterowania",
         );
+    });
+
+    it("lays out each row on its own, the details under the value (mobile 20.12)", async () => {
+        const el = document.createElement("voltems-now-card") as VoltemsNowCard;
+        el.payload = payload({}, { vs_baseline_pln: 7.4, horizon_end: "2026-12-21T23:00:00Z" });
+        el.locale = "pl";
+        document.body.appendChild(el);
+        await el.updateComplete;
+        const rows = [...(el.shadowRoot?.querySelectorAll(".rows > .row") ?? [])];
+        expect(rows).toHaveLength(4);
+        const inverter = rows[2];
+        expect(inverter?.querySelector(".val")?.textContent?.trim()).toBe("Selling First");
+        expect(inverter?.querySelector(".detail")?.textContent).toContain("program zgodny");
+        expect(rows[3]?.querySelector(".val")?.textContent?.trim()).toBe("+7,40 zł");
+        el.remove();
     });
 });
