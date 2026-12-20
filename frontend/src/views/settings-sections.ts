@@ -12,8 +12,7 @@ import {
     mdiThermometer,
     mdiTuneVariant,
 } from "@mdi/js";
-import { lookup, t } from "../i18n/i18n";
-import pl from "../i18n/pl.json";
+import { t, tOr } from "../i18n/i18n";
 import { formatPower, formatUpTo } from "../lib/format";
 import { storedTheme } from "../lib/theme";
 import type { AutoResponse, BackupSummary, NotifyView, SettingsView } from "../types/admin";
@@ -75,10 +74,9 @@ function num(value: number): string {
     return formatUpTo(value, 1);
 }
 
-/** Preset name for display; unknown ids are shown as they are. */
+/** Preset name for display; an unknown id gets a generic name. */
 export function presetName(id: string): string {
-    const key = `settings.inverter.presets.${id}`;
-    return lookup(pl, key) === undefined ? id : t(key);
+    return tOr(`settings.inverter.presets.${id}`, "settings.inverter.presets.unknown");
 }
 
 /** One line under the section title ("32 kWh · rezerwa 20 %"); "" while loading. */

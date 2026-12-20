@@ -1,7 +1,6 @@
 import { css, html, LitElement } from "lit";
 import { defineOnce } from "../define";
-import { lookup, t } from "../i18n/i18n";
-import pl from "../i18n/pl.json";
+import { has, t } from "../i18n/i18n";
 import type { NavItem, ViewId } from "../lib/navigation";
 import "./voltems-icon";
 
@@ -38,8 +37,8 @@ export class VoltemsDock extends LitElement {
 
     /** The compact (phone) dock has ~66 px per item; long names get a short variant there. */
     private label(view: ViewId): string {
-        const short = this.compact ? lookup(pl, `nav_short.${view}`) : undefined;
-        return short ?? t(`nav.${view}`);
+        const short = `nav_short.${view}`;
+        return t(this.compact && has(short) ? short : `nav.${view}`);
     }
 
     /** Move the indicator under the active button (after layout). */

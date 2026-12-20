@@ -1,14 +1,20 @@
 import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-overlay";
 import { defineOnce } from "../define";
-import { lookup, t, uiLocale } from "../i18n/i18n";
-import pl from "../i18n/pl.json";
+import { t, tOr, uiLocale } from "../i18n/i18n";
 import { controls } from "../styles/controls";
 import type { BackupSummary } from "../types/admin";
 
 function reasonText(reason: string): string {
-    const key = `settings.backups.reason.${reason}`;
-    return lookup(pl, key) === undefined ? reason : t(key);
+    return tOr(`settings.backups.reason.${reason}`, "settings.backups.reason.other");
+}
+
+/** Names of the changed sections ("Bateria, Taryfa"); unknown ones read as "other settings". */
+export function sectionNames(changes: Record<string, string>): string {
+    const names = Object.keys(changes).map((key) =>
+        tOr(`settings.backups.section.${key}`, "settings.backups.section.other"),
+    );
+    return [...new Set(names)].join(", ");
 }
 
 /**
@@ -81,18 +87,22 @@ export class VoltemsSettingsBackups extends LitElement {
         const preview = this.preview;
         if (!preview) return nothing;
         if ("error" in preview) {
-            return html`<p class="note error">${t("settings.backups.import_error", { code: preview.error })}</p>`;
+            const reason = tOr(
+                `settings.backups.import_errors.${preview.error}`,
+                "settings.backups.import_errors.unknown",
+            );
+            return html`<p class="note error">${t("settings.backups.import_error", { reason })}</p>`;
         }
-        const sections = Object.keys(preview.changes);
+        const sections = sectionNames(preview.changes);
         return html`<p class="note">
                 ${
-                    sections.length
-                        ? t("settings.backups.import_preview", { sections: sections.join(", ") })
+                    sections
+                        ? t("settings.backups.import_preview", { sections })
                         : t("settings.backups.import_none")
                 }
             </p>
             ${
-                sections.length
+                sections
                     ? html`<div class="actions end">
                           <button
                               type="button"
@@ -121,7 +131,7 @@ export class VoltemsSettingsBackups extends LitElement {
                                   <span class="what">
                                       <strong>${reasonText(b.reason)}</strong>
                                       <span class="muted small">${this.time(b.created)} ·
-                                          ${Object.keys(b.changes).join(", ") || t("settings.backups.no_changes")}</span>
+                                          ${sectionNames(b.changes) || t("settings.backups.no_changes")}</span>
                                   </span>
                                   <button
                                       type="button"
@@ -175,7 +185,7 @@ export class VoltemsSettingsBackups extends LitElement {
                     confirm
                         ? html`<p>
                                   ${t("settings.backups.restore_confirm", {
-                                      sections: Object.keys(confirm.changes).join(", "),
+                                      sections: sectionNames(confirm.changes),
                                   })}
                               </p>
                               <div class="actions end">

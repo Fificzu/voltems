@@ -3,8 +3,7 @@ import "../components/voltems-card";
 import "../components/voltems-overlay";
 import "../components/voltems-segmented";
 import { defineOnce } from "../define";
-import { lookup, t, uiLocale } from "../i18n/i18n";
-import pl from "../i18n/pl.json";
+import { has, t, uiLocale } from "../i18n/i18n";
 import type { AuditList } from "../types/admin";
 import type { HomeAssistant } from "../types/hass";
 import type { VoltemsPayload } from "../types/payload";
@@ -20,10 +19,10 @@ const TYPES: Record<Filter, string[] | undefined> = {
     problems: ["data_issue", "error", "write", "txn"],
 };
 
-/** Event text from its i18n key and params; unknown keys fall back to the raw key. */
+/** Event text from its i18n key and params; an unknown key gets a generic text. */
 export function eventText(event: AuditEventPayload): string {
     const key = `log.event.${event.key}`;
-    if (lookup(pl, key) === undefined) return event.key;
+    if (!has(key)) return t("log.event.unknown");
     const params: Record<string, string | number> = {};
     for (const [name, value] of Object.entries(event.params)) params[name] = String(value);
     if (event.key === "arbitrage_changed") {

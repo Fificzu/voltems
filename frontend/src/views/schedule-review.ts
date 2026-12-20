@@ -1,8 +1,7 @@
 import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-card";
 import { defineOnce } from "../define";
-import { lookup, t, uiLocale } from "../i18n/i18n";
-import pl from "../i18n/pl.json";
+import { t, tOr, uiLocale } from "../i18n/i18n";
 import { formatNumber } from "../lib/format";
 import type { AutoReview, ReviewDay } from "../types/admin";
 import type { HomeAssistant } from "../types/hass";
@@ -16,8 +15,7 @@ function percent(value: number | null): string {
 }
 
 function reasonText(reason: string): string {
-    const key = `schedule.review.reason.${reason}`;
-    return lookup(pl, key) === undefined ? reason : t(key);
+    return tOr(`schedule.review.reason.${reason}`, "schedule.review.reason.other");
 }
 
 /**

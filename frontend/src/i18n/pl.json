@@ -132,7 +132,9 @@
         "field_status": "{field}: {status}",
         "stale": "Brak nowych danych z falownika od ponad 2 minut.",
         "not_numeric": "{field}: wartość nie jest liczbą.",
-        "out_of_range": "{field}: wartość poza zakresem."
+        "out_of_range": "{field}: wartość poza zakresem.",
+        "unknown": "Nieznany problem z danymi falownika (szczegóły w dzienniku).",
+        "unknown_field": "Pole falownika"
     },
     "field": {
         "battery_soc": "SOC baterii",
@@ -154,7 +156,8 @@
         "wrong_unit": "zła jednostka",
         "unknown_options": "nieznane wartości wyboru",
         "wrong_domain": "zły typ encji",
-        "missing_polarity": "nie wybrano znaku"
+        "missing_polarity": "nie wybrano znaku",
+        "unknown": "nieznany stan"
     },
     "prices": {
         "day": {
@@ -597,7 +600,8 @@
                 "normal_variant_missing": "Ustaw podłączenie odbiorów w Ustawieniach → Profile trybów.",
                 "slot_power_unknown": "Ustaw moc programów ToU w Ustawieniach → Profile trybów.",
                 "profiles_unreadable": "Brak odczytu prądów lub limitu eksportu z falownika: zapisz profile trybów w Ustawieniach.",
-                "invalid_settings": "Ustawienia AUTO są nieprawidłowe."
+                "invalid_settings": "Ustawienia AUTO są nieprawidłowe.",
+                "unknown": "AUTO nie może teraz policzyć planu (szczegóły w dzienniku)."
             },
             "reason_adopt": {
                 "first": "pierwszy plan",
@@ -647,7 +651,8 @@
                 "grid_sale": "sieć",
                 "reserve_short": "rezerwa",
                 "storm_reserve": "burza",
-                "horizon": "horyzont"
+                "horizon": "horyzont",
+                "other": "inne"
             }
         },
         "columns": {
@@ -776,7 +781,8 @@
             "control_restored": "Sterowanie VoltEMS przywrócone po restarcie lub przeładowaniu",
             "control_off_grid": "Zanik sieci: zapisy do falownika wstrzymane",
             "control_grid_unknown": "Nieznany stan połączenia z siecią: zapisy wstrzymane",
-            "control_grid_back": "Sieć wróciła: sterowanie wznowione"
+            "control_grid_back": "Sieć wróciła: sterowanie wznowione",
+            "unknown": "Zdarzenie bez opisu w tej wersji panelu."
         },
         "severity": {
             "info": "Info",
@@ -868,7 +874,23 @@
                 "auto_settings": "Ustawienia AUTO",
                 "notify": "Powiadomienia",
                 "before_restored": "Przed przywróceniem",
-                "before_imported": "Przed importem"
+                "before_imported": "Przed importem",
+                "other": "Zmiana ustawień"
+            },
+            "section": {
+                "inverter": "falownik",
+                "battery": "bateria",
+                "tariff": "taryfa",
+                "sell": "sprzedaż",
+                "solcast": "prognoza PV",
+                "dynamic_price": "cena dynamiczna",
+                "installation": "instalacja",
+                "profiles": "profile trybów",
+                "mode": "tryb",
+                "auto": "AUTO",
+                "notify": "powiadomienia",
+                "heating": "prognoza zużycia",
+                "other": "inne ustawienia"
             },
             "export": "Eksportuj do pliku",
             "export_secrets": "Dołącz klucz Solcast",
@@ -876,7 +898,15 @@
             "import_preview": "Import zmieni sekcje: {sections}.",
             "import_none": "Plik nie zmienia konfiguracji.",
             "import_apply": "Zastosuj import",
-            "import_error": "Nie można zaimportować pliku ({code}).",
+            "import_error": "Nie można zaimportować pliku: {reason}.",
+            "import_errors": {
+                "not_voltems": "to nie jest eksport VoltEMS",
+                "newer_schema": "plik pochodzi z nowszej wersji VoltEMS",
+                "incomplete": "w pliku brakuje części ustawień",
+                "invalid_mapping": "mapowanie falownika w pliku jest nieprawidłowe",
+                "invalid_schedule": "harmonogram w pliku jest nieprawidłowy",
+                "unknown": "plik jest nieprawidłowy"
+            },
             "applied": "Zastosowano. VoltEMS przeładuje się za chwilę."
         },
         "battery": {
@@ -1077,7 +1107,8 @@
                 "ha_solarman": "Solarman (ha-solarman)",
                 "lewa_reka": "ESPHome Lewa-Reka",
                 "custom": "Własne mapowanie",
-                "simulator": "Symulator voltems.pl"
+                "simulator": "Symulator voltems.pl",
+                "unknown": "Inny preset"
             },
             "demo": "W symulatorze falownik jest wirtualny: jego moc i prądy ustawiasz w pasku nad panelem."
         },
@@ -1116,7 +1147,8 @@
             "export_blocked": "Nadwyżka PV ładuje baterię: cena sprzedaży {sell} zł/kWh jest poniżej progu {min} zł.",
             "self_use": "Normalna praca: dom zasilany z PV i baterii (prąd z sieci kosztuje {buy} zł/kWh).",
             "reserve_hold": "Trzymam rezerwę {soc} % (tani dzień, dom zasilany z sieci).",
-            "reserve_charge": "Ładuję do rezerwy na dzień tani: {soc} %."
+            "reserve_charge": "Ładuję do rezerwy na dzień tani: {soc} %.",
+            "unknown": "Decyzja planera (bez opisu w tej wersji panelu)."
         },
         "detail": {
             "soc": "SOC {from} % → {to} %",

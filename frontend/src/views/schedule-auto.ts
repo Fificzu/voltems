@@ -2,8 +2,7 @@ import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-card";
 import "../components/voltems-overlay";
 import { defineOnce } from "../define";
-import { lookup, t, uiLocale } from "../i18n/i18n";
-import pl from "../i18n/pl.json";
+import { has, t, tOr, uiLocale } from "../i18n/i18n";
 import { formatNumber } from "../lib/format";
 import { planActionKey } from "../lib/schedule";
 import { controls } from "../styles/controls";
@@ -41,7 +40,7 @@ export function reasonText(
     time: (iso: string) => string = (iso) => iso,
 ): string {
     const key = `plan.reason.${hour.reason}`;
-    if (lookup(pl, key) === undefined) return hour.reason;
+    if (!has(key)) return t("plan.reason.unknown");
     const params: Record<string, string> = {};
     for (const [name, value] of Object.entries(hour.reason_params)) {
         if (typeof value === "number") params[name] = num(value);
@@ -118,11 +117,7 @@ export class VoltemsScheduleAuto extends LitElement {
             ${
                 auto.error
                     ? html`<p class="note error">
-                          ${
-                              lookup(pl, `schedule.auto.error.${auto.error}`) === undefined
-                                  ? auto.error
-                                  : t(`schedule.auto.error.${auto.error}`)
-                          }
+                          ${tOr(`schedule.auto.error.${auto.error}`, "schedule.auto.error.unknown")}
                       </p>`
                     : nothing
             }
