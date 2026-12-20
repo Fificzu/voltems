@@ -109,6 +109,8 @@ export class VoltemsPanel extends LitElement {
         super.connectedCallback();
         this.subscribe();
         this.resizeObserver.observe(this);
+        // Back in the page (HA keeps the panel element): watch the header again.
+        if (this.hasUpdated) void this.updateComplete.then(() => this.observeHeader());
         window.addEventListener(THEME_EVENT, this.onTheme);
         window.addEventListener("storage", this.onTheme);
     }
@@ -141,6 +143,10 @@ export class VoltemsPanel extends LitElement {
     }
 
     protected override firstUpdated(): void {
+        this.observeHeader();
+    }
+
+    private observeHeader(): void {
         const header = this.renderRoot.querySelector("voltems-header");
         if (header) this.headerObserver.observe(header);
     }

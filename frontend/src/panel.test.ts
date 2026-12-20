@@ -413,6 +413,16 @@ describe("voltems-panel", () => {
         expect(push).toHaveBeenCalledWith(null, "", "/voltems/schedule");
     });
 
+    it("watches the header again after the panel comes back (review 20.12, 5.11)", async () => {
+        const { el } = await mount(PAYLOAD);
+        const observer = (el as unknown as { headerObserver: ResizeObserver }).headerObserver;
+        const observe = vi.spyOn(observer, "observe");
+        el.remove();
+        document.body.appendChild(el);
+        await settle(el);
+        expect(observe).toHaveBeenCalledWith(deepQuery(el, "voltems-header"));
+    });
+
     it("desktop: the same dock with all seven views, no side column", async () => {
         const { el } = await mount(PAYLOAD, { narrow: false });
         const dock = deepQuery<HTMLElement>(el, "voltems-dock");

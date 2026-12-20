@@ -101,6 +101,8 @@ export class VoltemsViewSettings extends LitElement {
     declare busy: boolean;
 
     private loaded = false;
+    /** Reading the settings again after a save reloaded the entry; cleared when leaving. */
+    private reloadTimer: number | undefined;
 
     constructor() {
         super();
@@ -130,6 +132,8 @@ export class VoltemsViewSettings extends LitElement {
     }
 
     override disconnectedCallback(): void {
+        window.clearTimeout(this.reloadTimer);
+        this.reloadTimer = undefined;
         this.wideQuery.removeEventListener("change", this.onWide);
         window.removeEventListener(THEME_EVENT, this.onTheme);
         super.disconnectedCallback();
@@ -213,7 +217,11 @@ export class VoltemsViewSettings extends LitElement {
             if (!result) return;
             this.errors = { ...this.errors, [section]: result.errors };
             if (!result.saved) return;
-            window.setTimeout(() => void this.load(), RELOAD_MS);
+            window.clearTimeout(this.reloadTimer);
+            this.reloadTimer = window.setTimeout(() => {
+                this.reloadTimer = undefined;
+                void this.load();
+            }, RELOAD_MS);
         });
     }
 

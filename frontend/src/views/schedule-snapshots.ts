@@ -3,6 +3,7 @@ import "../components/voltems-card";
 import "../components/voltems-tou-table";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
+import { ActionErrors } from "../lib/action-errors";
 import { dateFormat } from "../lib/format";
 import { controls } from "../styles/controls";
 import type { HomeAssistant } from "../types/hass";
@@ -45,7 +46,6 @@ export class VoltemsScheduleSnapshots extends LitElement {
         list: { state: true },
         label: { state: true },
         busy: { state: true },
-        failed: { state: true },
     };
 
     declare hass: HomeAssistant | undefined;
@@ -54,7 +54,8 @@ export class VoltemsScheduleSnapshots extends LitElement {
     declare list: InverterSnapshot[] | undefined;
     declare label: string;
     declare busy: boolean;
-    declare failed: boolean;
+    /** Loading the list and saving a copy: each error next to it, with a retry. */
+    private readonly errors = new ActionErrors<"load" | "save">(this);
 
     constructor() {
         super();
@@ -64,38 +65,46 @@ export class VoltemsScheduleSnapshots extends LitElement {
         this.list = undefined;
         this.label = "";
         this.busy = false;
-        this.failed = false;
     }
 
     protected override updated(): void {
-        if (this.hass && this.list === undefined && !this.busy)
-            void this.call({ type: "voltems/tou/snapshots" });
+        if (this.hass && this.list === undefined && !this.busy) {
+            void this.errors.run("load", () => this.call({ type: "voltems/tou/snapshots" }));
+        }
     }
 
-    private async call(message: { type: string; label?: string }): Promise<void> {
+    /** Send and take the returned list; false when it failed (the list stays as it was). */
+    private async call(message: { type: string; label?: string }): Promise<boolean> {
         const hass = this.hass;
-        if (!hass) return;
+        if (!hass) return false;
         this.busy = true;
         try {
             const result = await hass.connection.sendMessagePromise<SnapshotList>(message);
             this.list = result.snapshots;
-            this.failed = false;
+            return true;
         } catch (err) {
             console.error("[voltems] inverter snapshot failed", err);
-            this.failed = true;
             this.list ??= [];
+            return false;
         } finally {
             this.busy = false;
         }
     }
 
+    /** A failed save keeps the label and says nothing was saved (it used to report success). */
     private save(): void {
-        void this.call({ type: "voltems/tou/snapshot", label: this.label.trim() }).then(() => {
+        void this.errors.run("save", async () => {
+            const saved = await this.call({
+                type: "voltems/tou/snapshot",
+                label: this.label.trim(),
+            });
+            if (!saved) return false;
             this.label = "";
             // The control checklist counts a fresh copy (D-105).
             this.dispatchEvent(
                 new CustomEvent("snapshot-saved", { bubbles: true, composed: true }),
             );
+            return true;
         });
     }
 
@@ -149,7 +158,8 @@ export class VoltemsScheduleSnapshots extends LitElement {
                     ${t("schedule.snapshots.save")}
                 </button>
             </div>
-            ${this.failed ? html`<p class="note error" role="alert">${t("schedule.error")}</p>` : nothing}
+            ${this.errors.render("save", { busy: this.busy })}
+            ${this.errors.render("load", { busy: this.busy, message: t("common.load_failed") })}
             ${
                 this.list?.length
                     ? html`<ul>

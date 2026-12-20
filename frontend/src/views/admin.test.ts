@@ -447,6 +447,31 @@ describe("inverter snapshots (D-094)", () => {
         expect(el.label).toBe("");
     });
 
+    it("a failed save keeps the label and reports no copy (review 20.12, 5.11)", async () => {
+        const mock = new ScheduleMock();
+        const calls: { type: string; [k: string]: unknown }[] = [];
+        const hass = hassWith(mock, calls);
+        const real = hass.connection.sendMessagePromise.bind(hass.connection);
+        hass.connection.sendMessagePromise = (async (msg: { type: string }) => {
+            if (msg.type === "voltems/tou/snapshot") throw new Error("offline");
+            return real(msg);
+        }) as typeof hass.connection.sendMessagePromise;
+        const el = document.createElement("voltems-schedule-snapshots") as VoltemsScheduleSnapshots;
+        el.hass = hass;
+        const saved = vi.fn();
+        el.addEventListener("snapshot-saved", saved);
+        document.body.appendChild(el);
+        await vi.waitFor(() => expect(el.list).toEqual([]));
+        el.label = "przed zmianą";
+        await el.updateComplete;
+        el.shadowRoot?.querySelector<HTMLButtonElement>(".btn.primary")?.click();
+        await vi.waitFor(() =>
+            expect(el.shadowRoot?.querySelector(".action-error")).not.toBeNull(),
+        );
+        expect(el.label).toBe("przed zmianą");
+        expect(saved).not.toHaveBeenCalled();
+    });
+
     it("needs every slot field to show the program", () => {
         const values = Object.fromEntries(
             [1, 2, 3, 4, 5, 6].flatMap((n) => [
