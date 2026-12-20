@@ -9,8 +9,12 @@ import { t } from "../i18n/i18n";
 import { currentIndex } from "../lib/prices";
 import type { HomeAssistant } from "../types/hass";
 import type { PricesResponse, VoltemsPayload } from "../types/payload";
-import "./prices-cards";
-import type { PricesDay } from "./prices-cards";
+import "./price-breakdown";
+import "./prices-best";
+import "./prices-ribbon";
+import "./prices-summary";
+import "./prices-table";
+import type { PricesDay } from "./rows-element";
 
 /** Hours as a chart + table (default) or as a bar list; remembered per browser (D-050). */
 type HoursView = "chart" | "list";
