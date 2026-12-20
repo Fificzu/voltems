@@ -1,10 +1,23 @@
-import { css, html, LitElement, nothing } from "lit";
+import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
+import { popOverlay, pushOverlay } from "../lib/overlay-history";
+
+/** The focused element, looking into shadow roots (the opener to return focus to). */
+function deepActiveElement(): HTMLElement | null {
+    let active = document.activeElement;
+    while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+    return active instanceof HTMLElement ? active : null;
+}
 
 /**
- * Bottom sheet (phone) or centred modal (`variant="modal"`). Closes on backdrop click and
- * Escape and fires `closed`. Focus moves into the dialog when opened and back when closed.
+ * Bottom sheet (phone) or centred modal (`variant="modal"`). Closes on backdrop click, Escape
+ * and "back" (Android gesture, browser button) and fires `closed`.
+ *
+ * A native modal `<dialog>` that fills the screen carries the backdrop and the box: the rest of
+ * the page (HA's sidebar too) is inert, Tab stays inside, Escape and back close only the topmost
+ * one. Focus moves into the box when opened and back to the opener when closed. Each open sheet
+ * owns a history entry (lib/overlay-history), so back closes it instead of leaving the screen.
  *
  * On a wide screen (>= 870 px) a sheet becomes a centred dialog of 680 px (chosen over
  * a right drawer, 16.11) with a sticky heading and close button, and the `footer` slot sticks
@@ -23,7 +36,9 @@ export class VoltemsOverlay extends LitElement {
     declare heading: string;
     /** Something is in the `footer` slot (an empty one takes no room). */
     declare footer: boolean;
-    private returnFocus: Element | null = null;
+    private opener: HTMLElement | null = null;
+    /** This sheet's history entry while it is open. */
+    private entry: number | undefined;
 
     constructor() {
         super();
@@ -37,8 +52,18 @@ export class VoltemsOverlay extends LitElement {
         this.footer = (event.target as HTMLSlotElement).assignedElements().length > 0;
     }
 
+    /** Escape closes this one only: a sheet opened from it is its descendant and stops it. */
     private readonly onKey = (event: KeyboardEvent): void => {
-        if (event.key === "Escape") this.close();
+        if (event.key !== "Escape") return;
+        event.preventDefault(); // no native cancel on top of it
+        event.stopPropagation();
+        this.close();
+    };
+
+    /** The browser's own close request (Escape elsewhere, the Android back gesture). */
+    private readonly onCancel = (event: Event): void => {
+        event.preventDefault();
+        this.close();
     };
 
     close(): void {
@@ -47,27 +72,55 @@ export class VoltemsOverlay extends LitElement {
         this.dispatchEvent(new CustomEvent("closed", { bubbles: true, composed: true }));
     }
 
-    protected override updated(changed: Map<string, unknown>): void {
+    protected override updated(changed: PropertyValues<this>): void {
         if (!changed.has("open")) return;
-        if (this.open) {
-            this.returnFocus = document.activeElement;
-            window.addEventListener("keydown", this.onKey);
-            this.renderRoot.querySelector<HTMLElement>("[role=dialog]")?.focus();
-        } else if (changed.get("open") === true) {
-            window.removeEventListener("keydown", this.onKey);
-            (this.returnFocus as HTMLElement | null)?.focus?.();
+        if (this.open) this.show();
+        else if (changed.get("open") === true) this.hide(true);
+    }
+
+    private show(): void {
+        const layer = this.renderRoot.querySelector("dialog");
+        if (!layer) return;
+        this.opener ??= deepActiveElement();
+        if (layer.open) layer.removeAttribute("open"); // reconnected: modal again
+        try {
+            layer.showModal();
+        } catch {
+            layer.setAttribute("open", ""); // not in a document yet: shown, not modal
         }
+        this.entry ??= pushOverlay(() => this.close());
+        this.renderRoot.querySelector<HTMLElement>(".dialog")?.focus();
+    }
+
+    private hide(restoreFocus: boolean): void {
+        if (this.entry !== undefined) popOverlay(this.entry);
+        this.entry = undefined;
+        const opener = this.opener;
+        this.opener = null;
+        if (restoreFocus && opener?.isConnected) opener.focus();
+    }
+
+    override connectedCallback(): void {
+        super.connectedCallback();
+        if (this.open && this.hasUpdated) void this.updateComplete.then(() => this.show());
     }
 
     override disconnectedCallback(): void {
-        window.removeEventListener("keydown", this.onKey);
+        this.hide(false);
         super.disconnectedCallback();
     }
 
     override render() {
         if (!this.open) return nothing;
-        return html`<div class="backdrop" @click=${this.close}></div>
-            <div class="dialog" role="dialog" aria-modal="true" aria-label=${this.heading} tabindex="-1">
+        return html`<dialog
+            class="layer"
+            aria-label=${this.heading}
+            @keydown=${this.onKey}
+            @cancel=${this.onCancel}
+            @close=${() => this.close()}
+        >
+            <div class="backdrop" @click=${this.close}></div>
+            <div class="dialog" tabindex="-1">
                 ${this.variant === "sheet" ? html`<div class="grabber" aria-hidden="true"></div>` : nothing}
                 <div class="head">
                     ${this.heading ? html`<h2>${this.heading}</h2>` : html`<span></span>`}
@@ -79,18 +132,34 @@ export class VoltemsOverlay extends LitElement {
                 <div class="foot">
                     <slot name="footer" @slotchange=${(e: Event) => this.onFooter(e)}></slot>
                 </div>
-            </div>`;
+            </div>
+        </dialog>`;
     }
 
     static override styles = css`
         :host {
+            display: contents;
+        }
+        /* The native dialog only fills the screen; .backdrop and .dialog look as before. */
+        .layer {
             position: fixed;
             inset: 0;
             z-index: 10;
-            display: none;
+            box-sizing: border-box;
+            width: 100%;
+            height: 100%;
+            max-width: none;
+            max-height: none;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: inherit;
+            overflow: hidden;
+            overscroll-behavior: contain;
         }
-        :host([open]) {
-            display: block;
+        .layer::backdrop {
+            background: transparent;
         }
         .backdrop {
             position: absolute;
@@ -107,6 +176,7 @@ export class VoltemsOverlay extends LitElement {
             outline: none;
             max-height: 85vh;
             overflow: auto;
+            overscroll-behavior: contain;
         }
         :host([variant="sheet"]) .dialog {
             left: 0;
@@ -123,7 +193,9 @@ export class VoltemsOverlay extends LitElement {
             transform: translate(-50%, -50%);
             border-radius: var(--vem-radius-card);
         }
+        /* Decorative: the sheet is not draggable. */
         .grabber {
+            pointer-events: none;
             width: 36px;
             height: 4px;
             margin: 0 auto var(--vem-space-3);

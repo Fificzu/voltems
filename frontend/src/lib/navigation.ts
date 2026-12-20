@@ -9,6 +9,7 @@ import {
     mdiNotebookOutline,
     mdiWeatherPartlyCloudy,
 } from "@mdi/js";
+import { afterOverlayBack, overlayOnTop } from "./overlay-history";
 
 export type ViewId =
     | "status"
@@ -72,9 +73,21 @@ export function pathForView(prefix: string, view: ViewId): string {
     return view === "status" ? prefix : `${prefix}/${view}`;
 }
 
-/** Navigate inside HA without a reload (same mechanism as HA's own `navigate()`). */
+/**
+ * Navigate inside HA without a reload (same mechanism as HA's own `navigate()`). The history
+ * entry of an open sheet (same URL, lib/overlay-history) is replaced rather than left under the
+ * new page, and a sheet's pending back lands first so it cannot undo the navigation.
+ */
 export function navigate(path: string, replace = false): void {
-    if (replace) window.history.replaceState(window.history.state, "", path);
-    else window.history.pushState(null, "", path);
-    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace } }));
+    afterOverlayBack(() => {
+        const sheet = overlayOnTop();
+        if (replace || sheet) {
+            window.history.replaceState(sheet ? null : window.history.state, "", path);
+        } else {
+            window.history.pushState(null, "", path);
+        }
+        window.dispatchEvent(
+            new CustomEvent("location-changed", { detail: { replace: replace || sheet } }),
+        );
+    });
 }

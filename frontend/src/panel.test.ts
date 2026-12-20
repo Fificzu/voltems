@@ -392,12 +392,25 @@ describe("voltems-panel", () => {
         const buttons = dock?.shadowRoot?.querySelectorAll("button") ?? [];
         expect(buttons.length).toBe(5);
 
+        const replace = vi.spyOn(window.history, "replaceState");
         (buttons[4] as HTMLButtonElement).click(); // more
         await settle(el);
         expect(deepQuery(el, "voltems-overlay[open]")).not.toBeNull();
+        // The sheet's own history entry: back closes it (review 20.12, 5.4).
+        expect(push).toHaveBeenCalledWith(
+            { voltemsOverlay: expect.any(Number) },
+            "",
+            location.href,
+        );
 
+        // Navigating from the open sheet replaces its entry instead of stacking on it.
         (buttons[1] as HTMLButtonElement).click(); // prices
-        expect(push).toHaveBeenCalledWith(null, "", "/voltems/prices");
+        expect(replace).toHaveBeenCalledWith(null, "", "/voltems/prices");
+        await settle(el);
+        expect(deepQuery(el, "voltems-overlay[open]")).toBeNull();
+
+        (buttons[2] as HTMLButtonElement).click(); // schedule: no sheet, a new entry
+        expect(push).toHaveBeenCalledWith(null, "", "/voltems/schedule");
     });
 
     it("desktop: the same dock with all seven views, no side column", async () => {
