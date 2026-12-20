@@ -49,10 +49,12 @@ class TodayMoney:
         }
 
 
+type Flows = Mapping[datetime, tuple[float | None, float | None]]
+
+
 def reconcile(
-    flows: Mapping[datetime, tuple[float, float]],
-    totals: tuple[float | None, float | None],
-) -> dict[datetime, tuple[float, float]]:
+    flows: Flows, totals: tuple[float | None, float | None]
+) -> dict[datetime, tuple[float | None, float | None]]:
     """Trim statistics to the inverter's daily counters (D-035).
 
     Recorder statistics take the last value published *before* midnight as the start, so the first
@@ -60,27 +62,36 @@ def reconcile(
     excess over the daily counter is removed from the earliest hours, where it originates. A
     shortfall (statistics lag up to ~5 min at the end) is left as is.
     """
-    result = {hour: [imp, exp] for hour, (imp, exp) in sorted(flows.items())}
+    result: dict[datetime, list[float | None]] = {
+        hour: [imp, exp] for hour, (imp, exp) in sorted(flows.items())
+    }
     for index, total in enumerate(totals):
         if total is None:
             continue
-        excess = sum(v[index] for v in result.values()) - total
+        excess = sum(v[index] or 0.0 for v in result.values()) - total
         for values in result.values():
+            value = values[index]
             if excess <= 0:
                 break
-            cut = min(values[index], excess)
-            values[index] -= cut
+            if value is None:
+                continue
+            cut = min(value, excess)
+            values[index] = value - cut
             excess -= cut
     return {hour: (v[0], v[1]) for hour, v in result.items()}
 
 
-def settle(
-    flows: Mapping[datetime, tuple[float, float]], prices: Mapping[datetime, PriceHour]
-) -> TodayMoney:
-    """Money of hourly (import, export) kWh at the hour's prices (pure)."""
+def settle(flows: Flows, prices: Mapping[datetime, PriceHour]) -> TodayMoney:
+    """Money of hourly (import, export) kWh at the hour's prices (pure).
+
+    An hour with one side unknown is left out and makes the result incomplete.
+    """
     bought = sold = bought_kwh = sold_kwh = 0.0
     complete = True
     for hour, (imported, exported) in flows.items():
+        if imported is None or exported is None:
+            complete = False
+            continue
         balance = imported - exported
         price = prices.get(hour)
         if balance > 0:
@@ -102,7 +113,7 @@ def settle(
 
 async def async_hourly_flows(
     hass: HomeAssistant, import_id: str, export_id: str, since: datetime
-) -> dict[datetime, tuple[float, float]]:
+) -> dict[datetime, tuple[float | None, float | None]]:
     """(import, export) kWh per hour since ``since`` from 5-minute statistics; {} w/o recorder."""
     if "recorder" not in hass.config.components:
         return {}
@@ -112,13 +123,13 @@ async def async_hourly_flows(
         statistics_during_period,
     )
 
-    def _query() -> dict[datetime, tuple[float, float]]:
+    def _query() -> dict[datetime, tuple[float | None, float | None]]:
         rows = statistics_during_period(
             hass, since, None, {import_id, export_id}, "5minute", {"energy": "kWh"}, {"change"}
         )
         return import_export(rows, import_id, export_id)
 
-    flows: dict[datetime, tuple[float, float]] = await get_instance(hass).async_add_executor_job(
-        _query
-    )
+    flows: dict[datetime, tuple[float | None, float | None]] = await get_instance(
+        hass
+    ).async_add_executor_job(_query)
     return flows

@@ -94,6 +94,13 @@ async def test_service_refreshes_money_from_statistics(
     assert service.today_money.bought_pln == pytest.approx(2.0 * 1.193715)
 
 
+def test_hour_with_one_side_unknown_is_skipped_and_marked() -> None:
+    # 17.12 review: missing export statistics read as 0 kWh exported and billed the import.
+    money = settle({H0: (1.0, None)}, {H0: _price(H0, 0.6, 0.5)})
+    assert money.bought_pln == 0
+    assert not money.complete
+
+
 def test_reconcile_trims_the_midnight_excess_from_the_first_hours() -> None:
     from custom_components.voltems.data.money import reconcile  # noqa: PLC0415
 

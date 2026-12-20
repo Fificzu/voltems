@@ -39,7 +39,8 @@ def test_import_export_skips_unknown_and_negative_changes() -> None:
     }
     assert import_export(rows, "imp", "exp") == {
         H10: (1.0, 0.4),
-        H10.replace(hour=11): (0.0, 0.6),
+        # No import statistics in that hour: unknown, not "nothing imported" (17.12 review).
+        H10.replace(hour=11): (None, 0.6),
     }
 
 

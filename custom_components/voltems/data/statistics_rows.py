@@ -39,16 +39,21 @@ def counter_changes(rows: Rows, ids: Sequence[str | None]) -> dict[datetime, lis
 
 def import_export(
     rows: Rows, import_id: str, export_id: str
-) -> dict[datetime, tuple[float, float]]:
-    """(import, export) kWh per hour; unknown and negative changes are skipped."""
-    sums: dict[datetime, list[float]] = {}
+) -> dict[datetime, tuple[float | None, float | None]]:
+    """(import, export) kWh per hour; unknown and negative changes are skipped.
+
+    A side without any known change in an hour is None, not 0 (17.12 review): an hour with
+    the import but no export statistics read as "nothing exported".
+    """
+    sums: dict[datetime, list[float | None]] = {}
     for index, statistic_id in enumerate((import_id, export_id)):
         for row in rows.get(statistic_id, []):
             change = row.get("change")
+            entry = sums.setdefault(_hour(row), [None, None])
             if change is None or change < 0:
                 continue
-            sums.setdefault(_hour(row), [0.0, 0.0])[index] += float(change)
-    return {hour: (v[0], v[1]) for hour, v in sums.items()}
+            entry[index] = (entry[index] or 0.0) + float(change)
+    return {hour: (v[0], v[1]) for hour, v in sums.items() if v != [None, None]}
 
 
 def hourly_changes(rows: Iterable[Mapping[str, Any]]) -> dict[datetime, float]:
