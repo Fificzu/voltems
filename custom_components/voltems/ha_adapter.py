@@ -24,6 +24,7 @@ from .adapter.mapping import (
     serial_from_identifiers,
 )
 from .adapter.preset import Preset
+from .adapter.tou import writable_entities
 
 
 def snapshot_of(state: State | None) -> EntitySnapshot | None:
@@ -57,6 +58,19 @@ def device_entities(hass: HomeAssistant, device_id: str) -> list[RegistryEntity]
         RegistryEntity(e.entity_id, e.unique_id, e.platform, e.disabled_by is not None)
         for e in er.async_entries_for_device(registry, device_id, include_disabled_entities=True)
     ]
+
+
+def foreign_writable(hass: HomeAssistant, mapping: InverterMapping) -> list[str]:
+    """Writable entities of the mapping that are not on its inverter device (D-107).
+
+    The guard writes every mapped writable entity; a field corrected to another device's
+    entity (options flow, import) would be written too (20.12 review). A mapping without a
+    device (Custom preset) writes nothing.
+    """
+    if mapping.device_id is None:
+        return []
+    own = {e.entity_id for e in device_entities(hass, mapping.device_id)}
+    return sorted(entity_id for entity_id in writable_entities(mapping) if entity_id not in own)
 
 
 def _owned_by(hass: HomeAssistant, device: dr.DeviceEntry, platform: str) -> bool:

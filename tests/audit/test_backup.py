@@ -118,6 +118,13 @@ async def test_export_and_import(
     assert entry.options[OPT_SOLCAST]["api_key"] == "secret-key"  # kept from the current config
     bad = await call(ws, "config/import", payload={"kind": "nope"})
     assert bad["error"]["code"] == "not_voltems"
+    # D-107, 20.12 review: an imported mapping writes only the inverter's own entities.
+    foreign = copy.deepcopy(exported)
+    fields = foreign["options"]["inverter"]["fields"]
+    fields["export_limit_power"] = {"entity_id": "number.other_device_limit"}
+    refused = await call(ws, "config/import", payload=foreign, confirm=True)
+    assert refused["error"]["code"] == "foreign_entities"
+    assert refused["error"]["message"] == "number.other_device_limit"
 
 
 async def test_diagnostics_redact_secrets(hass: HomeAssistant, sunsynk_device: str) -> None:

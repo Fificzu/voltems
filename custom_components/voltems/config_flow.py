@@ -64,7 +64,13 @@ from .data.prices import SellSettings
 from .data.solcast_source import DEFAULT_DAILY_BUDGET, MAX_DAILY_BUDGET, SolcastSettings
 from .data.tariff_form import parse_tariff
 from .data.tariffs import METER_CLOCKS, Catalog, TariffSelection, product_choices
-from .ha_adapter import candidate_devices, detect_preset, map_device, state_lookup
+from .ha_adapter import (
+    candidate_devices,
+    detect_preset,
+    foreign_writable,
+    map_device,
+    state_lookup,
+)
 from .i18n import async_lookup, async_t
 from .settings_logic import (
     async_solcast_settings,
@@ -217,10 +223,13 @@ class _SetupSteps(ConfigEntryBaseFlow):
         if user_input is not None:
             shown = mapping_from_form(preset, base, user_input)
             statuses = validate(shown, state_lookup(self.hass))
-            if features(shown, statuses).read:
+            if foreign_writable(self.hass, shown):
+                errors["base"] = "foreign_writable"  # D-107: only the inverter's own entities
+            elif features(shown, statuses).read:
                 self._mapping = shown
                 return await self._async_after_mapping(shown)
-            errors["base"] = read_error(shown, statuses)
+            else:
+                errors["base"] = read_error(shown, statuses)
 
         return self.async_show_form(
             step_id="fields",
@@ -256,6 +265,10 @@ class _SetupSteps(ConfigEntryBaseFlow):
             control=on if feats.control else off,
         )
         signs = await self._signs_note(mapping)
+        if foreign := foreign_writable(self.hass, mapping):
+            entities = ", ".join(foreign)
+            note = await async_t(self.hass, "mapping_foreign_writable", entities=entities)
+            signs = f"{signs}\n\n{note}"
         if custom:  # no value maps: ToU and control stay off whatever the entities (D-028)
             summary = f"{await async_t(self.hass, 'mapping_custom_read_only')}\n\n{summary}"
         if not lines:

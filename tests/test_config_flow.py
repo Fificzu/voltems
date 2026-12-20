@@ -174,6 +174,21 @@ async def test_unavailable_required_field_blocks_wizard(
     assert "Odczyt: niedostępne" in summary
 
 
+async def test_control_field_of_another_device_is_refused(
+    hass: HomeAssistant, sunsynk_device: str
+) -> None:
+    # D-107, 20.12 review: the guard writes every mapped writable entity; a field corrected
+    # to another device's entity would be written too.
+    result: Any = await _to_fields_step(hass, sunsynk_device)
+    hass.states.async_set("number.other_device_limit", "5000", {"min": 0, "max": 9000})
+    form = _suggested_form(result)
+    form["control"]["export_limit_power"] = "number.other_device_limit"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], form)
+    assert result["step_id"] == "fields"
+    assert result["errors"] == {"base": "foreign_writable"}
+    assert "number.other_device_limit" in result["description_placeholders"]["summary"]
+
+
 async def test_no_devices_found(hass: HomeAssistant) -> None:
     result: Any = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await hass.config_entries.flow.async_configure(

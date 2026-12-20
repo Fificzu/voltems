@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 import probatio as vol
 
+from .adapter.mapping import InverterMapping
 from .audit.backup import (
     ImportProblem,
     diff_sections,
@@ -23,8 +24,9 @@ from .audit.backup import (
 )
 from .audit.model import AuditEvent, EventType, Severity
 from .audit.notify import CATEGORIES, NotifySettings, available_targets
-from .const import DOMAIN, OPT_NOTIFY
+from .const import DOMAIN, OPT_INVERTER, OPT_NOTIFY
 from .coordinator import VoltemsConfigEntry, VoltemsRuntimeData
+from .ha_adapter import foreign_writable
 
 MAX_EVENTS: Final = 500
 
@@ -287,6 +289,11 @@ async def ws_config_import(
         options, schedule = validate_import(msg["payload"])
     except ImportProblem as err:
         connection.send_error(msg["id"], err.code, str(err))
+        return
+    # D-107: an imported mapping writes only the inverter's own entities (20.12 review).
+    foreign = foreign_writable(hass, InverterMapping.from_dict(options[OPT_INVERTER]))
+    if foreign:
+        connection.send_error(msg["id"], "foreign_entities", ", ".join(foreign))
         return
     merged = keep_secrets(options, entry.options)
     changes = diff_sections(strip_secrets(entry.options), strip_secrets(merged))
