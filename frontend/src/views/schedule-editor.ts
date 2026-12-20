@@ -186,6 +186,7 @@ export class VoltemsHourEditor extends LitElement {
                     {
                         min: 0,
                         step: 0.01,
+                        hint: t("schedule.editor.min_price_sell_hint"),
                     },
                 )}`;
         }

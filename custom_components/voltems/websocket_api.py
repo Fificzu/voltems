@@ -109,6 +109,9 @@ def build_payload(
             "mode": runtime.auto.mode,
             "revision": runtime.auto.revision,
             "error": runtime.auto.error,
+            # The adopted plan's value against plain self-use, for the Start view (20.12).
+            "vs_baseline_pln": (runtime.auto.snapshot or {}).get("vs_baseline_pln"),
+            "horizon_end": (runtime.auto.snapshot or {}).get("horizon_end"),
         },
         "stats": {"revision": runtime.stats.revision},
     }

@@ -161,6 +161,8 @@ export interface ConfiguredPayload {
     features: { read: boolean; tou: boolean; control: boolean };
     mode: "manual" | "auto";
     control_enabled: boolean;
+    /** What VoltEMS can tell about the inverter now (20.12, docs/12 pt 1). */
+    execution?: ExecutionView;
     battery: { capacity_kwh: number; reserve_soc: number; soc_min: number };
     state: InverterStatePayload | null;
     today: TodayPayload | null;
@@ -169,8 +171,33 @@ export interface ConfiguredPayload {
     /** Physical ToU watch (D-066): revision moves on every real change. */
     tou?: { revision: number; status: "in_sync" | "out_of_sync" | "no_expected" | "unreadable" };
     /** AUTO planner (D-073). */
-    auto?: { mode: "manual" | "auto"; revision: number; error: string | null };
+    auto?: {
+        mode: "manual" | "auto";
+        revision: number;
+        error: string | null;
+        /** The adopted plan's gain over plain self-use and the end of its horizon (20.12). */
+        vs_baseline_pln?: number | null;
+        horizon_end?: string | null;
+    };
     stats?: { revision: number };
+}
+
+export interface ExecutionView {
+    /** off: control off (AUTO only proposes); not_armed: before the first send; held: nothing
+     * automatic now (see held); active. */
+    state: "off" | "not_armed" | "held" | "active";
+    held: string[];
+    tou: "in_sync" | "out_of_sync" | "no_expected" | "unreadable";
+    /** The work mode read from the inverter (canonical, e.g. selling_first). */
+    work_mode: string | null;
+    read_at: string | null;
+    applied_source: "auto" | "manual" | null;
+    applied_at: string | null;
+    last_send_ok: boolean | null;
+    last_send_at: string | null;
+    /** AUTO's adopted schedule differs from the sent one; auto_decision says why it waits. */
+    auto_pending: boolean;
+    auto_decision: string | null;
 }
 
 export interface UnconfiguredPayload {

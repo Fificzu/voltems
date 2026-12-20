@@ -6,7 +6,9 @@ import {
     mdiCurrentDc,
     mdiEyeOutline,
     mdiRobotOutline,
+    mdiScaleBalance,
     mdiShieldCheckOutline,
+    mdiSolarPowerVariantOutline,
     mdiTransmissionTower,
     mdiTransmissionTowerExport,
 } from "@mdi/js";
@@ -16,8 +18,8 @@ import "../components/voltems-icon";
 import "../components/voltems-price-gauge";
 import { splitUnit } from "../components/voltems-stat-tile";
 import { defineOnce } from "../define";
-import { t } from "../i18n/i18n";
-import { formatPrice, formatTemperature } from "../lib/format";
+import { t, tOr } from "../i18n/i18n";
+import { dateFormat, formatMoney, formatPrice, formatTemperature } from "../lib/format";
 import { dayStats } from "../lib/prices";
 import type { PriceRow } from "../types/payload";
 import { PayloadCard } from "./status-cards";
@@ -30,6 +32,14 @@ interface PriceLine {
     value: number | null;
     min: number | null;
     max: number | null;
+}
+
+/** "14:05", or "pt 06:00" with the weekday (browser time zone, like the rest of Start). */
+function formatTime(iso: string, withDay = false): string {
+    const options: Intl.DateTimeFormatOptions = withDay
+        ? { weekday: "short", hour: "2-digit", minute: "2-digit" }
+        : { hour: "2-digit", minute: "2-digit" };
+    return dateFormat(options).format(new Date(iso));
 }
 
 /** Icon in a small rounded chip, as in the rows of both cards. */
@@ -123,8 +133,55 @@ export class VoltemsNowCard extends PayloadCard {
         ></voltems-price-gauge>`;
     }
 
+    /** "Falownik": what VoltEMS can confirm, not just the switch (docs/12 pt 1). */
+    private execution(): { text: string; tone: string; note: string | null } | null {
+        const exec = this.payload.execution;
+        if (!exec) return null;
+        const time = exec.read_at ? formatTime(exec.read_at) : null;
+        const read = time ? t("now.read_at", { time }) : null;
+        let text: string;
+        let tone = "muted";
+        if (exec.state === "active") {
+            const mode = exec.work_mode
+                ? tOr(`schedule.work_mode.${exec.work_mode}`, "now.exec.active_unknown")
+                : t("now.exec.active_unknown");
+            text = `${mode} · ${t(`now.tou.${exec.tou}`)}`;
+            tone = exec.tou === "in_sync" ? "ok" : "warn";
+        } else if (exec.state === "held") {
+            const why = exec.held.map((h) => tOr(`now.held.${h}`, "now.held.unknown")).join(", ");
+            text = `${t("now.exec.held")}: ${why}`;
+            tone = "warn";
+        } else {
+            text = t(`now.exec.${exec.state}`);
+        }
+        let note: string | null = null;
+        if (exec.auto_pending && this.payload.mode === "auto" && exec.state !== "off") {
+            const why = tOr(
+                `now.auto_decision.${exec.auto_decision ?? "unknown"}`,
+                "now.auto_decision.unknown",
+            );
+            note = t("now.auto_pending", { why });
+        }
+        return { text: read ? `${text} (${read})` : text, tone, note };
+    }
+
+    /** AUTO's plan against plain self-use, when AUTO runs (20.12 review). */
+    private vsBaseline(): TemplateResult | typeof nothing {
+        const auto = this.payload.auto;
+        const value = auto?.vs_baseline_pln;
+        if (this.payload.mode !== "auto" || value == null || !auto?.horizon_end) return nothing;
+        const end = formatTime(auto.horizon_end, true);
+        const amount = formatMoney(value, { locale: this.locale, sign: "both" });
+        return html`${chip(mdiScaleBalance)}
+            <span class="name">${t("now.vs_baseline_label")}</span>
+            <span class=${`val wrap ${value > 0 ? "ok" : ""}`}
+                >${t("now.vs_baseline", { value: amount, end })}</span
+            >`;
+    }
+
     override render() {
         const { mode, control_enabled } = this.payload;
+        const exec = this.execution();
         return html`<voltems-card heading=${t("now.title")}>
             <div class="rows">
                 ${chip(mode === "auto" ? mdiRobotOutline : mdiCalendarClockOutline)}
@@ -137,7 +194,16 @@ export class VoltemsNowCard extends PayloadCard {
                 <span class=${`val ${control_enabled ? "ok" : "muted"}`}
                     >${t(`now.control_short.${control_enabled ? "on" : "off"}`)}</span
                 >
+                ${
+                    exec
+                        ? html`${chip(mdiSolarPowerVariantOutline)}
+                              <span class="name">${t("now.inverter_label")}</span>
+                              <span class=${`val wrap ${exec.tone}`}>${exec.text}</span>`
+                        : nothing
+                }
+                ${this.vsBaseline()}
             </div>
+            ${exec?.note ? html`<p class="label note">${exec.note}</p>` : nothing}
             ${this.renderPrices()}
         </voltems-card>`;
     }
@@ -173,6 +239,14 @@ export class VoltemsNowCard extends PayloadCard {
             }
             .val.ok {
                 color: var(--vem-ok);
+            }
+            .val.warn {
+                color: var(--vem-warning);
+            }
+            /* The inverter row may be a sentence: it wraps instead of overflowing at 360 px. */
+            .val.wrap {
+                white-space: normal;
+                text-align: right;
             }
             .note {
                 margin-top: var(--vem-space-3);

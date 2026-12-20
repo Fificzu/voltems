@@ -61,6 +61,14 @@ export interface AutoPlan {
     loss_pln: number;
     reason: string;
     gain_pln: number | null;
+    /** End of the planned horizon (absent in plans adopted before 20.12). */
+    horizon_end?: string | null;
+    /** The fitted schedule and plain self-use replayed by the same model (minus the end value). */
+    fitted_cost?: number | null;
+    baseline_cost?: number | null;
+    /** baseline_cost - fitted_cost: what AUTO gains over Normal work all day. */
+    vs_baseline_pln?: number | null;
+    soc_end?: number | null;
     hours: PlannedHour[];
 }
 

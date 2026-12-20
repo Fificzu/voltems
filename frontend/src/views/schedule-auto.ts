@@ -4,10 +4,10 @@ import "../components/voltems-overlay";
 import { defineOnce } from "../define";
 import { has, t, tOr } from "../i18n/i18n";
 import { repeatedHourOffsets } from "../lib/dst";
-import { dateFormat, formatNumber, formatPrice } from "../lib/format";
+import { dateFormat, formatMoney, formatNumber, formatPrice } from "../lib/format";
 import { planActionKey } from "../lib/schedule";
 import { controls } from "../styles/controls";
-import type { AutoResponse, PlanAction, PlannedHour } from "../types/admin";
+import type { AutoPlan, AutoResponse, PlanAction, PlannedHour } from "../types/admin";
 import { headCell, priceCell, priceColumnStyles, priceLegend } from "./price-columns";
 
 const MODE_CLASS: Record<PlanAction, string> = {
@@ -104,6 +104,30 @@ export class VoltemsScheduleAuto extends LitElement {
         }).format(new Date(iso));
     }
 
+    /**
+     * The plan's money over its real range (20.12 review: the label said "until the end of
+     * tomorrow" whatever the horizon) and its gain over plain self-use, both from the fitted
+     * schedule replayed by one model. Plans adopted before 20.12 have only the planner's cost.
+     */
+    private renderValue(plan: AutoPlan) {
+        const cost = plan.fitted_cost ?? plan.cost;
+        const costText = plan.horizon_end
+            ? t("schedule.auto.cost", { cost: num(cost), end: this.time(plan.horizon_end, true) })
+            : t("schedule.auto.cost_legacy", { cost: num(cost) });
+        const gain = plan.vs_baseline_pln;
+        return html`<p class="cost">${costText}</p>
+            ${
+                gain == null
+                    ? nothing
+                    : html`<p class=${`meta ${gain > 0 ? "good" : ""}`}>
+                              ${t("schedule.auto.vs_baseline", {
+                                  value: formatMoney(gain, { sign: "both" }),
+                              })}
+                          </p>
+                          <p class="meta">${t("schedule.auto.vs_baseline_hint")}</p>`
+            }`;
+    }
+
     private renderSummary(auto: AutoResponse) {
         const plan = auto.plan;
         const adopt = plan
@@ -123,8 +147,18 @@ export class VoltemsScheduleAuto extends LitElement {
                     : nothing
             }
             ${
+                auto.error && plan && auto.checked_at
+                    ? html`<p class="note warn">
+                          ${t("schedule.auto.stale_plan", {
+                              checked: this.time(auto.checked_at, true),
+                              created: this.time(plan.created, true),
+                          })}
+                      </p>`
+                    : nothing
+            }
+            ${
                 plan
-                    ? html`<p class="cost">${t("schedule.auto.cost", { cost: num(plan.cost) })}</p>
+                    ? html`${this.renderValue(plan)}
                           <p class="meta">
                               ${t("schedule.auto.strategy", { strategy: t(`settings.auto.strategy.${plan.strategy}`) })}${
                                   plan.arbitrage && plan.arbitrage !== "off"
@@ -334,6 +368,10 @@ export class VoltemsScheduleAuto extends LitElement {
                 margin: var(--vem-space-1) 0;
                 font-size: 13px;
                 color: var(--vem-text-2);
+            }
+            .meta.good {
+                color: var(--vem-ok);
+                font-weight: 600;
             }
             .wide {
                 width: 100%;

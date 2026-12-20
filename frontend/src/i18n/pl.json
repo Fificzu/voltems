@@ -103,7 +103,45 @@
             "off": "wyłączone"
         },
         "no_prices": "Brak cen na tę godzinę.",
-        "gauge_aria": "Na tle dzisiejszych cen od {min} do {max} zł/kWh"
+        "gauge_aria": "Na tle dzisiejszych cen od {min} do {max} zł/kWh",
+        "inverter_label": "Falownik",
+        "exec": {
+            "off": "tylko podgląd",
+            "not_armed": "czeka na pierwszą wysyłkę",
+            "held": "wstrzymane",
+            "active": "{mode}",
+            "active_unknown": "steruje"
+        },
+        "tou": {
+            "in_sync": "program zgodny",
+            "out_of_sync": "program inny niż wysłany",
+            "no_expected": "brak wysłanego programu",
+            "unreadable": "programu nie da się odczytać"
+        },
+        "held": {
+            "off_grid": "praca bez sieci",
+            "grid_unknown": "nieznany stan sieci",
+            "data_not_ok": "nieaktualne dane z falownika",
+            "repair_paused": "naprawa wstrzymana (sprawdź Dziennik)",
+            "probe_active": "trwa zapis testowy",
+            "auto_paused": "AUTO wstrzymało wysyłki po błędach",
+            "auto_budget": "AUTO wyczerpało dzienny limit zapisów",
+            "unknown": "inna przyczyna"
+        },
+        "auto_pending": "AUTO ma nowszy plan: {why}.",
+        "auto_decision": {
+            "later": "zmiana dotyczy dalszych godzin, falownik dostanie ją przed czasem",
+            "too_soon": "czeka na odstęp 30 min od poprzedniej wysyłki",
+            "hour_edge": "czeka, aż miną pierwsze/ostatnie minuty godziny",
+            "budget": "wstrzymany, dzienny limit zapisów",
+            "paused": "wstrzymany po nieudanych wysyłkach",
+            "send": "wysyłka za chwilę",
+            "in_sync": "falownik ma już ten program",
+            "unknown": "czeka na wysyłkę"
+        },
+        "read_at": "odczyt {time}",
+        "vs_baseline_label": "AUTO vs bez sterowania",
+        "vs_baseline": "{value} do {end}"
     },
     "today": {
         "title": "Dziś",
@@ -507,7 +545,8 @@
                 "from_reserve": "Zakładam rezerwę na starcie ładowania (do tego czasu bateria się rozładuje). Popraw, jeśli wiesz lepiej."
             },
             "yes": "Tak",
-            "no": "Nie"
+            "no": "Nie",
+            "min_price_sell_hint": "Ten próg działa w trybie Manual. W AUTO o sprzedaży decyduje planer: liczy jej opłacalność i sprzedaje tylko energię z PV, nie z sieci."
         },
         "profiles": {
             "title": "Profile trybów",
@@ -631,7 +670,7 @@
             "loading": "Liczę plan...",
             "strategy": "Strategia: {strategy}",
             "arbitrage_on": "arbitraż: {mode}",
-            "cost": "Szacowany koszt do końca jutra: {cost} zł",
+            "cost": "Szacowany koszt do {end}: {cost} zł",
             "updated": "Plan z {time}",
             "merges": "Połączono zakresy {count}×, strata ok. {loss} zł",
             "instruction": "Instrukcja z planu",
@@ -675,7 +714,11 @@
                 "storm_reserve": "Alarm burzowy: każda godzina trzyma rezerwę na wypadek braku prądu.",
                 "fit_reserve_short": "Po połączeniu w 6 programów falownik nie utrzyma rezerwy. Sprawdź godziny oznaczone w planie.",
                 "fit_deviates": "Po połączeniu w 6 programów falownik odbiega od planu o ponad 5 pp. Oznaczone godziny pokazują SOC falownika."
-            }
+            },
+            "cost_legacy": "Szacowany koszt do końca planu: {cost} zł",
+            "vs_baseline": "Względem pracy bez sterowania (sama autokonsumpcja): {value}",
+            "vs_baseline_hint": "Ten sam model liczy oba warianty dla tych samych cen i prognoz, z wartością energii, która zostanie w baterii. To szacunek, nie kwota z rachunku.",
+            "stale_plan": "Nie udało się przeliczyć planu (ostatnia próba {checked}). Pokazany plan jest z {created}."
         },
         "topup": {
             "aria": "Ładowanie tylko do poziomu rezerwy",
@@ -838,7 +881,10 @@
             "control_off_grid": "Zanik sieci: zapisy do falownika wstrzymane",
             "control_grid_unknown": "Nieznany stan połączenia z siecią: zapisy wstrzymane",
             "control_grid_back": "Sieć wróciła: sterowanie wznowione",
-            "unknown": "Zdarzenie bez opisu w tej wersji panelu."
+            "unknown": "Zdarzenie bez opisu w tej wersji panelu.",
+            "control_disabled_safe_failed": "Sterowanie VoltEMS wyłączone, ale profil bezpieczny nie został wgrany ({status})",
+            "control_off_mapping_changed": "Mapowanie falownika zmienione: sterowanie nie zostało wznowione",
+            "sale_hour_not_planned": "Sprzedaż o {hour}:00 wstrzymana: aktualny plan AUTO jej nie przewiduje (cena {price} zł/kWh, SOC {soc} %)"
         },
         "severity": {
             "info": "Info",
@@ -961,7 +1007,8 @@
                 "incomplete": "w pliku brakuje części ustawień",
                 "invalid_mapping": "mapowanie falownika w pliku jest nieprawidłowe",
                 "invalid_schedule": "harmonogram w pliku jest nieprawidłowy",
-                "unknown": "plik jest nieprawidłowy"
+                "unknown": "plik jest nieprawidłowy",
+                "foreign_entities": "pola sterowania w pliku wskazują encje innego urządzenia niż falownik"
             },
             "applied": "Zastosowano. VoltEMS przeładuje się za chwilę."
         },
@@ -1107,7 +1154,8 @@
             "solcast_invalid_auth": "Solcast odrzucił klucz API.",
             "solcast_cannot_connect": "Nie udało się połączyć z Solcast. Spróbuj później.",
             "solcast_no_sites": "Na tym koncie Solcast nie ma żadnej instalacji.",
-            "solcast_invalid_budget": "Limit zapytań jest poza dozwolonym zakresem."
+            "solcast_invalid_budget": "Limit zapytań jest poza dozwolonym zakresem.",
+            "solcast_budget_below_sites": "Limit zapytań musi być co najmniej równy liczbie instalacji na koncie Solcast."
         },
         "save_status": {
             "saving": "Zapisuję...",
@@ -1194,7 +1242,7 @@
         },
         "reason": {
             "grid_charge": "Ładuję z sieci po {buy} zł/kWh, bo później prąd kosztuje do {later} zł/kWh.",
-            "battery_sell": "Sprzedaję z baterii po {sell} zł/kWh (próg {min} zł).",
+            "battery_sell": "Sprzedaję z baterii po {sell} zł/kWh: tak się opłaca bardziej niż trzymanie energii.",
             "pv_export": "Bateria jest na progu. Nadwyżka PV idzie do sieci po {sell} zł/kWh zamiast do baterii, bo to się bardziej opłaca niż zużycie jej później.",
             "hold": "Trzymam energię w baterii: teraz prąd kosztuje {buy} zł/kWh, później do {later} zł/kWh.",
             "hold_for_sale": "Trzymam energię w baterii na sprzedaż o {at} po {sell} zł/kWh.",

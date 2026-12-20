@@ -224,7 +224,13 @@ class Dispatcher:
             },
             "forecast": {"revision": engine.revision, "configured": True},
             "tou": {"revision": 0, "status": "no_expected"},
-            "auto": {"mode": engine.mode, "revision": self.auto_revision, "error": None},
+            "auto": {
+                "mode": engine.mode,
+                "revision": self.auto_revision,
+                "error": None,
+                "vs_baseline_pln": None,
+                "horizon_end": None,
+            },
             "stats": {"revision": engine.revision},
         }
 
