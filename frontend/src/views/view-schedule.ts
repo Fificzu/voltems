@@ -40,7 +40,7 @@ import type {
 } from "../types/schedule";
 import "./schedule-auto";
 import "./schedule-auto-preview";
-import { type AutoPreview, previewSummary } from "./schedule-auto-preview";
+import { type AutoPreview, previewSummary } from "../lib/auto-preview";
 import "./schedule-estimate";
 import "./schedule-editor";
 import "./schedule-instruction";

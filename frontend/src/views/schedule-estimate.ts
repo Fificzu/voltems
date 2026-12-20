@@ -2,9 +2,9 @@ import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-card";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
+import type { AutoSummary } from "../lib/auto-preview";
 import { formatMoney, formatNumber, formatPercent, numberFormat } from "../lib/format";
 import type { DraftEstimate } from "../types/schedule";
-import type { AutoSummary } from "./schedule-auto-preview";
 
 function kwh(value: number, locale?: string): string {
     return `${numberFormat(locale, 0, 1).format(value)} kWh`;

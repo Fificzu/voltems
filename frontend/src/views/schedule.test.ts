@@ -5,7 +5,7 @@ import type { VoltemsSegmented } from "../components/voltems-segmented";
 import type { HomeAssistant } from "../types/hass";
 import type { ConfiguredPayload } from "../types/payload";
 import "./view-schedule";
-import { previewDiffs, previewSummary } from "./schedule-auto-preview";
+import { previewDiffs, previewSummary } from "../lib/auto-preview";
 import type { VoltemsViewSchedule } from "./view-schedule";
 
 const PAYLOAD = {
@@ -368,7 +368,7 @@ describe("AUTO line states (18.11)", () => {
             schedule,
             hysteresis_pln: 0.2,
             estimate: { gain },
-        }) as unknown as import("./schedule-auto-preview").AutoPreview;
+        }) as unknown as import("../lib/auto-preview").AutoPreview;
 
     it("says the draft is AUTO's plan when they match", () => {
         expect(previewSummary(preview(4.81), 4.8, draft)?.state).toBe("same");
