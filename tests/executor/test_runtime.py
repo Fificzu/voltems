@@ -222,3 +222,14 @@ async def test_busy_lock_refuses() -> None:
     rig.lock.begin("tou")
     result = await rig.applier.async_apply(SELL, current(rig.inverter, rig.fields))
     assert result == RuntimeResult(RuntimeStatus.REJECTED, "busy")
+
+
+async def test_service_error_after_the_value_landed_is_rolled_back() -> None:
+    # 20.12 review: the export limit took the value but its call raised; it was not undone.
+    rig = Rig()
+    rig.inverter.apply_then_reject.add(rig.fields["export_limit_power"].entity_id)
+    result = await rig.apply(SELL)
+    assert result.status is RuntimeStatus.ROLLED_BACK
+    assert result.reason == "sink_error"
+    assert rig.state("export_limit_power") == "7500"
+    assert rig.state("work_mode") == "Zero Export"

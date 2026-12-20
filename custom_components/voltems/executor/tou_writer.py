@@ -276,6 +276,8 @@ class ToUWriter:
                 await self._apply(write, write.after, txn)
             except GuardRejected as err:
                 reason = err.reason.value
+                if err.maybe_written:
+                    done.append(write)  # the service was called: it may have landed
             except WindowNotOffered:
                 reason = TIME_WINDOW_STALE
             except ReadbackTimeout:

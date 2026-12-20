@@ -16,7 +16,12 @@ from custom_components.voltems.executor.guard import (
     TransactionLock,
     WriteSink,
 )
-from custom_components.voltems.executor.tou_writer import ToUWriter, TxnResult, TxnStatus
+from custom_components.voltems.executor.tou_writer import (
+    ToUWriter,
+    TxnResult,
+    TxnStatus,
+    plan_field_writes,
+)
 from custom_components.voltems.planner.model import SlotCharge, ToUProgram, ToUSlot
 
 from ..fakes.fake_inverter import FakeInverter
@@ -147,7 +152,21 @@ async def test_refusal_mid_transaction_rolls_back() -> None:
     assert result.status is TxnStatus.ROLLED_BACK
     assert result.reason == "sink_error"
     assert rig.inverter.program() == BEFORE
-    assert len(result.rolled_back) == len(result.written) == 3
+    # The failed call counts as possibly written (20.12 review): rolled back with the others.
+    assert len(result.rolled_back) == len(result.written) == 4
+
+
+async def test_service_error_after_the_value_landed_is_rolled_back() -> None:
+    # 20.12 review: a service that raised after the inverter took the value was not in
+    # "done", so it was never undone. Here it is the first write: before, REJECTED with the
+    # value left in the inverter.
+    rig = Rig(BEFORE)
+    plan = plan_field_writes(BEFORE, CURRENT_PROGRAM, rig.inverter.entities)
+    rig.inverter.apply_then_reject.add(plan[0].entity_id)
+    result = await rig.write(CURRENT_PROGRAM)
+    assert result.status is TxnStatus.ROLLED_BACK
+    assert result.reason == "sink_error"
+    assert rig.inverter.program() == BEFORE
 
 
 async def test_readback_timeout_rolls_back() -> None:
@@ -164,7 +183,9 @@ async def test_failed_rollback_is_reported_as_failed() -> None:
     rig.inverter.fail_after = 3  # third write ok, everything after (incl. rollback) fails
     result = await rig.write(CURRENT_PROGRAM)
     assert result.status is TxnStatus.FAILED
-    assert result.rolled_back == ()
+    # The three written fields could not be undone; only the failed call (never landed) is
+    # "rolled back" (it already shows its old value).
+    assert result.rolled_back == result.written[3:]
     assert rig.inverter.program() != BEFORE
 
 

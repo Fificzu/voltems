@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
 import pytest
 from pytest_homeassistant.common import async_mock_service
 
@@ -274,6 +275,21 @@ async def test_ha_sink_refuses_a_value_of_the_wrong_type(hass: HomeAssistant) ->
         )
     assert err.value.reason is Rejection.WRONG_TYPE
     assert not calls
+
+
+async def test_hanging_service_times_out_as_a_sink_error(hass: HomeAssistant) -> None:
+    # 20.12 review: a blocking call without a timeout held the lock (and the 60 s check)
+    # forever when the inverter's integration hung.
+    release = asyncio.Event()
+
+    async def hang(_call: ServiceCall) -> None:
+        await release.wait()
+
+    hass.services.async_register("number", "set_value", hang)
+    h = Harness(sink=HaServiceSink(hass, timeout=0.05))
+    assert await rejected(h, "number.deye_prog1_capacity", 30.0) is Rejection.SINK_ERROR
+    assert (h.events[-1].outcome, h.events[-1].detail) == (Rejection.SINK_ERROR.value, "timeout")
+    release.set()
 
 
 async def test_failing_service_is_a_sink_error(hass: HomeAssistant) -> None:

@@ -199,6 +199,18 @@ async def test_missing_readback_is_rolled_back() -> None:
     assert rig.lock.active is None
 
 
+async def test_service_error_after_the_value_landed_is_restored() -> None:
+    # 20.12 review: the call raised after the inverter took the test value: REJECTED left it.
+    rig = Rig()
+    before = rig.state(CAPACITY)
+    rig.inverter.apply_then_reject.add(CAPACITY)
+    result = await rig.runner.async_run(rig.plan("prog1_capacity", 35))
+    assert result.status is ProbeStatus.ROLLED_BACK
+    assert result.reason == "sink_error"
+    assert rig.state(CAPACITY) == before
+    assert rig.lock.active is None
+
+
 async def test_failed_restore_escalates() -> None:
     rig = Rig()
     rig.inverter.fail_after = 1  # the write goes through, the restore call fails

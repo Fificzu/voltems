@@ -267,6 +267,8 @@ class RuntimeApplier:
                 await self._apply(write, write.source_after, txn)
             except GuardRejected as err:
                 reason = err.reason.value
+                if err.maybe_written:
+                    done.append(write)  # the service was called: it may have landed
             except ReadbackTimeout:
                 done.append(write)  # may still land later: roll it back too
                 reason = "readback_timeout"

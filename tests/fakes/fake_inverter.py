@@ -11,7 +11,8 @@ Variant ``free_times`` (ha-solarman, ESPHome, D-158): start times are ``time`` e
 any value (``HH:MM:SS``), a slot's grid charge is a ``switch`` and each slot has a read-only
 ``Sell`` switch.
 
-Fault injection: ``reject`` (the write call raises), ``ignore`` (accepted, never applied),
+Fault injection: ``reject`` (the write call raises), ``apply_then_reject`` (applied, then the
+call raises; once per entity), ``ignore`` (accepted, never applied),
 ``fail_after`` (every write after the first N raises), ``stale_windows`` (writes land but the
 windows are never republished: the add-on missed HA's "online" status, D-128).
 """
@@ -107,6 +108,8 @@ class FakeInverter:
         self.window_delay = window_delay
         self.reject: set[str] = set()
         self.ignore: set[str] = set()
+        # Applied, then the call raises anyway (e.g. a timeout after the inverter took it).
+        self.apply_then_reject: set[str] = set()
         self.fail_after: int | None = None
         self.stale_windows = False
         self.calls: list[WriteRequest] = []
@@ -195,6 +198,11 @@ class FakeInverter:
             raise RuntimeError(msg)
         if request.entity_id in self.ignore:
             return
+        if request.entity_id in self.apply_then_reject:
+            self.apply_then_reject.discard(request.entity_id)  # once: the undo goes through
+            self._apply(request.entity_id, request.value)
+            msg = f"service call failed after applying {request.entity_id}"
+            raise RuntimeError(msg)
         self._later(self.delay, lambda: self._apply(request.entity_id, request.value))
 
     def _apply(self, entity_id: str, value: float | str | bool) -> None:

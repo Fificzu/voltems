@@ -357,18 +357,21 @@ class ProbeRunner:
             txn = self._lock.begin(TXN_KIND)
         except TransactionBusy:
             return ProbeResult(ProbeStatus.REJECTED, plan, "busy")
+        cause = "readback_timeout"
         try:
             confirmed = await self._write(plan, plan.after, txn)
         except GuardRejected as err:
-            self._lock.end(txn)
-            return ProbeResult(ProbeStatus.REJECTED, plan, err.reason.value)
+            if not err.maybe_written:
+                self._lock.end(txn)
+                return ProbeResult(ProbeStatus.REJECTED, plan, err.reason.value)
+            confirmed, cause = False, err.reason.value  # the service was called
         if not confirmed:
             # The value may still land later: restore it anyway.
             failed = await self._restore(plan, txn, force=True)
             self._lock.end(txn)
             if failed is None:
-                return ProbeResult(ProbeStatus.ROLLED_BACK, plan, "readback_timeout")
-            return ProbeResult(ProbeStatus.FAILED, plan, f"readback_timeout, restore: {failed}")
+                return ProbeResult(ProbeStatus.ROLLED_BACK, plan, cause)
+            return ProbeResult(ProbeStatus.FAILED, plan, f"{cause}, restore: {failed}")
         if plan.hold_min > 0:
             self._held = (plan, txn)
             return ProbeResult(ProbeStatus.HOLDING, plan)

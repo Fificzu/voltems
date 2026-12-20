@@ -17,6 +17,7 @@ or mocked HA services.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -33,6 +34,10 @@ from ..planner.model import parse_hmm
 
 WRITE_DOMAINS: Final = frozenset({"number", "select", "switch", "time"})
 DEFAULT_DAILY_LIMIT: Final = 200
+# A blocking service call that hangs (e.g. a stuck integration) would hold the transaction lock
+# and the 60 s check forever, with no sale stop: give up after this long (20.12 review). The
+# value may still land, so callers treat it like a readback timeout (rolled back).
+SERVICE_TIMEOUT: Final = 30.0
 # Writes unlocked since 15.11.2026 (D-094, D-112).
 # False makes every physical write impossible again (dry-run sink).
 WRITES_UNLOCKED: Final = True
@@ -76,6 +81,14 @@ class GuardRejected(Exception):
         self.reason = reason
         self.request = request
         self.detail = detail
+
+    @property
+    def maybe_written(self) -> bool:
+        """The service was called: the value may have reached the inverter (roll it back too).
+
+        Every other rejection happens before the call, so nothing was written.
+        """
+        return self.reason is Rejection.SINK_ERROR
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,14 +157,23 @@ class HaServiceSink:
     """E4b sink: the only HA service calls of the integration (07, D-094).
 
     The value is already checked by the guard against the entity's own attributes; the call is
-    blocking, so a failing service raises here and the guard records ``sink_error``.
+    blocking, so a failing service raises here and the guard records ``sink_error``. A call
+    that does not return within ``timeout`` raises too (``sink_error``, detail ``timeout``).
     """
 
-    def __init__(self, hass: HomeAssistant) -> None:
+    def __init__(self, hass: HomeAssistant, timeout: float = SERVICE_TIMEOUT) -> None:
         self._hass = hass
+        self._timeout = timeout
 
     async def async_write(self, request: WriteRequest) -> None:
-        """Call the write service of the entity's domain."""
+        """Call the write service of the entity's domain, at most ``timeout`` seconds."""
+        try:
+            async with asyncio.timeout(self._timeout):
+                await self._call(request)
+        except TimeoutError as err:
+            raise GuardRejected(Rejection.SINK_ERROR, request, "timeout") from err
+
+    async def _call(self, request: WriteRequest) -> None:
         target = {"entity_id": request.entity_id}
         domain = request.entity_id.split(".", 1)[0]
         value = request.value
