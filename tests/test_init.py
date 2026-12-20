@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import datetime
 import json
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from homeassistant.components.frontend import DATA_PANELS, EVENT_PANELS_UPDATED
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
@@ -21,6 +23,7 @@ from custom_components.voltems.adapter.preset import load_preset
 from custom_components.voltems.const import (
     DOMAIN,
     ISSUE_NOT_CONFIGURED,
+    ISSUE_TIME_ZONE,
     OPT_BATTERY,
     OPT_INVERTER,
     OPT_TARIFF,
@@ -30,7 +33,7 @@ from custom_components.voltems.const import (
 from custom_components.voltems.coordinator import VoltemsRuntimeData
 from custom_components.voltems.ha_adapter import map_device
 
-from .conftest import TARIFF_OPTIONS
+from .conftest import TARIFF_OPTIONS, async_setup_voltems
 
 BATTERY = {"capacity_kwh": 30, "reserve_soc": 20, "wear_cost_pln_kwh": 0.06, "cycles": 6000}
 
@@ -297,3 +300,27 @@ async def test_v4_entry_gains_the_grid_connection(hass: HomeAssistant, sunsynk_d
     assert entry.version == 5
     fields = entry.options[OPT_INVERTER]["fields"]
     assert fields["grid_connected"]["entity_id"] == "binary_sensor.deye_grid_connected"
+
+
+async def test_time_zone_other_than_poland_is_flagged_and_prices_stay_polish(
+    hass: HomeAssistant, bundle_dir: Path, sunsynk_device: str
+) -> None:
+    # 20.12 (Filip): prices, tariff zones and statistics run on Polish time whatever HA's time
+    # zone; another zone is flagged because the schedule's hours would not line up.
+    assert hass.config.time_zone != "Europe/Warsaw"  # the test default
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_TIME_ZONE)
+    assert issue is not None
+    assert issue.translation_placeholders == {"time_zone": hass.config.time_zone}
+    warsaw = ZoneInfo("Europe/Warsaw")
+    prices = entry.runtime_data.prices
+    # G12w (Enea): a workday is peak until 21:00 Polish time.
+    peak = prices.at(datetime(2026, 11, 18, 20, 30, tzinfo=warsaw))
+    cheap = prices.at(datetime(2026, 11, 18, 21, 30, tzinfo=warsaw))
+    assert peak is not None
+    assert cheap is not None
+    assert (peak.zone, cheap.zone) == ("peak", "offpeak")
+
+    await hass.config.async_set_time_zone("Europe/Warsaw")
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_TIME_ZONE) is None

@@ -22,6 +22,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from ..adapter.mapping import InverterMapping
+from ..const import PRICE_TZ
 from ..data.price_service import PriceService
 from ..data.rce import RceError, async_fetch_day, hourly, local_day_bounds
 from .model import (
@@ -82,7 +83,7 @@ class StatsService:
 
     @property
     def _tz(self) -> tzinfo:
-        return dt_util.get_default_time_zone()
+        return PRICE_TZ  # settled like the prices: Polish days
 
     # ── storage ────────────────────────────────────────────────────────
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Final
+from zoneinfo import ZoneInfo
 
 DOMAIN: Final = "voltems"
 
@@ -39,8 +40,14 @@ OPT_AUTO: Final = "auto"
 OPT_NOTIFY: Final = "notify"
 OPT_HEATING: Final = "heating"
 
+# Polish tariff zones, RCE days and the hourly settlement run on Polish time, whatever the time
+# zone of Home Assistant (20.12, Filip): in UTC the RCE day was never complete (92 of 96
+# quarters, refetched every 15 min) and the G12 zones moved by 1-2 h.
+PRICE_TZ: Final = ZoneInfo("Europe/Warsaw")
+
 # ── Repairs ──────────────────────────────────────────────────────────────
 ISSUE_NOT_CONFIGURED: Final = "not_configured"
+ISSUE_TIME_ZONE: Final = "time_zone"
 ISSUE_TARIFF_MISSING: Final = "tariff_missing"
 # Sign of a mapped power looks reversed (D-158): issue id = translation key.
 ISSUE_SIGN_PREFIX: Final = "sign_"

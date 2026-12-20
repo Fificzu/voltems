@@ -20,7 +20,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN
+from ..const import DOMAIN, PRICE_TZ
 from .rce import RceError, RceHour, async_fetch_day, expected_quarters, hourly, local_day_bounds
 
 _LOGGER = logging.getLogger(__name__)
@@ -125,7 +125,7 @@ class RceSource:
 
     @property
     def _tz(self) -> tzinfo:
-        return dt_util.get_default_time_zone()
+        return PRICE_TZ  # PSE publishes Polish days (D-039)
 
     async def async_load(self) -> None:
         """Restore the cache; a broken cache is dropped (refetched), never trusted partially."""

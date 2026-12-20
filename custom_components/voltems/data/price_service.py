@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 import logging
 from typing import Any, Final
 
@@ -20,7 +20,7 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN, OPT_DYNAMIC, OPT_SELL, OPT_TARIFF
+from ..const import DOMAIN, OPT_DYNAMIC, OPT_SELL, OPT_TARIFF, PRICE_TZ
 from ..payloads import TariffInfo, tariff_info
 from .dynamic_price import DynamicSettings, hourly_prices
 from .money import TodayMoney, async_hourly_flows, reconcile, settle
@@ -167,7 +167,7 @@ class PriceService:
         if self._money is None:
             return
         now = dt_util.utcnow()
-        since = dt_util.start_of_local_day(dt_util.as_local(now))
+        since = datetime.combine(now.astimezone(PRICE_TZ).date(), time(), PRICE_TZ)
         try:
             flows = await async_hourly_flows(self.hass, *self._money.energy_ids, since)
         except Exception:
@@ -200,7 +200,7 @@ class PriceService:
             state = self.hass.states.get(self.dynamic.entity_id)
             dynamic = hourly_prices(state.attributes) if state is not None else {}
         return PricingContext(
-            tz=dt_util.get_default_time_zone(),
+            tz=PRICE_TZ,  # tariff zones run on Polish time
             catalog=self.catalog,
             tariff=self.tariff,
             sell=self.sell,
@@ -218,7 +218,7 @@ class PriceService:
 
     def at(self, moment: datetime) -> PriceHour | None:
         """Row of the hour containing ``moment``."""
-        local = dt_util.as_local(moment)
+        local = moment.astimezone(PRICE_TZ)
         start = local.replace(minute=0, second=0, microsecond=0)
         for row in self.day(local.date()):
             if row.start <= start < row.start + timedelta(hours=1):

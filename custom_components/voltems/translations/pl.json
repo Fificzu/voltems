@@ -623,6 +623,10 @@
         }
     },
     "issues": {
+        "time_zone": {
+            "title": "VoltEMS: strefa czasowa Home Assistant to nie Polska",
+            "description": "Home Assistant ma strefę czasową {time_zone}. VoltEMS liczy ceny RCE, strefy taryfy i statystyki w czasie polskim (Europe/Warsaw), ale godziny harmonogramu i programów falownika są w strefie Home Assistant. Ustaw strefę Europe/Warsaw (Ustawienia → System → Ogólne), żeby godziny się zgadzały."
+        },
         "sign_grid_reversed": {
             "title": "VoltEMS: znak mocy sieci wygląda na odwrócony",
             "description": "Od kilku minut bilans PV + sieć + bateria zgadza się ze zużyciem domu tylko wtedy, gdy odwrócić znak mocy sieci. VoltEMS zakłada: dodatnia moc sieci to pobór (import). Sprawdź pole \"Moc sieci\" i jego polaryzację (Ustawienia → Urządzenia i usługi → VoltEMS → Konfiguruj → Falownik). Zgłoszenie zniknie samo, gdy bilans się zgodzi."

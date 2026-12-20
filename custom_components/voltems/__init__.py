@@ -27,6 +27,7 @@ from .const import (
     DOMAIN,
     ISSUE_NOT_CONFIGURED,
     ISSUE_TARIFF_MISSING,
+    ISSUE_TIME_ZONE,
     OPT_BATTERY,
     OPT_HEATING,
     OPT_INSTALLATION,
@@ -34,6 +35,7 @@ from .const import (
     OPT_MODE,
     OPT_SOLCAST,
     OPT_TARIFF,
+    PRICE_TZ,
     SIGNAL_UPDATE,
 )
 from .coordinator import ControlState, VoltemsConfigEntry, VoltemsCoordinator, VoltemsRuntimeData
@@ -122,6 +124,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoltemsConfigEntry) -> b
         entry.async_on_state_change(lambda: async_dispatcher_send(hass, SIGNAL_UPDATE))
     )
 
+    _check_time_zone(hass)
     mapping = load_mapping(entry)
     if mapping is not None and is_configured(entry):
         ir.async_delete_issue(hass, DOMAIN, ISSUE_NOT_CONFIGURED)
@@ -197,6 +200,27 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoltemsConfigEntry) -> b
             translation_key=ISSUE_NOT_CONFIGURED,
         )
     return True
+
+
+def _check_time_zone(hass: HomeAssistant) -> None:
+    """Flag a Home Assistant time zone other than Poland's in Repairs (20.12, Filip).
+
+    Prices, tariff zones and the settlement run on Polish time anyway; the schedule's hours and
+    the inverter's programs follow HA's time zone, so they would not line up.
+    """
+    if hass.config.time_zone == PRICE_TZ.key:
+        ir.async_delete_issue(hass, DOMAIN, ISSUE_TIME_ZONE)
+        return
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        ISSUE_TIME_ZONE,
+        is_fixable=False,
+        is_persistent=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=ISSUE_TIME_ZONE,
+        translation_placeholders={"time_zone": hass.config.time_zone},
+    )
 
 
 async def _async_start_prices(
@@ -308,6 +332,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     async_unregister_panel(hass)
     ir.async_delete_issue(hass, DOMAIN, ISSUE_NOT_CONFIGURED)
     ir.async_delete_issue(hass, DOMAIN, ISSUE_TARIFF_MISSING)
+    ir.async_delete_issue(hass, DOMAIN, ISSUE_TIME_ZONE)
     # HA unloads the entry first, which flushes the delayed saves: nothing writes them back.
     for key in REMOVED_WITH_ENTRY:
         await Store[dict[str, Any]](hass, 1, key).async_remove()
