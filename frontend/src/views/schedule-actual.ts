@@ -206,6 +206,7 @@ export class VoltemsScheduleActual extends LitElement {
                 margin: var(--vem-space-2) 0;
             }
             .arrow {
+                position: relative;
                 display: grid;
                 place-items: center;
                 width: 36px;
@@ -220,6 +221,13 @@ export class VoltemsScheduleActual extends LitElement {
             .arrow:disabled {
                 opacity: 0.35;
                 cursor: default;
+            }
+            /* 44 px to tap, the arrow still looks 36 px. */
+            .arrow::before {
+                content: "";
+                position: absolute;
+                inset: -4px;
+                border-radius: 50%;
             }
             .arrow voltems-icon {
                 --vem-icon-size: 28px;

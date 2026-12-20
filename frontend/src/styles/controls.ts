@@ -70,9 +70,16 @@ export const controls = css`
         background: transparent;
     }
     .btn.small {
+        position: relative;
         min-height: 32px;
         padding: 0 var(--vem-space-3);
         font-size: 13px;
+    }
+    /* 44 px to tap (WCAG 2.5.5), the button still looks 32 px. */
+    .btn.small::after {
+        content: "";
+        position: absolute;
+        inset: -6px 0;
     }
     .actions {
         display: flex;

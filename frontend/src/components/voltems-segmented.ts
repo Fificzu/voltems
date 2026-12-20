@@ -123,6 +123,15 @@ export class VoltemsSegmented extends LitElement {
             padding: 0 10px;
             font-size: 12px;
         }
+        /* 44 px to tap, the segment still looks 36 px (28 px when small). */
+        button::before {
+            content: "";
+            position: absolute;
+            inset: -4px 0;
+        }
+        :host([small]) button::before {
+            inset: -8px 0;
+        }
         :host([small]) voltems-icon {
             --vem-icon-size: 15px;
         }

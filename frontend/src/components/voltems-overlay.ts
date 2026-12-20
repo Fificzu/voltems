@@ -247,6 +247,7 @@ export class VoltemsOverlay extends LitElement {
                 border-top: 1px solid var(--vem-border);
             }
             .x {
+                position: relative;
                 display: inline-grid;
                 place-items: center;
                 width: 32px;
@@ -260,6 +261,13 @@ export class VoltemsOverlay extends LitElement {
             }
             .x:hover {
                 color: var(--vem-text);
+            }
+            /* 44 px to tap, the button still looks 32 px. */
+            .x::before {
+                content: "";
+                position: absolute;
+                inset: -6px;
+                border-radius: 50%;
             }
             :host([variant="sheet"]) .grabber {
                 display: none;

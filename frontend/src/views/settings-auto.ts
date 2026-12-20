@@ -169,7 +169,8 @@ export class VoltemsSettingsAuto extends LitElement {
 
     /** Cheap-day reserve (D-086): SOC kept on days wholly in the cheapest zone. */
     private renderReserve(d: AutoSettings) {
-        return html`<div class="field">
+        // A label: the whole row toggles, not only the 20 px box.
+        return html`<label class="field">
                 <span
                     >${t("settings.auto.reserve")}
                     <span class="hint">${t("settings.auto.reserve_hint")}</span></span
@@ -180,7 +181,7 @@ export class VoltemsSettingsAuto extends LitElement {
                     @change=${(e: Event) =>
                         this.patch({ reserve_enabled: (e.target as HTMLInputElement).checked })}
                 />
-            </div>
+            </label>
             ${
                 d.reserve_enabled
                     ? html`<label class="field">

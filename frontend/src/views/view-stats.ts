@@ -361,18 +361,36 @@ export class VoltemsViewStats extends LitElement {
             cursor: default;
         }
         .arrow {
+            position: relative;
             display: grid;
             place-items: center;
             width: 36px;
             height: 36px;
             padding: 0;
         }
+        /* 44 px to tap, the arrow still looks 36 px. */
+        .arrow::before {
+            content: "";
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+        }
         .arrow voltems-icon {
             --vem-icon-size: 28px;
         }
         .now {
+            position: relative;
             padding: 6px 12px;
             font-size: 13px;
+        }
+        /* 44 px to tap, the pill keeps its size. */
+        .now::before {
+            content: "";
+            position: absolute;
+            inset: -8px 0;
+        }
+        .now.narrow::before {
+            inset: -12px 0;
         }
         .now.narrow {
             display: none;
