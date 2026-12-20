@@ -126,3 +126,91 @@ describe("overlay (review 20.12, 5.4)", () => {
         expect(document.activeElement).toBe(opener);
     });
 });
+
+describe("pulling a phone sheet down (20.12)", () => {
+    /** Phone width unless `wide`; no reduced motion. */
+    function screen(wide = false) {
+        vi.spyOn(window, "matchMedia").mockImplementation(
+            (query: string) =>
+                ({ matches: wide && query.includes("min-width") }) as unknown as MediaQueryList,
+        );
+    }
+
+    function touch(target: Element, type: string, y: number, x = 10): TouchEvent {
+        const point = new Touch({ identifier: 1, target, clientX: x, clientY: y });
+        const event = new TouchEvent(type, {
+            touches: type === "touchend" ? [] : [point],
+            changedTouches: [point],
+            bubbles: true,
+            composed: true,
+            cancelable: true,
+        });
+        target.dispatchEvent(event);
+        return event;
+    }
+
+    /** Pulls from y=100 to y=100+dy in two moves and lets go; true when it closed. */
+    async function pull(el: VoltemsOverlay, dy: number, from: Element = box(el)) {
+        let closed = false;
+        el.addEventListener("closed", () => {
+            closed = true;
+        });
+        touch(from, "touchstart", 100);
+        const move = touch(from, "touchmove", 100 + dy / 2);
+        touch(from, "touchmove", 100 + dy);
+        touch(from, "touchend", 100 + dy);
+        await vi.advanceTimersByTimeAsync(250);
+        return { closed, prevented: move.defaultPrevented };
+    }
+
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    });
+
+    // Closing the sheets goes back in the fake history on a timer: let it land in this test.
+    afterEach(async () => {
+        document.body.innerHTML = "";
+        await vi.runAllTimersAsync();
+        vi.useRealTimers();
+    });
+
+    it("closes when pulled far, after sliding away", async () => {
+        fakeHistory();
+        screen();
+        const el = await overlay();
+        Object.defineProperty(box(el), "offsetHeight", { value: 400 });
+        const result = await pull(el, 160);
+        expect(result).toEqual({ closed: true, prevented: true });
+        expect(el.open).toBe(false);
+    });
+
+    it("springs back from a short, slow pull", async () => {
+        fakeHistory();
+        screen();
+        const el = await overlay();
+        Object.defineProperty(box(el), "offsetHeight", { value: 600 });
+        const result = await pull(el, 20);
+        expect(result.closed).toBe(false);
+        expect(box(el).style.transform).toBe("");
+        expect(el.open).toBe(true);
+    });
+
+    it("leaves the touch to the browser when the content is scrolled, on a slider or wide", async () => {
+        fakeHistory();
+        screen();
+        const el = await overlay();
+        // happy-dom has no layout: scrollTop is stubbed.
+        Object.defineProperty(box(el), "scrollTop", { value: 50, configurable: true });
+        expect(await pull(el, 300)).toEqual({ closed: false, prevented: false });
+        Object.defineProperty(box(el), "scrollTop", { value: 0, configurable: true });
+        const slider = document.createElement("input");
+        slider.type = "range";
+        el.appendChild(slider);
+        expect((await pull(el, 300, slider)).closed).toBe(false);
+        vi.restoreAllMocks();
+        fakeHistory();
+        screen(true);
+        expect((await pull(el, 300)).closed).toBe(false);
+        expect(el.open).toBe(true);
+    });
+});

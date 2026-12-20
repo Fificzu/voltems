@@ -2,6 +2,23 @@ import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
 import { popOverlay, pushOverlay } from "../lib/overlay-history";
+import { classify, releaseVelocity, shouldClose, startsOnControl } from "../lib/sheet-drag";
+
+/** Where a sheet stops being a phone sheet (the centred dialog below). */
+const WIDE = "(min-width: 870px)";
+/** How long the sheet takes to slide away or back after a drag. */
+const SETTLE_MS = 200;
+
+interface Drag {
+    startX: number;
+    startY: number;
+    atTop: boolean;
+    dragging: boolean;
+    offset: number;
+    lastY: number;
+    lastT: number;
+    velocity: number;
+}
 
 /** The focused element, looking into shadow roots (the opener to return focus to). */
 function deepActiveElement(): HTMLElement | null {
@@ -18,6 +35,9 @@ function deepActiveElement(): HTMLElement | null {
  * the page (HA's sidebar too) is inert, Tab stays inside, Escape and back close only the topmost
  * one. Focus moves into the box when opened and back to the opener when closed. Each open sheet
  * owns a history entry (lib/overlay-history), so back closes it instead of leaving the screen.
+ *
+ * On a phone the sheet follows a finger pulling it down (from the grabber or anywhere while its
+ * content is at the top) and closes when let go far or fast enough (lib/sheet-drag).
  *
  * On a wide screen (>= 870 px) a sheet becomes a centred dialog of 680 px (chosen over
  * a right drawer, 16.11) with a sticky heading and close button, and the `footer` slot sticks
@@ -39,6 +59,9 @@ export class VoltemsOverlay extends LitElement {
     private opener: HTMLElement | null = null;
     /** This sheet's history entry while it is open. */
     private entry: number | undefined;
+    /** The touch pulling the sheet down, while there is one. */
+    private drag: Drag | undefined;
+    private settleTimer: ReturnType<typeof setTimeout> | undefined;
 
     constructor() {
         super();
@@ -64,6 +87,97 @@ export class VoltemsOverlay extends LitElement {
     private readonly onCancel = (event: Event): void => {
         event.preventDefault();
         this.close();
+    };
+
+    private parts(): { box: HTMLElement; backdrop: HTMLElement } | null {
+        const box = this.renderRoot.querySelector<HTMLElement>(".dialog");
+        const backdrop = this.renderRoot.querySelector<HTMLElement>(".backdrop");
+        return box && backdrop ? { box, backdrop } : null;
+    }
+
+    private readonly onTouchStart = (event: TouchEvent): void => {
+        const touch = event.touches[0];
+        const parts = this.parts();
+        this.drag = undefined;
+        if (event.touches.length !== 1 || !touch || !parts) return;
+        if (this.variant !== "sheet" || window.matchMedia(WIDE).matches) return;
+        if (startsOnControl(event.composedPath())) return;
+        clearTimeout(this.settleTimer);
+        this.drag = {
+            startX: touch.clientX,
+            startY: touch.clientY,
+            atTop: parts.box.scrollTop <= 0,
+            dragging: false,
+            offset: 0,
+            lastY: touch.clientY,
+            lastT: event.timeStamp,
+            velocity: 0,
+        };
+    };
+
+    /** Not passive: a drag stops the browser from scrolling or overscrolling the page. */
+    private readonly onTouchMove = {
+        passive: false,
+        handleEvent: (event: TouchEvent): void => {
+            const drag = this.drag;
+            const touch = event.touches[0];
+            const parts = this.parts();
+            if (!drag || !touch || !parts) return;
+            const dx = touch.clientX - drag.startX;
+            const dy = touch.clientY - drag.startY;
+            if (!drag.dragging) {
+                const gesture = classify(dx, dy, drag.atTop);
+                if (gesture === "ignore") {
+                    this.drag = undefined;
+                    return;
+                }
+                // Down at the top: nothing to scroll, keep the browser from claiming the touch.
+                if (gesture === "pending") {
+                    if (drag.atTop && dy > Math.abs(dx) && event.cancelable) event.preventDefault();
+                    return;
+                }
+                drag.dragging = true;
+                parts.box.style.transition = "none";
+                parts.backdrop.style.transition = "none";
+            }
+            if (event.cancelable) event.preventDefault();
+            const elapsed = event.timeStamp - drag.lastT;
+            if (elapsed > 0) drag.velocity = (touch.clientY - drag.lastY) / elapsed;
+            drag.lastY = touch.clientY;
+            drag.lastT = event.timeStamp;
+            drag.offset = Math.max(0, dy);
+            const height = parts.box.offsetHeight || 1;
+            parts.box.style.transform = `translateY(${drag.offset}px)`;
+            parts.backdrop.style.opacity = String(1 - Math.min(1, drag.offset / height) * 0.8);
+        },
+    };
+
+    private readonly onTouchEnd = (event: TouchEvent): void => {
+        const drag = this.drag;
+        this.drag = undefined;
+        const parts = this.parts();
+        if (!drag?.dragging || !parts) return;
+        const velocity = releaseVelocity(drag.velocity, event.timeStamp - drag.lastT);
+        const closing =
+            event.type === "touchend" &&
+            shouldClose(drag.offset, velocity, parts.box.offsetHeight || 1);
+        if (closing && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            this.close();
+            return;
+        }
+        const ease = closing ? "ease-in" : "ease-out";
+        parts.box.style.transition = `transform ${SETTLE_MS}ms ${ease}`;
+        parts.backdrop.style.transition = `opacity ${SETTLE_MS}ms ${ease}`;
+        parts.box.style.transform = closing ? "translateY(100%)" : "";
+        parts.backdrop.style.opacity = closing ? "0" : "";
+        this.settleTimer = setTimeout(() => {
+            if (closing) {
+                this.close();
+                return;
+            }
+            parts.box.style.transition = "";
+            parts.backdrop.style.transition = "";
+        }, SETTLE_MS);
     };
 
     close(): void {
@@ -93,6 +207,8 @@ export class VoltemsOverlay extends LitElement {
     }
 
     private hide(restoreFocus: boolean): void {
+        clearTimeout(this.settleTimer);
+        this.drag = undefined;
         if (this.entry !== undefined) popOverlay(this.entry);
         this.entry = undefined;
         const opener = this.opener;
@@ -120,7 +236,14 @@ export class VoltemsOverlay extends LitElement {
             @close=${() => this.close()}
         >
             <div class="backdrop" @click=${this.close}></div>
-            <div class="dialog" tabindex="-1">
+            <div
+                class="dialog"
+                tabindex="-1"
+                @touchstart=${this.onTouchStart}
+                @touchmove=${this.onTouchMove}
+                @touchend=${this.onTouchEnd}
+                @touchcancel=${this.onTouchEnd}
+            >
                 ${this.variant === "sheet" ? html`<div class="grabber" aria-hidden="true"></div>` : nothing}
                 <div class="head">
                     ${this.heading ? html`<h2>${this.heading}</h2>` : html`<span></span>`}
@@ -193,9 +316,8 @@ export class VoltemsOverlay extends LitElement {
             transform: translate(-50%, -50%);
             border-radius: var(--vem-radius-card);
         }
-        /* Decorative: the sheet is not draggable. */
+        /* Decorative for screen readers; on a phone the sheet is pulled down by it (or anywhere). */
         .grabber {
-            pointer-events: none;
             width: 36px;
             height: 4px;
             margin: 0 auto var(--vem-space-3);
