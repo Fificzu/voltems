@@ -84,3 +84,11 @@ def test_min_interval_budget_and_failures() -> None:
     assert run(auto, failures=MAX_FAILURES) is AutoSend.PAUSED
     # Nothing due: no budget or pause episode is reported either.
     assert run(changed(20), failures=MAX_FAILURES) is AutoSend.LATER
+
+
+def test_interval_over_the_repeated_autumn_hour_is_real_time() -> None:
+    # 17.12 review: 02:50 (UTC+2) to 02:25 (UTC+1) is 35 min, but local times of one zone
+    # subtract as wall clock (-25 min): "too soon" for an hour.
+    first = datetime(2026, 10, 25, 2, 50, tzinfo=TZ)
+    second = datetime(2026, 10, 25, 2, 25, fold=1, tzinfo=TZ)
+    assert run(changed(2), now=second, last_send=first) is AutoSend.SEND

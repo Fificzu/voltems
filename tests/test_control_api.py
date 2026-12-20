@@ -1511,3 +1511,28 @@ async def test_send_past_the_full_hour_marks_the_hour_it_wrote(
     assert (await send)["ok"] is True
     # The globals written were 12:00's: the 13:00 ones are still due.
     assert control._applied_hour == datetime.fromisoformat("2026-11-19 12:00:00+01:00")
+
+
+async def test_repeated_autumn_hour_uses_its_own_sell_price(
+    hass: HomeAssistant,
+    sunsynk_device: str,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 17.12 review: the daily price list keeps the first 02:00 of 25.10; the second 02:00
+    # (UTC+1) sold at the first one's price.
+    await hass.config.async_set_time_zone("Europe/Warsaw")
+    freezer.move_to("2026-10-25 01:30:00+00:00")  # 02:30 UTC+1, the repeated hour
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    runtime = entry.runtime_data
+    ctx = ScheduleContext(hass, entry, runtime)
+    hours = list(ctx.initial_draft().hours)
+    hours[2] = ctx.profiles.sell
+    runtime.schedule.async_set_draft(DaySchedule(tuple(hours)))
+    monkeypatch.setattr(ScheduleContext, "prices_today", lambda _self: [(None, 2.0)] * 24)
+    monkeypatch.setattr(
+        runtime.prices, "at", lambda _moment: SimpleNamespace(sell_final_pln_kwh=0.0)
+    )
+    target = runtime.control.target(TargetKind.SEND)
+    assert target.state is not None
+    assert target.state.sell_price == 0.0

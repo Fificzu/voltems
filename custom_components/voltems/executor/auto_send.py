@@ -19,7 +19,7 @@ Pure, no HA imports.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Final
 
@@ -73,6 +73,8 @@ def decide(  # noqa: PLR0913 - every input of the decision explicit
         return AutoSend.HOUR_EDGE
     if writes_today >= WRITE_BUDGET:
         return AutoSend.BUDGET
-    if last_send is not None and now - last_send < MIN_INTERVAL:
+    # In UTC: two local times of one zone subtract as wall clock, and the repeated hour of the
+    # autumn change made 35 minutes look like -25 (17.12 review).
+    if last_send is not None and now.astimezone(UTC) - last_send.astimezone(UTC) < MIN_INTERVAL:
         return AutoSend.TOO_SOON
     return AutoSend.SEND

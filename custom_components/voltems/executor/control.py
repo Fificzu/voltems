@@ -461,6 +461,12 @@ class ControlService:
         hour_start: datetime | None = None
         if installation is not None:
             today = ctx.prices_today()
+            sell_prices = [s for _, s in today]
+            # This very hour's row: in the repeated hour of the autumn change, the daily list
+            # holds the first one's price (17.12 review).
+            row = self.runtime.prices.at(dt_util.utcnow())
+            if row is not None:
+                sell_prices[dt_util.now().hour] = row.sell_final_pln_kwh
             # A Manual Sell hour needs the sale margin too; AUTO's plan already weighed it.
             floors = (
                 ctx.sell_floors(ctx.floor_hours(schedule, next_occurrence=False), cyclic=True)
@@ -470,13 +476,14 @@ class ControlService:
             states = compile_runtime(
                 schedule,
                 installation=installation,
-                sell_prices=[s for _, s in today],
+                sell_prices=sell_prices,
                 sell_floors=floors,
             )
             reading = self.runtime.coordinator.data.read.state
             soc = reading.battery_soc if reading is not None else None
             now = dt_util.now()
-            hour_start = now.replace(minute=0, second=0, microsecond=0)
+            # UTC: the repeated local hour of the autumn change is another hour (17.12 review).
+            hour_start = dt_util.as_utc(now.replace(minute=0, second=0, microsecond=0))
             hour = with_day_constants(states[now.hour], states)
             state = effective_state(hour, soc, installation.normal_variant)
             if hour.work_mode is WorkMode.SELLING_FIRST:
@@ -999,7 +1006,7 @@ class ControlService:
                 tou = await writer.async_write(expected)
                 self._audit_txn("tou_repair", tou.status.value, tou.reason, len(tou.written))
                 self._record(self.tou_policy, now, tou.status.value)
-        hour = dt_util.as_local(now).replace(minute=0, second=0, microsecond=0)
+        hour = dt_util.as_utc(dt_util.as_local(now).replace(minute=0, second=0, microsecond=0))
         scheduled = hour != self._applied_hour  # a new hour: its globals are due, not a repair
         # The sale reached its stop: an expected change of the work mode, not a repair (D-155).
         stop = target.sell_stop is not None and target.sell_stop not in self._sell_stopped
@@ -1222,7 +1229,7 @@ class ControlService:
             outcome = "started"
         else:
             outcome = "at_stop"  # the SOC is already at the stop (or unknown)
-        hour = dt_util.now().replace(minute=0, second=0, microsecond=0)
+        hour = dt_util.as_utc(dt_util.now().replace(minute=0, second=0, microsecond=0))
         if self._sale_logged == (hour, outcome):
             return  # AUTO's sends within the hour: once, again only when the outcome changes
         self._sale_logged = (hour, outcome)
