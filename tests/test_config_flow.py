@@ -30,6 +30,8 @@ from custom_components.voltems.const import (
 from custom_components.voltems.data.solcast import Site, SolcastAuthError
 from custom_components.voltems.setup_logic import mapping_to_form
 
+from .conftest import populate_device
+
 BATTERY = {"capacity_kwh": 31, "reserve_soc": 20, "price_pln": 11000, "cycles": 6000}
 TARIFF = {
     "product": "enea/enea_g12w_2026",
@@ -116,6 +118,42 @@ async def test_device_is_preselected(hass: HomeAssistant, sunsynk_device: str) -
     )
     key = next(iter(result["data_schema"].schema))
     assert key.default() == sunsynk_device
+
+
+def _default_preset(result: Any) -> str:
+    assert result["step_id"] == "preset"
+    key = next(iter(result["data_schema"].schema))
+    return str(key.default())
+
+
+@pytest.mark.parametrize(
+    ("fixture", "preset"),
+    [
+        ("lewa_reka_3p.json", "lewa_reka"),
+        ("lewa_reka_1p.json", "lewa_reka"),
+        ("ha_solarman_deye_p3.json", "ha_solarman"),
+        ("ha_solarman_deye_hybrid.json", "ha_solarman"),
+    ],
+)
+async def test_preset_of_the_found_inverter_is_preselected(
+    hass: HomeAssistant, fixture: str, preset: str
+) -> None:
+    populate_device(hass, fixture)
+    result: Any = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert _default_preset(result) == preset
+
+
+async def test_sunsynk_preset_is_preselected_without_an_inverter(hass: HomeAssistant) -> None:
+    result: Any = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert _default_preset(result) == "sunsynk_kellerza"
+
+
+async def test_verified_preset_wins_over_an_experimental_one(
+    hass: HomeAssistant, sunsynk_device: str
+) -> None:
+    populate_device(hass, "lewa_reka_3p.json")
+    result: Any = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert _default_preset(result) == "sunsynk_kellerza"
 
 
 async def test_unavailable_required_field_blocks_wizard(
@@ -334,6 +372,24 @@ async def test_options_same_device_keeps_user_corrections(
         result["flow_id"], {"device": sunsynk_device}
     )
     assert _suggested_form(result)["read"]["grid_power"] == "sensor.deye_grid_power"
+
+
+async def test_options_preselect_the_current_preset_not_the_detected_one(
+    hass: HomeAssistant, sunsynk_device: str, bundle_dir: Path
+) -> None:
+    entry = await _configured_entry(hass, sunsynk_device)
+    hass.config_entries.async_update_entry(
+        entry,
+        options={
+            **entry.options,
+            OPT_INVERTER: {**entry.options[OPT_INVERTER], "preset": "custom"},
+        },
+    )
+    await hass.async_block_till_done()
+
+    result: Any = await _menu(hass, entry, "preset")
+
+    assert _default_preset(result) == "custom"
 
 
 async def test_options_on_unconfigured_entry_runs_wizard(

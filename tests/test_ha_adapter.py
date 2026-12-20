@@ -7,7 +7,12 @@ from homeassistant.helpers import device_registry as dr
 import pytest
 
 from custom_components.voltems.adapter.preset import load_preset
-from custom_components.voltems.ha_adapter import candidate_devices, device_ids, map_device
+from custom_components.voltems.ha_adapter import (
+    candidate_devices,
+    detect_preset,
+    device_ids,
+    map_device,
+)
 
 from .conftest import populate_device
 
@@ -52,3 +57,14 @@ async def test_solarman_ids_need_its_own_config_entry(hass: HomeAssistant) -> No
     assert ids.entry_id is None
     assert ids.serial is None  # the identifiers are solarman's, not esphome's
     assert ids.mac == "AA:BB:CC:00:11:22"
+
+
+async def test_detect_preset_keeps_the_given_order(hass: HomeAssistant) -> None:
+    populate_device(hass, "lewa_reka_3p.json")
+    populate_device(hass, "ha_solarman_deye_p3.json")
+    lewa_reka, solarman = load_preset("lewa_reka"), load_preset("ha_solarman")
+    sunsynk = load_preset("sunsynk_kellerza")
+
+    assert detect_preset(hass, [sunsynk, solarman, lewa_reka]) == "ha_solarman"
+    assert detect_preset(hass, [lewa_reka, solarman]) == "lewa_reka"
+    assert detect_preset(hass, [sunsynk]) is None

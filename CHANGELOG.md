@@ -5,6 +5,12 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+### Zmieniono
+
+- **Kreator sam wybiera preset znalezionego falownika:** jeśli w Home Assistant jest
+  urządzenie ha-solarman albo ESPHome Lewa-Reka (a nie ma Sunsynk), kreator zaznacza jego preset
+  zamiast zawsze Sunsynk. Przy kilku pierwszeństwo ma Sunsynk (zweryfikowany).
+
 ### Naprawiono
 
 - **Zgodność z Home Assistant 2027.10:** VoltEMS czytał listę wpisów konfiguracji urządzenia

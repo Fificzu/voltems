@@ -64,7 +64,7 @@ from .data.prices import SellSettings
 from .data.solcast_source import DEFAULT_DAILY_BUDGET, MAX_DAILY_BUDGET, SolcastSettings
 from .data.tariff_form import parse_tariff
 from .data.tariffs import METER_CLOCKS, Catalog, TariffSelection, product_choices
-from .ha_adapter import candidate_devices, map_device, state_lookup
+from .ha_adapter import candidate_devices, detect_preset, map_device, state_lookup
 from .i18n import async_lookup, async_t
 from .settings_logic import (
     async_solcast_settings,
@@ -140,7 +140,7 @@ class _SetupSteps(ConfigEntryBaseFlow):
 
         presets = await self.hass.async_add_executor_job(available_presets)
         current = self._current_mapping()
-        default = current.preset_id if current is not None else DEFAULT_PRESET
+        default = current.preset_id if current is not None else await self._detected_preset(presets)
         schema = vol.Schema(
             {
                 vol.Required("preset", default=default): SelectSelector(
@@ -151,6 +151,14 @@ class _SetupSteps(ConfigEntryBaseFlow):
             }
         )
         return self.async_show_form(step_id="preset", data_schema=schema)
+
+    async def _detected_preset(self, preset_ids: list[str]) -> str:
+        """Preset of an inverter device found in HA; the verified one first, then the others."""
+        order = [DEFAULT_PRESET, *(p for p in preset_ids if p != DEFAULT_PRESET)]
+        presets = await self.hass.async_add_executor_job(
+            lambda: [load_preset(p) for p in order if p in preset_ids and p != CUSTOM_PRESET_ID]
+        )
+        return detect_preset(self.hass, presets) or DEFAULT_PRESET
 
     # ── device ───────────────────────────────────────────────────────────────
     async def async_step_device(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

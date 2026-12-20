@@ -6,7 +6,7 @@ reads the device/entity registries and the state machine.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, State
@@ -110,3 +110,8 @@ def candidate_devices(hass: HomeAssistant, preset: Preset) -> list[str]:
         if found:
             scored.append((found, device.id))
     return [device_id for _, device_id in sorted(scored, key=lambda s: -s[0])]
+
+
+def detect_preset(hass: HomeAssistant, presets: Sequence[Preset]) -> str | None:
+    """Return the first preset (in the given order) that finds an inverter device, if any."""
+    return next((p.id for p in presets if candidate_devices(hass, p)), None)
