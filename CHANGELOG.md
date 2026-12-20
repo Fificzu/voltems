@@ -5,6 +5,59 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+## [1.0.12] - 2026-12-20
+
+### Dodano
+
+- **Wiersz „Falownik” na Start:** tryb pracy odczytany z falownika, zgodność programu ToU
+  z wysłanym i godzina odczytu. Przy wstrzymaniu podaje przyczynę, a gdy AUTO ma nowszy plan,
+  mówi, na co czeka.
+- **Zysk AUTO względem pracy bez sterowania:** szacunek na Start i w planie AUTO, z końcem
+  horyzontu planu. Ten sam model liczy oba warianty dla tych samych cen i prognoz.
+- **Próg sprzedaży z profilu Sprzedaż w AUTO (opcja):** w ustawieniach AUTO (strategia
+  „Maksymalny zysk”) można kazać AUTO nie sprzedawać poniżej minimalnej ceny z profilu.
+- **Naprawy:** ostrzeżenie, gdy strefa czasowa Home Assistant nie jest polska, oraz gdy katalog
+  taryf jest po dacie ważności.
+- **Arkusze na telefonie:** gest „wstecz” zamyka najwyższy arkusz zamiast opuszczać ekran,
+  a arkusz można zamknąć, przeciągając go w dół.
+- **Cofnięcie** „Wczytaj z falownika” i „Odrzuć szkic” oraz potwierdzenie przełączenia
+  Manual/AUTO, gdy sterowanie jest włączone.
+
+### Zmieniono
+
+- **AUTO sam waży sprzedaż z baterii:** domyślnie bez progu z profilu Sprzedaż (patrz opcja wyżej).
+- **Rezerwa na tani dzień nie wymusza zakupu w drogiej strefie:** jej niedobór kosztuje planer
+  mniej niż niedobór rezerwy podstawowej, więc nie dokupuje energii w szczycie tuż przed tanią
+  strefą.
+- **Rezerwa burzowa działa także w strategii „Jedno okno”.**
+- **Szybsze przeliczanie planu:** jeden przebieg i rzadsza siatka dla magazynów powyżej 40 kWh.
+- **Powiadomienia o błędach:** ten sam błąd najwyżej raz na 6 h, z przyczyną opisaną słowami.
+- **Panel:** objaśnienia pojęć, odmiana liczebników, większe pola dotyku przy tym samym wyglądzie,
+  błąd przy akcji, której dotyczy (z ponowieniem), animacje przepływu wstrzymane, gdy ich nie widać.
+
+### Naprawiono
+
+- **Zawieszona usługa falownika:** wywołanie bez odpowiedzi przez 30 s przerywa transakcję, a pola,
+  które mogły się zapisać, są wycofywane.
+- **Wyłączenie sterowania i przeładowanie integracji** czekają na koniec trwającego zapisu.
+  Wyłączenie mówi, czy profil bezpieczny się zapisał.
+- **Pauzy i blokady AUTO przetrwają restart** (także licznik nieudanych wysyłek).
+- **Zmiana mapowania encji wyłącza sterowanie** z wpisem w dzienniku, zamiast sterować nowymi encjami.
+- **Pola sterowania tylko z urządzenia falownika:** kreator i import kopii odrzucają encje
+  zapisu z innego urządzenia.
+- **Sprzedaż w AUTO tylko według aktualnego planu:** wysłany wcześniej program nie sprzeda w godzinie,
+  w której nowy plan już nie sprzedaje.
+- **Przywrócenie kopii nie nadpisuje wysłanego programu,** tylko szkic.
+- **Czas polski dla RCE, stref taryf i statystyk** niezależnie od strefy czasowej Home Assistant.
+  Częściowa odpowiedź PSE nie nadpisuje już pełnego dnia cen.
+- **Zmiana czasu jesienią:** powtórzona godzina jest osobną godziną w wykonawcy.
+- **Ceny dynamiczne:** dokładne okresy, sprzeczne ceny jako brak ceny, poprawne ceny po północy.
+- **„Tania godzina”** dopiero przy co najmniej 6 znanych cenach dnia.
+- **Budżet zapytań Solcast** sprawdzany względem liczby instalacji.
+- **Statystyki:** brak odczytu w 5-minutowym przedziale jest brakiem, a nie zerem.
+- **Pochodzenie energii w baterii** (z sieci czy z PV) liczone dokładniej.
+- **Karta „Teraz” na wąskich ekranach:** długie wartości nie ściskają już etykiet.
+
 ## [1.0.11] - 2026-12-20
 
 ### Zmieniono
