@@ -4,6 +4,7 @@ import { ScheduleMock } from "../../preview/schedule-mock";
 import type { VoltemsSegmented } from "../components/voltems-segmented";
 import type { HomeAssistant } from "../types/hass";
 import type { ConfiguredPayload } from "../types/payload";
+import type { ScheduleView } from "../types/schedule";
 import "./view-schedule";
 import { previewDiffs, previewSummary } from "../lib/auto-preview";
 import type { VoltemsViewSchedule } from "./view-schedule";
@@ -46,6 +47,46 @@ async function mount(payload: ConfiguredPayload = PAYLOAD) {
 
 const root = (el: Element) => el.shadowRoot as ShadowRoot;
 
+/** Every element under `node`, nested shadow roots included (the cards are elements). */
+function deepAll(node: Element): Element[] {
+    const out: Element[] = [];
+    const walk = (n: Element | ShadowRoot) => {
+        for (const child of n.querySelectorAll("*")) {
+            out.push(child);
+            if (child.shadowRoot) walk(child.shadowRoot);
+        }
+    };
+    if (node.shadowRoot) walk(node.shadowRoot);
+    return out;
+}
+
+function deep<T extends Element = HTMLElement>(node: Element, selector: string): T | null {
+    return (deepAll(node).find((e) => e.matches(selector)) as T | undefined) ?? null;
+}
+
+/** Text of `node`'s shadow tree, nested shadow roots included. */
+function deepText(node: Element): string {
+    let text = "";
+    const walk = (n: Node) => {
+        if (n.nodeType === Node.TEXT_NODE) text += n.textContent ?? "";
+        if (n instanceof Element && n.shadowRoot) n.shadowRoot.childNodes.forEach(walk);
+        n.childNodes.forEach(walk);
+    };
+    walk(node);
+    return text;
+}
+
+/** Wait until `el` and every element inside it rendered. */
+async function settled(el: Element): Promise<void> {
+    for (let i = 0; i < 3; i++) {
+        await Promise.all(
+            [el, ...deepAll(el)].map(
+                (e) => (e as Element & { updateComplete?: Promise<unknown> }).updateComplete,
+            ),
+        );
+    }
+}
+
 afterEach(() => {
     document.body.innerHTML = "";
 });
@@ -58,7 +99,8 @@ describe("schedule view", () => {
             "voltems/schedule/get",
             "voltems/tou/get",
         ]);
-        expect(root(el).textContent).toContain("2/6 zakresów");
+        await settled(el);
+        expect(deepText(el)).toContain("2/6 zakresów");
         const list = root(el).querySelector("voltems-schedule-list");
         await (list as unknown as { updateComplete: Promise<void> }).updateComplete;
         expect(list?.shadowRoot?.querySelectorAll(".row")).toHaveLength(24);
@@ -95,8 +137,9 @@ describe("schedule view", () => {
         }
         await el.updateComplete;
         expect([...el.selection]).toEqual([10, 11]);
-        expect(root(el).querySelector(".selbar")?.textContent).toContain("Zaznaczonych: 2");
-        (root(el).querySelector(".selbar .primary") as HTMLButtonElement).click();
+        await settled(el);
+        expect(deep(el, ".selbar")?.textContent).toContain("Zaznaczonych: 2");
+        deep<HTMLButtonElement>(el, ".selbar .primary")?.click();
         await el.updateComplete;
         expect(el.editing?.hours).toEqual([10, 11]);
         if (!el.editing) throw new Error("editor not open");
@@ -193,62 +236,72 @@ describe("action errors (review 20.12, 5.7)", () => {
         await el.updateComplete;
         await (el as unknown as { applyEdit: () => Promise<boolean> }).applyEdit();
         await el.updateComplete;
-        const sheet = () => root(el).querySelector("voltems-overlay[open]");
+        await settled(el);
+        const sheet = () => deep(el, "voltems-overlay[open]");
         expect(el.editing).toBeDefined();
         const error = sheet()?.querySelector(".action-error");
         expect(error?.textContent).toContain("Nie udało się");
         // Another action succeeding does not hide it (the old shared flag did).
-        (el as unknown as { refreshPreview: (force: boolean) => void }).refreshPreview(true);
+        (el as unknown as { previews: { refresh: (force: boolean) => void } }).previews.refresh(
+            true,
+        );
         await vi.waitFor(() =>
             expect(calls.filter((c) => c.type === "voltems/auto/preview")).toHaveLength(2),
         );
-        await el.updateComplete;
+        await settled(el);
         expect(sheet()?.querySelector(".action-error")).not.toBeNull();
         expect(root(el).querySelector(":scope > .note.error")).toBeNull(); // nothing at the top
         fail = false;
         sheet()?.querySelector<HTMLButtonElement>(".action-error .btn")?.click();
         await vi.waitFor(() => expect(el.editing).toBeUndefined());
-        await el.updateComplete;
-        expect(root(el).querySelector(".action-error")).toBeNull();
+        await settled(el);
+        expect(deep(el, ".action-error")).toBeNull();
     });
 });
 
 describe("draft confirm (17.11)", () => {
+    const card = (el: VoltemsViewSchedule) =>
+        deep(el, "voltems-schedule-draft-card.draft") as HTMLElement & {
+            view: ScheduleView;
+            updateComplete: Promise<unknown>;
+        };
     const confirm = (el: VoltemsViewSchedule) =>
-        root(el).querySelector(".draft .confirm") as HTMLButtonElement;
+        card(el).shadowRoot?.querySelector(".confirm") as HTMLButtonElement;
 
     it("pulses only while the inverter does not run the draft", async () => {
         const { el } = await mount();
+        await settled(el);
         const view = el.view;
         const instruction = view?.instruction;
         if (!view || !instruction) throw new Error("no instruction");
         expect(Object.keys(instruction.control_differences).length).toBeGreaterThan(0);
         expect(confirm(el).classList.contains("pulse")).toBe(true);
-        el.view = {
+        card(el).view = {
             ...view,
             instruction: { ...instruction, tou_writes: 0, control_differences: {} },
         };
-        await el.updateComplete;
+        await card(el).updateComplete;
         expect(confirm(el).classList.contains("pulse")).toBe(false);
-        el.view = {
+        card(el).view = {
             ...view,
             instruction: { ...instruction, tou_writes: 2, control_differences: {} },
         };
-        await el.updateComplete;
+        await card(el).updateComplete;
         expect(confirm(el).classList.contains("pulse")).toBe(true);
     });
 
     it("shows the draft bar once the draft card is off screen, not with a selection", async () => {
         const { el } = await mount();
-        expect(root(el).querySelector(".dbar")).toBeNull();
+        await settled(el);
+        expect(deep(el, ".dbar")).toBeNull();
         el.draftInView = false;
-        await el.updateComplete;
-        const bar = root(el).querySelector(".dbar");
+        await settled(el);
+        const bar = deep(el, ".dbar");
         expect(bar?.textContent).toContain("2/6 zakresów");
         expect(bar?.textContent).toContain("Zatwierdź");
         el.selection = new Set([3]);
-        await el.updateComplete;
-        expect(root(el).querySelector(".dbar")).toBeNull();
+        await settled(el);
+        expect(deep(el, ".dbar")).toBeNull();
     });
 });
 
@@ -288,8 +341,8 @@ describe("AUTO preview in Manual (D-125)", () => {
         const saves = calls.filter((c) => c.type === "voltems/schedule/save");
         expect(saves.at(-1)?.hours).toEqual(el.preview?.schedule);
         expect(el.undoDraft?.map((h) => h.mode)).toEqual(before);
-        await el.updateComplete;
-        expect(root(el).textContent).toContain("Cofnij wczytanie AUTO");
+        await settled(el);
+        expect(deepText(el)).toContain("Cofnij wczytanie AUTO");
 
         await (el as unknown as { undoLoad: () => Promise<void> }).undoLoad();
         expect(el.view?.draft.map((h) => h.mode)).toEqual(before);
@@ -302,10 +355,12 @@ describe("AUTO preview in Manual (D-125)", () => {
         await (el as unknown as { reset: (s: string) => Promise<boolean> }).reset("inverter");
         expect(calls.some((c) => c.type === "voltems/schedule/reset")).toBe(true);
         expect(el.undoDraft).toEqual(before);
-        await el.updateComplete;
-        const undo = [...root(el).querySelectorAll<HTMLButtonElement>(".draft .actions .btn")].find(
-            (b) => b.textContent?.includes("Cofnij wczytanie z falownika"),
-        );
+        await settled(el);
+        const undo = [
+            ...(deep(el, ".draft")?.shadowRoot?.querySelectorAll<HTMLButtonElement>(
+                ".actions .btn",
+            ) ?? []),
+        ].find((b) => b.textContent?.includes("Cofnij wczytanie z falownika"));
         expect(undo).toBeDefined();
         undo?.click();
         await vi.waitFor(() => expect(el.undoDraft).toBeUndefined());
