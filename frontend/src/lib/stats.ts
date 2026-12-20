@@ -2,7 +2,6 @@
  * Pure helpers of the Statistics screen (E7, D-079): bar values, chart scale, labels.
  * Money and energy are settled by the backend; nothing is recalculated here.
  */
-import { uiLocale } from "../i18n/i18n";
 import type { StatsBucket, StatsPeriod, StatsTotals } from "../types/payload";
 import { dateFormat } from "./format";
 import { hourOf } from "./prices";

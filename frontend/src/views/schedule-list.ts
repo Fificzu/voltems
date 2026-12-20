@@ -1,7 +1,7 @@
 import { css, html, LitElement, nothing } from "lit";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
-import { formatMoney, formatPercent, formatPower, MISSING } from "../lib/format";
+import { formatMoney, formatPercent, formatPower } from "../lib/format";
 import { HOURS, hourLabel, isReserveTopUp, modeKey, rangeOfHour, socByHour } from "../lib/schedule";
 import { controls } from "../styles/controls";
 import type { HourSetting, ScheduleView } from "../types/schedule";
