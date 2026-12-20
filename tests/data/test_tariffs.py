@@ -283,6 +283,7 @@ def test_built_in_catalog_is_valid(catalog: Catalog) -> None:
         lambda raw: _g12w(raw)["rules"].insert(0, {"zone": "nope"}),
         lambda raw: _g12w(raw)["rules"][1].update(hours=[[6, 6]]),
         lambda raw: _g12w(raw)["rules"][1].update(days="sometimes"),
+        lambda raw: _g12w(raw)["rules"][1].update({"from": "2027-01-01", "until": "2026-12-31"}),
         lambda raw: _g12w(raw)["components"][0]["rates"].pop("offpeak"),
         lambda raw: raw["sellers"][0]["products"][2].update(tariff="G99"),
         lambda raw: raw["sellers"][0].update(osd=["pge"]),
@@ -325,9 +326,10 @@ def test_enea_g11_matches_the_june_2026_invoice(catalog: Catalog) -> None:
             0.5141 + 0.0686,
         ),
         (
+            # The listed gross network 0.1081 was 0.0879 net; the 2026 tariff has 0.0882 (20.12).
             _sel("energa", "G12r", "energa_obrot", "energa_g12r_2026"),
             (2026, 11, 5, 15),
-            0.3772 + 0.1081,
+            0.3772 + 0.0882 * 1.23,
         ),
         (_sel("stoen", "G12w", "eon_polska", "eon_g12w_2026"), (2026, 11, 7, 12), 0.5467 + 0.1327),
     ],
@@ -409,21 +411,125 @@ def test_every_product_prices_every_hour_of_a_year(catalog: Catalog) -> None:
                 catalog,
                 _sel(osd, choice.tariff.code, choice.seller.id, choice.product.id),
             )
-            for day in range(0, 365, 7):
+            for day in range(0, 2 * 365, 7):  # 2026 and 2027 (zones change per year)
                 local = _local(2026, 1, 1, 0) + timedelta(days=day)
                 for hour in range(24):
                     assert buy_components(catalog, resolved, local.replace(hour=hour)) is not None
 
 
 def test_cross_check_flags(catalog: Catalog) -> None:
-    # Distribution of these differs by 0.01 zl/kWh from the external source (D-057);
-    # TAURON G13 was checked against the official 2026 tariff (D-147).
+    # TAURON G13 was checked against the official 2026 tariff (D-147); TAURON G12 and Stoen G12w,
+    # once off by 0.01 zl/kWh from the external source (D-057), against the 2026 and 2027 tariffs.
     unverified = {
         (osd.id, code)
         for osd in catalog.osd.values()
         for code, tariff in osd.tariffs.items()
         if not tariff.verified
     }
-    assert unverified == {("tauron", "G12"), ("stoen", "G12w")}
+    assert unverified == set()
     g13 = catalog.sellers["enea"].products["enea_g13active_2026"]
     assert not g13.verified  # prices only known rounded to the grosz
+
+
+# ── 2027 tariffs (URE decisions of 17.12.2026) ──
+
+G13ACTIVE = _sel("enea", "G13active", "enea", "enea_g13active_2026")
+
+
+def test_catalog_covers_2027(catalog: Catalog) -> None:
+    assert catalog.valid_until == date(2027, 12, 31)
+    assert not catalog.outdated(date(2027, 12, 31))
+
+
+@pytest.mark.parametrize(
+    ("selection", "zone_2026", "zone_2027"),
+    [
+        (REFERENCE, ("peak", 0.2702), ("peak", 0.2647)),
+        (_sel("enea", "G11", "enea", "enea_g11_2026"), ("all", 0.2456), ("all", 0.2406)),
+        (_sel("pge", "G11", "pge_obrot", "pge_g11_2026"), ("all_day", 0.3469), ("all_day", 0.3375)),
+        (
+            _sel("tauron", "G11", "tauron_sprzedaz", "tauron_g11_2026"),
+            ("all_day", 0.2464),
+            ("all_day", 0.2360),
+        ),
+        (
+            _sel("energa", "G11", "energa_obrot", "energa_g11_2026"),
+            ("all_day", 0.3485),
+            ("all_day", 0.3422),
+        ),
+        (
+            _sel("stoen", "G11", "eon_polska", "eon_g11_2026"),
+            ("all_day", 0.2342),
+            ("all_day", 0.2280),
+        ),
+    ],
+)
+def test_2027_network_rates_keep_2026_for_history(
+    catalog: Catalog,
+    selection: TariffSelection,
+    zone_2026: tuple[str, float],
+    zone_2027: tuple[str, float],
+) -> None:
+    resolved = _resolved(catalog, selection)
+    for year, (zone, network) in ((2026, zone_2026), (2027, zone_2027)):
+        result = buy_components(catalog, resolved, _local(year, 12, 2, 10))  # Wednesday
+        assert result is not None
+        assert result[0] == zone
+        assert dict(result[1])["network"] == network
+
+
+def test_2027_common_rates(catalog: Catalog, g12w: ResolvedTariff) -> None:
+    late_2026 = buy_components(catalog, g12w, _local(2026, 12, 31, 23))
+    early_2027 = buy_components(catalog, g12w, _local(2027, 1, 1, 0))
+    assert late_2026 is not None
+    assert early_2027 is not None
+    before, after = dict(late_2026[1]), dict(early_2027[1])
+    assert (before["quality"], before["oze"], before["cogeneration"]) == (0.0332, 0.0073, 0.0030)
+    assert (after["quality"], after["oze"], after["cogeneration"]) == (0.0358, 0.0064, 0.00341)
+    assert after["energy"] == before["energy"] == 0.3465  # Enea Sprzedaz 2027 still pending
+
+
+@pytest.mark.parametrize(
+    ("local", "zone"),
+    [
+        # 2026: monthly table, e.g. November restriction 7-9 and 14-21.
+        ((2026, 11, 5, 15), "restriction"),
+        ((2026, 11, 5, 11), "normal"),
+        ((2026, 11, 5, 22), "normal"),
+        # 2027, Q1/Q4: recommended 22-6, restriction 6-10 and 15-22, the rest 10-15.
+        ((2027, 1, 13, 22), "recommended"),
+        ((2027, 1, 13, 6), "restriction"),
+        ((2027, 1, 13, 15), "restriction"),
+        ((2027, 1, 13, 11), "normal"),
+        ((2027, 11, 4, 9), "restriction"),
+        # 2027, Q2/Q3: recommended 9-17, restriction 6-9 and 17-22, the rest 22-6.
+        ((2027, 7, 14, 12), "recommended"),
+        ((2027, 7, 14, 18), "restriction"),
+        ((2027, 7, 14, 23), "normal"),
+        # 2027 weekends and holidays: recommended all day.
+        ((2027, 1, 16, 18), "recommended"),  # Saturday
+        ((2027, 11, 11, 8), "recommended"),  # Independence Day
+    ],
+)
+def test_enea_g13active_zones_change_in_2027(
+    catalog: Catalog, local: tuple[int, int, int, int], zone: str
+) -> None:
+    assert _resolved(catalog, G13ACTIVE).tariff.zone_at(_local(*local)) == zone
+
+
+def test_enea_g13active_2027_restriction_rate(catalog: Catalog) -> None:
+    result = buy_components(catalog, _resolved(catalog, G13ACTIVE), _local(2027, 1, 13, 18))
+    assert result is not None
+    assert result[0] == "restriction"
+    assert dict(result[1])["network"] == 0.4567
+
+
+def test_2026_rates_corrected_against_the_tariffs(catalog: Catalog) -> None:
+    pge = _resolved(catalog, _sel("pge", "G12n", "pge_obrot", "pge_g12n_2026"))
+    energa = _resolved(catalog, _sel("energa", "G12r", "energa_obrot", "energa_g12r_2026"))
+    pge_night = buy_components(catalog, pge, _local(2026, 11, 8, 12))  # Sunday: off-peak
+    energa_night = buy_components(catalog, energa, _local(2026, 11, 5, 23))
+    assert pge_night is not None
+    assert energa_night is not None
+    assert dict(pge_night[1])["network"] == 0.0347
+    assert dict(energa_night[1])["network"] == 0.0882

@@ -1,14 +1,14 @@
 {
-    "catalog_version": "2026.4",
+    "catalog_version": "2027.1",
     "valid_from": "2026-01-01",
-    "valid_until": "2026-12-31",
+    "valid_until": "2027-12-31",
     "vat_rate": 0.23,
     "excise_pln_kwh": 0.005,
     "osd": [
         {
             "id": "enea",
             "name": "Enea Operator",
-            "source": "https://www.operator.enea.pl/media/3988/enea-operatorwyciag-z-taryfy01022026-31122026pdf.pdf",
+            "source": "https://bip.ure.gov.pl/download/3/21395/EneaOperator.pdf",
             "components": [
                 {
                     "id": "quality",
@@ -37,14 +37,30 @@
                     "rates": {
                         "*": 0.003
                     }
+                },
+                {
+                    "id": "quality",
+                    "from": "2027-01-01",
+                    "rates": {
+                        "*": 0.0358
+                    }
+                },
+                {
+                    "id": "oze",
+                    "from": "2027-01-01",
+                    "rates": {
+                        "*": 0.0064
+                    }
+                },
+                {
+                    "id": "cogeneration",
+                    "from": "2027-01-01",
+                    "rates": {
+                        "*": 0.00341
+                    }
                 }
             ],
             "fixed": [
-                {
-                    "id": "subscription",
-                    "variant": "1m",
-                    "pln_month": 3.84
-                },
                 {
                     "id": "capacity",
                     "variant": "lt500",
@@ -85,18 +101,25 @@
                             "rates": {
                                 "all": 0.2456
                             }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "all": 0.2406
+                            }
                         }
                     ],
                     "fixed": [
                         {
                             "id": "network_fixed",
                             "variant": "1ph",
-                            "pln_month": 7.45
+                            "pln_month": 9.06
                         },
                         {
                             "id": "network_fixed",
                             "variant": "3ph",
-                            "pln_month": 10.41
+                            "pln_month": 11.96
                         }
                     ]
                 },
@@ -134,18 +157,26 @@
                                 "day": 0.2779,
                                 "night": 0.0913
                             }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "day": 0.2723,
+                                "night": 0.0895
+                            }
                         }
                     ],
                     "fixed": [
                         {
                             "id": "network_fixed",
                             "variant": "1ph",
-                            "pln_month": 9.59
+                            "pln_month": 11.16
                         },
                         {
                             "id": "network_fixed",
                             "variant": "3ph",
-                            "pln_month": 14.56
+                            "pln_month": 16.03
                         }
                     ]
                 },
@@ -183,25 +214,33 @@
                                 "peak": 0.2702,
                                 "offpeak": 0.0813
                             }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "peak": 0.2647,
+                                "offpeak": 0.0797
+                            }
                         }
                     ],
                     "fixed": [
                         {
                             "id": "network_fixed",
                             "variant": "1ph",
-                            "pln_month": 16.85
+                            "pln_month": 18.28
                         },
                         {
                             "id": "network_fixed",
                             "variant": "3ph",
-                            "pln_month": 26.23
+                            "pln_month": 27.48
                         }
                     ]
                 },
                 {
                     "code": "G13active",
                     "verified": true,
-                    "note": "Zones and distribution rates from the Enea Operator 2026 tariff extract.",
+                    "note": "2026: zones per month. From 2027 per quarter (Enea Operator 2027 tariff, 2.2.1.1): Q1/Q4 recommended 22-6, restriction 6-10 and 15-22; Q2/Q3 recommended 9-17, restriction 6-9 and 17-22; weekends and holidays recommended all day if the meter allows it.",
                     "zones": [
                         "recommended",
                         "normal",
@@ -218,7 +257,8 @@
                                     23,
                                     6
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "restriction",
@@ -234,7 +274,8 @@
                                     15,
                                     20
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "recommended",
@@ -246,7 +287,8 @@
                                     23,
                                     6
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "restriction",
@@ -262,7 +304,8 @@
                                     16,
                                     21
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "recommended",
@@ -274,7 +317,8 @@
                                     10,
                                     16
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "restriction",
@@ -290,7 +334,8 @@
                                     16,
                                     23
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "recommended",
@@ -302,7 +347,8 @@
                                     10,
                                     16
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "restriction",
@@ -318,7 +364,8 @@
                                     18,
                                     23
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "recommended",
@@ -330,7 +377,8 @@
                                     9,
                                     17
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "restriction",
@@ -346,7 +394,8 @@
                                     18,
                                     23
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "recommended",
@@ -358,7 +407,8 @@
                                     9,
                                     17
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "restriction",
@@ -374,7 +424,8 @@
                                     18,
                                     23
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "recommended",
@@ -386,7 +437,8 @@
                                     9,
                                     17
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "restriction",
@@ -402,7 +454,8 @@
                                     18,
                                     23
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "recommended",
@@ -414,7 +467,8 @@
                                     9,
                                     17
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "restriction",
@@ -430,7 +484,8 @@
                                     18,
                                     23
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "recommended",
@@ -442,7 +497,8 @@
                                     10,
                                     16
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "restriction",
@@ -458,7 +514,8 @@
                                     17,
                                     23
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "recommended",
@@ -470,7 +527,8 @@
                                     10,
                                     16
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "restriction",
@@ -486,7 +544,8 @@
                                     16,
                                     23
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "recommended",
@@ -498,7 +557,8 @@
                                     23,
                                     6
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "restriction",
@@ -514,7 +574,8 @@
                                     14,
                                     21
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "recommended",
@@ -526,7 +587,8 @@
                                     23,
                                     6
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
                         },
                         {
                             "zone": "restriction",
@@ -542,7 +604,93 @@
                                     13,
                                     20
                                 ]
-                            ]
+                            ],
+                            "until": "2026-12-31"
+                        },
+                        {
+                            "zone": "recommended",
+                            "days": "free",
+                            "from": "2027-01-01"
+                        },
+                        {
+                            "zone": "recommended",
+                            "months": [
+                                1,
+                                2,
+                                3,
+                                10,
+                                11,
+                                12
+                            ],
+                            "hours": [
+                                [
+                                    22,
+                                    6
+                                ]
+                            ],
+                            "from": "2027-01-01"
+                        },
+                        {
+                            "zone": "restriction",
+                            "months": [
+                                1,
+                                2,
+                                3,
+                                10,
+                                11,
+                                12
+                            ],
+                            "hours": [
+                                [
+                                    6,
+                                    10
+                                ],
+                                [
+                                    15,
+                                    22
+                                ]
+                            ],
+                            "from": "2027-01-01"
+                        },
+                        {
+                            "zone": "recommended",
+                            "months": [
+                                4,
+                                5,
+                                6,
+                                7,
+                                8,
+                                9
+                            ],
+                            "hours": [
+                                [
+                                    9,
+                                    17
+                                ]
+                            ],
+                            "from": "2027-01-01"
+                        },
+                        {
+                            "zone": "restriction",
+                            "months": [
+                                4,
+                                5,
+                                6,
+                                7,
+                                8,
+                                9
+                            ],
+                            "hours": [
+                                [
+                                    6,
+                                    9
+                                ],
+                                [
+                                    17,
+                                    22
+                                ]
+                            ],
+                            "from": "2027-01-01"
                         },
                         {
                             "zone": "normal"
@@ -557,18 +705,27 @@
                                 "normal": 0.2456,
                                 "restriction": 0.3032
                             }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "recommended": 0.073,
+                                "normal": 0.2406,
+                                "restriction": 0.4567
+                            }
                         }
                     ],
                     "fixed": [
                         {
                             "id": "network_fixed",
                             "variant": "1ph",
-                            "pln_month": 9.59
+                            "pln_month": 11.16
                         },
                         {
                             "id": "network_fixed",
                             "variant": "3ph",
-                            "pln_month": 14.56
+                            "pln_month": 16.03
                         }
                     ]
                 }
@@ -577,7 +734,7 @@
         {
             "id": "pge",
             "name": "PGE Dystrybucja",
-            "source": "https://pgedystrybucja.pl/content/download/6afb41dafda80868a372ec265acb1d28/file/stawki-brutto_od_01.02.2026.pdf%3FinLanguage%3Dpol-PL%26version%3D5%26contentId%3D1212",
+            "source": "https://bip.ure.gov.pl/download/3/21398.pdf",
             "components": [
                 {
                     "id": "quality",
@@ -606,6 +763,27 @@
                     "rates": {
                         "*": 0.003
                     }
+                },
+                {
+                    "id": "quality",
+                    "from": "2027-01-01",
+                    "rates": {
+                        "*": 0.0358
+                    }
+                },
+                {
+                    "id": "oze",
+                    "from": "2027-01-01",
+                    "rates": {
+                        "*": 0.0064
+                    }
+                },
+                {
+                    "id": "cogeneration",
+                    "from": "2027-01-01",
+                    "rates": {
+                        "*": 0.00341
+                    }
                 }
             ],
             "fixed": [],
@@ -628,6 +806,13 @@
                             "from": "2026-01-01",
                             "rates": {
                                 "all_day": 0.3469
+                            }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "all_day": 0.3375
                             }
                         }
                     ],
@@ -695,6 +880,14 @@
                             "rates": {
                                 "peak": 0.4014,
                                 "offpeak": 0.0765
+                            }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "peak": 0.3905,
+                                "offpeak": 0.0744
                             }
                         }
                     ],
@@ -767,6 +960,14 @@
                                 "peak": 0.4276,
                                 "offpeak": 0.0845
                             }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "peak": 0.416,
+                                "offpeak": 0.0822
+                            }
                         }
                     ],
                     "fixed": []
@@ -800,7 +1001,15 @@
                             "from": "2026-01-01",
                             "rates": {
                                 "peak": 0.347,
-                                "offpeak": 0.0349
+                                "offpeak": 0.0347
+                            }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "peak": 0.3376,
+                                "offpeak": 0.0011
                             }
                         }
                     ],
@@ -811,7 +1020,7 @@
         {
             "id": "tauron",
             "name": "TAURON Dystrybucja",
-            "source": "https://www.tauron-dystrybucja.pl/-/media/offer-documents/dystrybucja/aktualna-taryfa/taryfa-tauron-dystrybucja-2026_ocr.ashx",
+            "source": "https://bip.ure.gov.pl/download/3/21397/TauronDystrybucja.pdf",
             "components": [
                 {
                     "id": "quality",
@@ -840,6 +1049,27 @@
                     "rates": {
                         "*": 0.003
                     }
+                },
+                {
+                    "id": "quality",
+                    "from": "2027-01-01",
+                    "rates": {
+                        "*": 0.0358
+                    }
+                },
+                {
+                    "id": "oze",
+                    "from": "2027-01-01",
+                    "rates": {
+                        "*": 0.0064
+                    }
+                },
+                {
+                    "id": "cogeneration",
+                    "from": "2027-01-01",
+                    "rates": {
+                        "*": 0.00341
+                    }
                 }
             ],
             "fixed": [],
@@ -863,13 +1093,20 @@
                             "rates": {
                                 "all_day": 0.2464
                             }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "all_day": 0.236
+                            }
                         }
                     ],
                     "fixed": []
                 },
                 {
                     "code": "G12",
-                    "verified": false,
+                    "verified": true,
                     "note": "Gross rates converted to net; akademia-fotowoltaiki.pl differs by 0.01 zl/kWh on distribution (it quotes it with the common fees), not resolved.",
                     "zones": [
                         "peak",
@@ -900,6 +1137,14 @@
                             "rates": {
                                 "peak": 0.2841,
                                 "offpeak": 0.0558
+                            }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "peak": 0.2758,
+                                "offpeak": 0.0524
                             }
                         }
                     ],
@@ -942,6 +1187,14 @@
                             "rates": {
                                 "peak": 0.3298,
                                 "offpeak": 0.0512
+                            }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "peak": 0.3217,
+                                "offpeak": 0.0491
                             }
                         }
                     ],
@@ -1042,6 +1295,15 @@
                                 "afternoon_peak": 0.3898,
                                 "offpeak": 0.0392
                             }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "morning_peak": 0.2083,
+                                "afternoon_peak": 0.3734,
+                                "offpeak": 0.0386
+                            }
                         }
                     ],
                     "fixed": []
@@ -1051,7 +1313,7 @@
         {
             "id": "energa",
             "name": "Energa-Operator",
-            "source": "https://bip.ure.gov.pl/download/3/20347/EnergaOperator.pdf",
+            "source": "https://bip.ure.gov.pl/download/3/21394/ENERGAOperator.pdf",
             "components": [
                 {
                     "id": "quality",
@@ -1080,6 +1342,27 @@
                     "rates": {
                         "*": 0.003
                     }
+                },
+                {
+                    "id": "quality",
+                    "from": "2027-01-01",
+                    "rates": {
+                        "*": 0.0358
+                    }
+                },
+                {
+                    "id": "oze",
+                    "from": "2027-01-01",
+                    "rates": {
+                        "*": 0.0064
+                    }
+                },
+                {
+                    "id": "cogeneration",
+                    "from": "2027-01-01",
+                    "rates": {
+                        "*": 0.00341
+                    }
                 }
             ],
             "fixed": [],
@@ -1102,6 +1385,13 @@
                             "from": "2026-01-01",
                             "rates": {
                                 "all_day": 0.3485
+                            }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "all_day": 0.3422
                             }
                         }
                     ],
@@ -1140,6 +1430,14 @@
                             "rates": {
                                 "peak": 0.3844,
                                 "offpeak": 0.0827
+                            }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "peak": 0.3775,
+                                "offpeak": 0.0812
                             }
                         }
                     ],
@@ -1183,6 +1481,14 @@
                                 "peak": 0.4017,
                                 "offpeak": 0.0851
                             }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "peak": 0.3944,
+                                "offpeak": 0.0836
+                            }
                         }
                     ],
                     "fixed": []
@@ -1219,7 +1525,15 @@
                             "from": "2026-01-01",
                             "rates": {
                                 "peak": 0.364,
-                                "offpeak": 0.0879
+                                "offpeak": 0.0882
+                            }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "peak": 0.3574,
+                                "offpeak": 0.0866
                             }
                         }
                     ],
@@ -1230,7 +1544,7 @@
         {
             "id": "stoen",
             "name": "Stoen Operator",
-            "source": "https://eon.pl/-/media/Eon/Dokumenty/Obsluga-i-pomoc/Wazne-dokumenty/STOEN_Tabela-zmian-w-Taryfie_2026.ashx",
+            "source": "https://bip.ure.gov.pl/download/3/21396/StoenOperator.pdf",
             "components": [
                 {
                     "id": "quality",
@@ -1259,6 +1573,27 @@
                     "rates": {
                         "*": 0.003
                     }
+                },
+                {
+                    "id": "quality",
+                    "from": "2027-01-01",
+                    "rates": {
+                        "*": 0.0358
+                    }
+                },
+                {
+                    "id": "oze",
+                    "from": "2027-01-01",
+                    "rates": {
+                        "*": 0.0064
+                    }
+                },
+                {
+                    "id": "cogeneration",
+                    "from": "2027-01-01",
+                    "rates": {
+                        "*": 0.00341
+                    }
                 }
             ],
             "fixed": [],
@@ -1281,6 +1616,13 @@
                             "from": "2026-01-01",
                             "rates": {
                                 "all_day": 0.2342
+                            }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "all_day": 0.228
                             }
                         }
                     ],
@@ -1320,13 +1662,21 @@
                                 "peak": 0.2545,
                                 "offpeak": 0.0555
                             }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
+                            "rates": {
+                                "peak": 0.2438,
+                                "offpeak": 0.0532
+                            }
                         }
                     ],
                     "fixed": []
                 },
                 {
                     "code": "G12w",
-                    "verified": false,
+                    "verified": true,
                     "note": "Gross rates converted to net; akademia-fotowoltaiki.pl differs by 0.01 zl/kWh on distribution (it quotes it with the common fees), not resolved.",
                     "zones": [
                         "peak",
@@ -1354,6 +1704,14 @@
                         {
                             "id": "network",
                             "from": "2026-01-01",
+                            "rates": {
+                                "peak": 0.257,
+                                "offpeak": 0.1079
+                            }
+                        },
+                        {
+                            "id": "network",
+                            "from": "2027-01-01",
                             "rates": {
                                 "peak": 0.257,
                                 "offpeak": 0.1079
@@ -1434,7 +1792,8 @@
                         }
                     ]
                 }
-            ]
+            ],
+            "note": "2027 tariff not approved yet (URE, 17.12.2026): the 2026 prices apply until it is."
         },
         {
             "id": "pge_obrot",
@@ -1442,7 +1801,7 @@
             "osd": [
                 "pge"
             ],
-            "source": "https://bip.ure.gov.pl/download/3/20342/PGEObrot.pdf",
+            "source": "https://bip.ure.gov.pl/download/3/21399.pdf",
             "products": [
                 {
                     "id": "pge_g11_2026",
@@ -1503,7 +1862,8 @@
                         }
                     ]
                 }
-            ]
+            ],
+            "note": "2027 tariff approved 17.12.2026 with unchanged prices."
         },
         {
             "id": "tauron_sprzedaz",
@@ -1511,7 +1871,7 @@
             "osd": [
                 "tauron"
             ],
-            "source": "https://bip.ure.gov.pl/download/3/20340/TauronSprzedaz.pdf",
+            "source": "https://bip.ure.gov.pl/download/3/21400/TAURONSprzedaz.pdf",
             "products": [
                 {
                     "id": "tauron_g11_2026",
@@ -1573,7 +1933,8 @@
                         }
                     ]
                 }
-            ]
+            ],
+            "note": "2027 tariff approved 17.12.2026 with unchanged prices."
         },
         {
             "id": "energa_obrot",
@@ -1642,7 +2003,8 @@
                         }
                     ]
                 }
-            ]
+            ],
+            "note": "2027 tariff not approved yet (URE, 17.12.2026): the 2026 prices apply until it is."
         },
         {
             "id": "eon_polska",
@@ -1696,7 +2058,8 @@
                         }
                     ]
                 }
-            ]
+            ],
+            "note": "2027 tariff not approved yet (URE, 17.12.2026): the 2026 prices apply until it is."
         }
     ]
 }

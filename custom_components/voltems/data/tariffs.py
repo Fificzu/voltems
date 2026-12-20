@@ -3,7 +3,9 @@
 The catalog is our own versioned JSON (``catalog/tariffs.json``, later also signed from the VoltEMS
 server). All rates are net PLN/kWh. A rate entry applies from its ``from`` date until a later entry
 of the same component replaces it. Zone rules are evaluated in order, first match wins, in local
-time (D-042). Fixed monthly fees are informational only and never reach the optimisation.
+time (D-042); a rule may be limited to a date range (``from``/``until``, inclusive) when an OSD
+changes its zones between years (D-166). Fixed monthly fees are informational only and never
+reach the optimisation.
 """
 
 from __future__ import annotations
@@ -46,9 +48,16 @@ class ZoneRule:
     days: DayKind = "all"
     hours: tuple[tuple[int, int], ...] | None = None
     months: frozenset[int] | None = None
+    valid_from: date | None = None
+    valid_until: date | None = None
 
     def matches(self, local: datetime) -> bool:
         """Whether the hour starting at ``local`` falls into this rule."""
+        day = local.date()
+        if self.valid_from is not None and day < self.valid_from:
+            return False
+        if self.valid_until is not None and day > self.valid_until:
+            return False
         if self.months is not None and local.month not in self.months:
             return False
         if not _day_matches(self.days, local.date()):
@@ -407,11 +416,17 @@ def _rule(item: Mapping[str, Any]) -> ZoneRule:
         if any(not (0 <= s <= 24 and 0 <= e <= 24) or s == e for s, e in parsed_hours):
             raise ValueError(f"invalid hours: {hours!r}")
     months = item.get("months")
+    valid_from = date.fromisoformat(item["from"]) if item.get("from") else None
+    valid_until = date.fromisoformat(item["until"]) if item.get("until") else None
+    if valid_from is not None and valid_until is not None and valid_until < valid_from:
+        raise ValueError(f"rule ends before it starts: {item!r}")
     return ZoneRule(
         zone=str(item["zone"]),
         days=cast(DayKind, days),
         hours=parsed_hours,
         months=frozenset(int(m) for m in months) if months is not None else None,
+        valid_from=valid_from,
+        valid_until=valid_until,
     )
 
 

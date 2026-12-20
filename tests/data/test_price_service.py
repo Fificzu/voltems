@@ -124,16 +124,19 @@ async def test_catalog_past_its_validity_is_flagged_and_still_prices(
     # 20.12 review: without an end date, the 2026 rates went on in 2027 without a word.
     catalog = await async_get_catalog(hass)
     assert catalog is not None
-    assert catalog.valid_until == date(2026, 12, 31)
-    assert not catalog.outdated(date(2026, 12, 31))
-    assert catalog.outdated(date(2027, 1, 1))
+    last = catalog.valid_until
+    assert last is not None
+    assert (last.month, last.day) == (12, 31)  # one calendar year of tariffs
+    assert not catalog.outdated(last)
+    assert catalog.outdated(last + timedelta(days=1))
 
+    freezer.move_to(datetime(last.year, 12, 31, 12, 0, tzinfo=UTC))
     service = PriceService(hass, rce, catalog, OPTIONS)
     unsub = service.async_start()
     issues = ir.async_get(hass)
     assert issues.async_get_issue(DOMAIN, ISSUE_CATALOG_OUTDATED) is None
 
-    new_year = datetime(2026, 12, 31, 23, 0, tzinfo=UTC)  # 2027-01-01 00:00 in Poland
+    new_year = datetime(last.year, 12, 31, 23, 0, tzinfo=UTC)  # 1 January 00:00 in Poland
     freezer.move_to(new_year)
     async_fire_time_changed(hass, new_year)
     await hass.async_block_till_done()
@@ -141,7 +144,7 @@ async def test_catalog_past_its_validity_is_flagged_and_still_prices(
     assert issue is not None
     assert issue.translation_placeholders == {
         "version": catalog.version,
-        "valid_until": "2026-12-31",
+        "valid_until": last.isoformat(),
     }
     unsub()
 
