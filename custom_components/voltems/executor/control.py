@@ -31,7 +31,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from ..adapter.mapping import UNAVAILABLE_STATES, EntitySnapshot
+from ..adapter.mapping import UNAVAILABLE_STATES, EntitySnapshot, InverterMapping
 from ..adapter.preset import PresetError, load_preset
 from ..adapter.reader import GridState, grid_state
 from ..adapter.tou import ToUEntities, writable_entities
@@ -104,6 +104,24 @@ HOUR_TICK_SECOND: Final = 1  # the hourly check runs at XX:00:01 (globals on tim
 # A test write held over a restart is restored once its entity reads again; entities come
 # back a minute or two after a start, this long at most (D-160).
 PENDING_PROBE_WAIT: Final = timedelta(minutes=10)
+# Switching control off or unloading the entry waits this long for a running check or
+# transaction: cut off in the middle, its remaining writes and its rollback were refused,
+# leaving a program neither old nor new (20.12 review).
+DISABLE_WAIT: Final = 30.0
+UNLOAD_WAIT: Final = 60.0
+# One lock per entry across reloads: a transaction that outlives its service (the wait timed
+# out) still blocks the new service's writes.
+_LOCKS_KEY: Final = "voltems_txn_locks"
+
+
+def _shared_lock(hass: HomeAssistant, entry_id: str) -> TransactionLock:
+    locks: dict[str, TransactionLock] = hass.data.setdefault(_LOCKS_KEY, {})
+    return locks.setdefault(entry_id, TransactionLock())
+
+
+def mapping_signature(mapping: InverterMapping) -> list[list[str]]:
+    """Return the writable entities of a mapping, comparable after a JSON round trip."""
+    return sorted([name, entity_id] for entity_id, name in writable_entities(mapping).items())
 
 
 class TargetKind(StrEnum):
@@ -126,6 +144,9 @@ class Target:
     state: RuntimeState | None  # global fields of the current hour (sell stop applied)
     # Set when the current hour is a sale whose stop SOC is reached (D-155): (local hour, stop).
     sell_stop: tuple[datetime, int | None] | None = None
+    # The local hour whose globals ``state`` holds: a send that runs past the full hour must
+    # not mark the next hour as applied (20.12 review).
+    hour: datetime | None = None
 
 
 class HaInverterIO:
@@ -182,7 +203,12 @@ class ControlService:
         self.hass = hass
         self.entry = entry
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self.lock = TransactionLock()
+        self.lock = _shared_lock(hass, entry.entry_id)
+        # Kept once the entry runs: a transaction finishing after an unload still reads its
+        # own entry's state instead of failing half-way (20.12 review).
+        self._runtime: VoltemsRuntimeData | None = None
+        self._closed = False  # unloading: nothing new starts
+        self._mapping_changed = False
         self.io = HaInverterIO(hass)
         self.tou_policy = RepairPolicy()
         self.runtime_policy = RepairPolicy()
@@ -210,6 +236,7 @@ class ControlService:
         # D-155: sales whose stop SOC was reached, (local hour, stop): normal work to the end
         # of that hour, so a SOC around the stop does not flip the work mode back and forth.
         self._sell_stopped: set[tuple[datetime, int | None]] = set()
+        self._signature: list[list[str]] | None = None  # writable entities (async_load)
         # D-158: an experimental preset sends nothing before every write domain was test-written.
         self._experimental = False
         self._verified: Verification | None = None
@@ -228,6 +255,8 @@ class ControlService:
     @property
     def runtime(self) -> VoltemsRuntimeData:
         """Runtime objects of the entry."""
+        if self._runtime is not None:
+            return self._runtime
         runtime: VoltemsRuntimeData = self.entry.runtime_data
         return runtime
 
@@ -238,13 +267,15 @@ class ControlService:
 
     # ── persistence and lifecycle ──────────────────────────────────────
 
-    async def async_load(self, preset_id: str) -> bool:
+    async def async_load(self, mapping: InverterMapping) -> bool:
         """Return whether control was on before the restart (restored only when unlocked).
 
-        ``preset_id``: the mapping's preset; an experimental one gates the sends (D-158).
+        ``mapping``: an experimental preset gates the sends (D-158); other writable entities
+        than at the last save keep control off (20.12 review: the options flow, an import or
+        a restore could swap them under a running control).
         """
         try:
-            preset = await self.hass.async_add_executor_job(load_preset, preset_id)
+            preset = await self.hass.async_add_executor_job(load_preset, mapping.preset_id)
         except PresetError:
             self._experimental = True  # unknown preset: never trusted (fail-closed)
         else:
@@ -275,6 +306,7 @@ class ControlService:
         self._pending_probe = pending if isinstance(pending, dict) else None
         self._pending_until = dt_util.utcnow() + PENDING_PROBE_WAIT
         self._armed = bool(raw.get("armed"))
+        self._load_episodes(raw)
         writes = raw.get("writes")
         if isinstance(writes, dict):
             # D-155: the daily write limit survives a restart.
@@ -285,7 +317,44 @@ class ControlService:
                 pass
             else:
                 self.guard.restore_counter(day, count)
+        self._signature = mapping_signature(mapping)
+        stored = raw.get("mapping")
+        # Stores from before 20.12 have no signature: taken as unchanged.
+        self._mapping_changed = stored is not None and stored != self._signature
+        if self._mapping_changed:
+            _LOGGER.warning("The inverter mapping changed; control stays off until switched on")
+            self._armed = False
+            return False
         return bool(raw.get("enabled")) and WRITES_UNLOCKED
+
+    def _load_episodes(self, raw: dict[str, Any]) -> None:
+        """Pauses, latches and AUTO's send pacing: a reload must not reset them (20.12 review).
+
+        Each saved setting reloads the entry; in memory only, a reload lifted the pause of a
+        fight with another controller (D-059), forgot a reached sale stop (D-155) and let AUTO
+        send again at once (D-139).
+        """
+        self.tou_policy = RepairPolicy.from_dict(raw.get("tou_policy"))
+        self.runtime_policy = RepairPolicy.from_dict(raw.get("runtime_policy"))
+        stopped: set[tuple[datetime, int | None]] = set()
+        for item in raw.get("sell_stopped") or []:
+            try:
+                hour, stop = item
+                key = (datetime.fromisoformat(str(hour)), None if stop is None else int(stop))
+            except TypeError, ValueError:
+                continue
+            stopped.add(key)
+        self._sell_stopped = stopped
+        auto = raw.get("auto")
+        if isinstance(auto, dict):
+            try:
+                last = auto.get("last_send")
+                self._auto_last_send = datetime.fromisoformat(str(last)) if last else None
+                self._auto_failures = int(auto.get("failures") or 0)
+                reported = auto.get("reported")
+                self._auto_reported = AutoSend(reported) if reported else None
+            except TypeError, ValueError:
+                self._auto_last_send, self._auto_failures, self._auto_reported = None, 0, None
 
     def _data(self) -> dict[str, Any]:
         held = self.probe.holding
@@ -299,10 +368,24 @@ class ControlService:
             "probe": held.to_dict() if held is not None else self._pending_probe,
             "writes": {"day": day.isoformat(), "count": count},
             "verified": self._verified.to_dict() if self._verified is not None else None,
+            "mapping": self._signature,
+            "tou_policy": self.tou_policy.to_dict(),
+            "runtime_policy": self.runtime_policy.to_dict(),
+            "sell_stopped": [[hour.isoformat(), stop] for hour, stop in self._sell_stopped],
+            "auto": {
+                "last_send": (
+                    self._auto_last_send.isoformat() if self._auto_last_send is not None else None
+                ),
+                "failures": self._auto_failures,
+                "reported": self._auto_reported.value if self._auto_reported else None,
+            },
         }
 
     async def _async_save(self) -> None:
         await self._store.async_save(self._data())
+
+    def _save_soon(self) -> None:
+        self.hass.async_create_task(self._async_save(), "voltems_control_save")
 
     @callback
     def async_start(self) -> CALLBACK_TYPE:
@@ -310,7 +393,21 @@ class ControlService:
 
         The 60 s interval runs from whenever HA started, so a new hour's globals would land up to
         a minute late; an extra check one second past every full hour applies them on time.
+        Called once the entry's runtime data is set.
         """
+        self._runtime = self.entry.runtime_data
+        if self._mapping_changed:
+            self._mapping_changed = False
+            self.runtime.audit.async_add(
+                AuditEvent(
+                    dt_util.utcnow(),
+                    EventType.CONTROL_CHANGE,
+                    Severity.WARNING,
+                    "control_off_mapping_changed",
+                    {},
+                )
+            )
+            self._save_soon()  # the new signature, control off
         self._unsub = async_track_time_interval(
             self.hass, self._tick, TICK, name="voltems_control", cancel_on_shutdown=True
         )
@@ -361,6 +458,7 @@ class ControlService:
         result, installation = ctx.compile(schedule)
         state: RuntimeState | None = None
         sell_stop: tuple[datetime, int | None] | None = None
+        hour_start: datetime | None = None
         if installation is not None:
             today = ctx.prices_today()
             # A Manual Sell hour needs the sale margin too; AUTO's plan already weighed it.
@@ -378,15 +476,16 @@ class ControlService:
             reading = self.runtime.coordinator.data.read.state
             soc = reading.battery_soc if reading is not None else None
             now = dt_util.now()
+            hour_start = now.replace(minute=0, second=0, microsecond=0)
             hour = with_day_constants(states[now.hour], states)
             state = effective_state(hour, soc, installation.normal_variant)
             if hour.work_mode is WorkMode.SELLING_FIRST:
-                key = (now.replace(minute=0, second=0, microsecond=0), hour.sell_stop_soc)
+                key = (hour_start, hour.sell_stop_soc)
                 if key in self._sell_stopped:
                     state = replace(hour, work_mode=installation.normal_variant)
                 if soc is not None and state.work_mode is not WorkMode.SELLING_FIRST:
                     sell_stop = key
-        return Target(source, schedule, result.program, state, sell_stop)
+        return Target(source, schedule, result.program, state, sell_stop, hour_start)
 
     def _entities(self) -> ToUEntities | None:
         return ToUEntities.from_mapping(self.runtime.coordinator.mapping)
@@ -458,7 +557,7 @@ class ControlService:
         found: list[Blocker] = []
         if not WRITES_UNLOCKED:
             found.append(Blocker.WRITES_LOCKED)
-        if not self.enabled:
+        if not self.enabled or self._closed:
             found.append(Blocker.CONTROL_OFF)
         if (grid := self._grid_blocker()) is not None:
             found.append(grid)
@@ -548,7 +647,7 @@ class ControlService:
         target = self.target(kind)
         blocked = self.blockers(kind, target)
         if blocked:
-            return {"status": "blocked", "blocked": [b.value for b in blocked]}
+            return {"status": "blocked", "blocked": [b.value for b in blocked], "ok": False}
         entities = self._entities()
         assert entities is not None
         assert target.program is not None
@@ -576,7 +675,8 @@ class ControlService:
             result["runtime"] = run.status.value
             result["runtime_written"] = len(run.written)
             result["runtime_reason"] = run.reason
-            self._applied_hour = dt_util.now().replace(minute=0, second=0, microsecond=0)
+            # The hour whose globals were written, not the clock after the writes.
+            self._applied_hour = target.hour
         result["ok"] = send_ok(result)
         self.last_result = result
         return result
@@ -588,6 +688,7 @@ class ControlService:
         hour = target.sell_stop[0]
         self._sell_stopped = {k for k in self._sell_stopped if k[0] == hour}
         self._sell_stopped.add(target.sell_stop)
+        self._save_soon()
 
     async def _mark_applied(self, target: Target) -> None:
         if target.schedule is None or target.program is None or target.source == "safe":
@@ -633,26 +734,49 @@ class ControlService:
         if blocked:
             return blocked
         if not restore:
+            # Switching on by the user lifts the pauses (D-097); a restore keeps them.
             self._armed = False
-        self.tou_policy.resume()
-        self.runtime_policy.resume()
+            self.tou_policy.resume()
+            self.runtime_policy.resume()
         self.runtime.controls.control_enabled = True
         await self._async_save()
         self._audit_control(True, safe=False, restored=restore)
         return []
 
     async def async_disable(self, *, safe_profile: bool) -> dict[str, Any] | None:
-        """Switch control off; optionally load the safe profile first (D-060, D-094)."""
+        """Switch control off; optionally load the safe profile first (D-060, D-094).
+
+        Always switches off: it is the kill switch. A running check or transaction finishes
+        first (at most ``DISABLE_WAIT``), so its remaining writes and its rollback are not
+        refused half-way; the checks stay out until control is off. The log says whether the
+        safe profile really went in (20.12 review: it said so even when the send was refused).
+        """
         result = None
         if self.probe.holding is not None:
             await self.async_probe_release()
-        if self.enabled and safe_profile:
-            result = await self.async_send(TargetKind.SAFE)
-        self.runtime.controls.control_enabled = False
-        self._armed = False
+        ticks = await self._hold_ticks(DISABLE_WAIT)
+        try:
+            if not await self.lock.async_wait_idle(DISABLE_WAIT):
+                _LOGGER.warning("Switching control off while a transaction still runs")
+            if self.enabled and safe_profile:
+                result = await self.async_send(TargetKind.SAFE)
+            self.runtime.controls.control_enabled = False
+            self._armed = False
+        finally:
+            if ticks:
+                self._tick_lock.release()
         await self._async_save()
-        self._audit_control(False, safe=safe_profile)
+        self._audit_control(False, safe=safe_profile, result=result)
         return result
+
+    async def _hold_ticks(self, wait_s: float) -> bool:
+        """Keep the 60 s and hourly checks out; False when one still runs after ``wait_s``."""
+        try:
+            async with asyncio.timeout(wait_s):
+                await self._tick_lock.acquire()
+        except TimeoutError:
+            return False
+        return True
 
     # ── test write of one field (D-106) ────────────────────────────────
 
@@ -776,9 +900,25 @@ class ControlService:
     # ── 60 s check (control on only) ───────────────────────────────────
 
     async def async_unload(self) -> None:
-        """Restore a held test write before the entry unloads (every saved setting reloads)."""
+        """Before the entry unloads (every saved setting reloads).
+
+        Nothing new starts, a held test write goes back, a running check or transaction may
+        finish (at most ``UNLOAD_WAIT``) and the state is saved. Before 20.12 a reload in the
+        middle of a transaction failed its next write without a rollback, or let it run on
+        beside the new service's writes.
+        """
+        self._closed = True
+        self._stop()
         if self.probe.holding is not None:
             await self.async_probe_release()
+        ticks = await self._hold_ticks(UNLOAD_WAIT)
+        try:
+            if not await self.lock.async_wait_idle(UNLOAD_WAIT):
+                _LOGGER.warning("A transaction still runs while VoltEMS unloads")
+        finally:
+            if ticks:
+                self._tick_lock.release()
+        await self._async_save()
 
     async def _restore_pending_probe(self, now: datetime) -> None:
         """Finish a test write held over a restart (D-160, replaces "report only" of D-106).
@@ -833,7 +973,7 @@ class ControlService:
 
     async def _tick(self, now: datetime) -> None:
         # The hourly and the 60 s check may coincide: one at a time, the other is skipped.
-        if self._tick_lock.locked():
+        if self._closed or self._tick_lock.locked():
             return
         async with self._tick_lock:
             await self._run_tick(now)
@@ -929,6 +1069,7 @@ class ControlService:
         self._auto_failures = 0 if ok else self._auto_failures + 1
         if ok:
             self._auto_reported = None
+        self._save_soon()
         self.runtime.audit.async_add(
             AuditEvent(
                 dt_util.utcnow(),
@@ -990,7 +1131,9 @@ class ControlService:
             RuntimeStatus.APPLIED.value: RepairOutcome.DONE,
             TxnStatus.FAILED.value: RepairOutcome.MIXED,
         }.get(status, RepairOutcome.REFUSED)
-        if policy.record(now, outcome):
+        escalated = policy.record(now, outcome)
+        self._save_soon()
+        if escalated:
             self.runtime.audit.async_add(
                 AuditEvent(
                     dt_util.utcnow(),
@@ -1106,14 +1249,30 @@ class ControlService:
             )
         )
 
-    def _audit_control(self, enabled: bool, *, safe: bool, restored: bool = False) -> None:
+    def _audit_control(
+        self,
+        enabled: bool,
+        *,
+        safe: bool,
+        restored: bool = False,
+        result: dict[str, Any] | None = None,
+    ) -> None:
+        params: dict[str, Any] = {}
+        severity = Severity.WARNING
         if enabled:
             # Back on after a restart or reload: logged, not notified (D-114).
             key = "control_restored" if restored else "control_enabled"
+        elif not safe or result is None:
+            key = "control_disabled"  # nothing written (also: control was already off)
+        elif send_ok(result):
+            key = "control_disabled_safe"
         else:
-            key = "control_disabled_safe" if safe else "control_disabled"
+            # Off anyway, but the inverter keeps its last program and settings.
+            key, severity = "control_disabled_safe_failed", Severity.ERROR
+            blocked = result.get("blocked") or []
+            params = {"status": ", ".join(blocked) if blocked else _send_status(result)}
         self.runtime.audit.async_add(
-            AuditEvent(dt_util.utcnow(), EventType.CONTROL_CHANGE, Severity.WARNING, key, {})
+            AuditEvent(dt_util.utcnow(), EventType.CONTROL_CHANGE, severity, key, params)
         )
 
 

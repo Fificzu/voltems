@@ -125,11 +125,14 @@ class ScheduleStore:
         return self._as_dict()
 
     async def async_restore(self, raw: dict[str, Any] | None) -> None:
-        """Replace draft and applied schedule from a backup or import (validated here)."""
+        """Replace the draft from a backup or import (validated here); keep what was sent.
+
+        The applied schedule is the inverter's state, not configuration: restored from an old
+        backup or another installation, the 60 s check took the inverter for out of sync and
+        "repaired" it to that program, without a send or a preview (20.12 review).
+        """
         draft = (raw or {}).get("draft")
-        applied = (raw or {}).get("applied")
         self.draft = schedule_from_list(draft) if draft is not None else None
-        self.applied = AppliedSchedule.from_dict(applied) if applied is not None else None
         await self._store.async_save(self._as_dict())
         for listener in list(self._listeners):
             listener()

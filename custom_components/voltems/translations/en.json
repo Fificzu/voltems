@@ -685,6 +685,8 @@
         "notify_control_enabled": "VoltEMS steruje falownikiem.",
         "notify_control_disabled": "VoltEMS przestał sterować falownikiem. Ustawienia falownika zostały bez zmian.",
         "notify_control_disabled_safe": "VoltEMS przestał sterować falownikiem i wgrał profil bezpieczny.",
+        "notify_control_disabled_safe_failed": "VoltEMS przestał sterować falownikiem, ale nie wgrał profilu bezpiecznego ({status}). Falownik ma ostatni program i nastawy (także trwającą sprzedaż). Sprawdź falownik.",
+        "notify_control_off_mapping_changed": "Zmieniło się mapowanie encji falownika, więc VoltEMS nie wznowił sterowania. Sprawdź mapowanie i włącz sterowanie ponownie.",
         "notify_control_off_grid": "Falownik pracuje bez sieci (zanik zasilania). VoltEMS wstrzymał wszystkie zapisy do falownika do powrotu sieci.",
         "notify_control_grid_unknown": "Nie da się odczytać połączenia z siecią. VoltEMS wstrzymał zapisy do falownika, dopóki stan nie będzie znany.",
         "notify_control_grid_back": "Sieć wróciła. VoltEMS wznowił sterowanie falownikiem.",

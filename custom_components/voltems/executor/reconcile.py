@@ -224,3 +224,20 @@ class RepairPolicy:
         """Allow repairs again (user action or control switched off and on)."""
         self.paused = False
         self.attempts.clear()
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialise: a reload (every saved setting) must not lift a pause (20.12 review)."""
+        return {"paused": self.paused, "attempts": [t.isoformat() for t in self.attempts]}
+
+    @classmethod
+    def from_dict(cls, raw: object) -> RepairPolicy:
+        """Deserialise; unreadable attempts are dropped."""
+        if not isinstance(raw, dict):
+            return cls()
+        attempts: list[datetime] = []
+        for value in raw.get("attempts") or []:
+            try:
+                attempts.append(datetime.fromisoformat(str(value)))
+            except ValueError:
+                continue
+        return cls(attempts=attempts, paused=bool(raw.get("paused", False)))

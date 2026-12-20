@@ -108,6 +108,8 @@ class TransactionLock:
 
     def __init__(self) -> None:
         self._active: Transaction | None = None
+        self._idle = asyncio.Event()
+        self._idle.set()
 
     @property
     def active(self) -> Transaction | None:
@@ -119,12 +121,23 @@ class TransactionLock:
         if self._active is not None:
             raise TransactionBusy(self._active.kind)
         self._active = Transaction(uuid4().hex, kind)
+        self._idle.clear()
         return self._active
 
     def end(self, txn: Transaction) -> None:
         """Release the lock held by ``txn``."""
         if self._active is txn:
             self._active = None
+            self._idle.set()
+
+    async def async_wait_idle(self, wait_s: float) -> bool:
+        """Wait until no transaction runs; False when one still runs after ``wait_s``."""
+        try:
+            async with asyncio.timeout(wait_s):
+                await self._idle.wait()
+        except TimeoutError:
+            return False
+        return True
 
 
 @dataclass(frozen=True, slots=True)

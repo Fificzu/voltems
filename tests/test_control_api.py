@@ -17,6 +17,7 @@ from pytest_homeassistant.common import async_fire_time_changed
 from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.voltems.audit.model import EventType
+from custom_components.voltems.const import OPT_INVERTER
 from custom_components.voltems.coordinator import Status
 from custom_components.voltems.executor import control as control_module
 from custom_components.voltems.executor import guard as guard_module
@@ -80,7 +81,7 @@ async def test_preview_shows_the_writes_and_why_they_are_blocked(
 
     # Locked: nothing is sent, control cannot start, and no write reached HA.
     sent = (await call(ws, "control/send"))["result"]
-    assert sent == {"status": "blocked", "blocked": preview["blocked"]}
+    assert sent == {"status": "blocked", "blocked": preview["blocked"], "ok": False}
     enabled = (await call(ws, "control/enable"))["result"]
     assert enabled["enabled"] is False
     assert enabled["blocked"][0] == "writes_locked"
@@ -121,15 +122,22 @@ def _republish_windows(hass: HomeAssistant) -> None:
 
 
 def _fake_inverter_services(
-    hass: HomeAssistant, *, fail_from: int | None = None, ignore: frozenset[str] = frozenset()
+    hass: HomeAssistant,
+    *,
+    fail_from: int | None = None,
+    ignore: frozenset[str] = frozenset(),
+    gate: asyncio.Event | None = None,
 ) -> list[ServiceCall]:
     """Write services that change the states like the add-on (readback then succeeds).
 
-    ``fail_from``: calls from this number on (1-based) raise; ``ignore``: accepted, no change.
+    ``fail_from``: calls from this number on (1-based) raise; ``ignore``: accepted, no change;
+    ``gate``: every call waits for it (a slow inverter).
     """
     calls: list[ServiceCall] = []
 
     async def handle(service: ServiceCall) -> None:
+        if gate is not None:
+            await gate.wait()
         calls.append(service)
         if fail_from is not None and len(calls) >= fail_from:
             msg = "mqtt down"
@@ -274,7 +282,7 @@ async def test_manual_confirmations_last_until_the_end_of_the_day(
     bad = await call(ws, "control/confirm", item="writes_unlocked", confirmed=True)
     assert bad["success"] is False  # only manual items can be confirmed
     # Stored: a reload keeps today's confirmation.
-    assert await control.async_load("sunsynk_kellerza") is False
+    assert await control.async_load(entry.runtime_data.coordinator.mapping) is False
     assert Blocker.PROXMOX_NOT_CONFIRMED not in control.enable_blockers()
     # Yesterday's confirmation does not count.
     yesterday = (dt_util.now() - timedelta(days=1)).date().isoformat()
@@ -496,7 +504,7 @@ async def _restarted_during_a_hold(
     data = {"enabled": enabled, "armed": False, "confirmed": {}, "probe": PENDING}
     await control._store.async_save(data)
     entry.runtime_data.controls.control_enabled = False  # a fresh start
-    if await control.async_load("sunsynk_kellerza"):
+    if await control.async_load(entry.runtime_data.coordinator.mapping):
         assert await control.async_enable(restore=True) == []
     return control
 
@@ -726,7 +734,7 @@ async def test_restore_after_restart_needs_only_the_safety_conditions(
     entry = await async_setup_voltems(hass, sunsynk_device)
     control = entry.runtime_data.control
     await control._store.async_save({"enabled": True, "armed": True, "confirmed": {}})
-    assert await control.async_load("sunsynk_kellerza") is True
+    assert await control.async_load(entry.runtime_data.coordinator.mapping) is True
     # No copy, no confirmations today: still restored (the checklist is for taking over).
     assert control.enable_blockers()
     assert await control.async_enable(restore=True) == []
@@ -1333,3 +1341,173 @@ async def test_sale_stop_switches_to_normal_once_and_stays_for_the_hour(
     freezer.move_to("2026-12-02 11:00:05+01:00")  # a new hour: the sale may start again
     await control._tick(dt_util.utcnow())
     assert mode() == selling
+
+
+# ── 20.12 review: switching off, reloads, pauses, mapping, restore ─────────
+
+
+async def _sent_and_gated(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, sunsynk_device: str
+) -> tuple[Any, ControlService, list[ServiceCall], asyncio.Event]:
+    """Control on and a first send done; then every write waits for the returned gate."""
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    gate = asyncio.Event()
+    gate.set()
+    services = _fake_inverter_services(hass, gate=gate)
+    ws = await hass_ws_client(hass)
+    await _enabled(hass, ws)
+    assert (await call(ws, "control/send"))["result"]["ok"] is True
+    gate.clear()
+    await _night_charge_draft(hass, entry)
+    return entry, entry.runtime_data.control, services, gate
+
+
+async def _until_writing(control: ControlService) -> None:
+    for _ in range(100):
+        if control.lock.active is not None:
+            return
+        await asyncio.sleep(0)
+    raise AssertionError("the transaction did not start")
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_switching_off_waits_for_a_running_transaction(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, sunsynk_device: str
+) -> None:
+    # Before: control went off at once, the transaction's next writes and its rollback were
+    # refused (control_off), the inverter kept a program neither old nor new.
+    _entry, control, _services, gate = await _sent_and_gated(hass, hass_ws_client, sunsynk_device)
+    send = hass.async_create_task(control.async_send())
+    await _until_writing(control)
+    disable = hass.async_create_task(control.async_disable(safe_profile=False))
+    await asyncio.sleep(0.01)
+    assert not disable.done(), "switching off waits for the transaction"
+    gate.set()
+    result = await send
+    await disable
+    assert result["tou"] == "committed"
+    assert result["ok"] is True
+    assert control.enabled is False
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_switching_off_says_when_the_safe_profile_did_not_go_in(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, sunsynk_device: str
+) -> None:
+    entry, _control, _services, gate = await _sent_and_gated(hass, hass_ws_client, sunsynk_device)
+    gate.set()
+    runtime = entry.runtime_data
+    runtime.coordinator.data = replace(runtime.coordinator.data, status=Status.STALE)
+    ws = await hass_ws_client(hass)
+    off = (await call(ws, "control/disable", safe_profile=True))["result"]
+    assert off["enabled"] is False  # the kill switch always works
+    assert off["result"] == {"status": "blocked", "blocked": ["data_not_ok"], "ok": False}
+    event = runtime.audit.events([EventType.CONTROL_CHANGE])[0]
+    assert (event.key, event.params) == ("control_disabled_safe_failed", {"status": "data_not_ok"})
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_reload_waits_for_a_running_transaction(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, sunsynk_device: str
+) -> None:
+    # Every saved setting reloads the entry. Before: the transaction's next write failed
+    # (no runtime data) without a rollback, or ran on beside the new service.
+    entry, control, _services, gate = await _sent_and_gated(hass, hass_ws_client, sunsynk_device)
+    send = hass.async_create_task(control.async_send())
+    await _until_writing(control)
+    reload = hass.async_create_task(hass.config_entries.async_reload(entry.entry_id))
+    await asyncio.sleep(0.01)
+    assert not reload.done(), "the reload waits for the transaction"
+    gate.set()
+    result = await send
+    assert await reload
+    await hass.async_block_till_done()
+    assert result["tou"] == "committed"
+    assert entry.runtime_data.control is not control
+    assert entry.runtime_data.control.lock is control.lock  # one lock per entry
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_reload_keeps_pauses_and_the_sale_stop(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, sunsynk_device: str
+) -> None:
+    # Before: a reload lifted the pause of a fight with another controller (D-059).
+    entry, control, _services, gate = await _sent_and_gated(hass, hass_ws_client, sunsynk_device)
+    gate.set()
+    control.tou_policy.pause()
+    stop = (dt_util.now().replace(minute=0, second=0, microsecond=0), 40)
+    control._sell_stopped = {stop}
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    fresh: ControlService = entry.runtime_data.control
+    assert fresh.enabled is True  # restored ...
+    assert fresh.tou_policy.paused is True  # ... with its pause
+    assert fresh._sell_stopped == {stop}
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_changed_mapping_turns_control_off(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, sunsynk_device: str
+) -> None:
+    # The options flow, an import or a restore could point a writable field elsewhere while
+    # control ran on.
+    entry, _control, _services, gate = await _sent_and_gated(hass, hass_ws_client, sunsynk_device)
+    gate.set()
+    options = dict(entry.options)
+    inverter = dict(options[OPT_INVERTER])
+    fields = dict(inverter["fields"])
+    fields["export_limit_power"] = {**fields["export_limit_power"], "entity_id": "number.other"}
+    options[OPT_INVERTER] = {**inverter, "fields": fields}
+    hass.config_entries.async_update_entry(entry, options=options)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data
+    assert runtime.control.enabled is False
+    keys = [e.key for e in runtime.audit.events([EventType.CONTROL_CHANGE])]
+    assert keys[0] == "control_off_mapping_changed"
+    # The new mapping is stored: the next reload restores control as usual.
+    await runtime.control.async_unload()
+    assert await runtime.control.async_load(runtime.coordinator.mapping) is False  # off now
+
+
+async def test_restore_keeps_the_sent_schedule(hass: HomeAssistant, sunsynk_device: str) -> None:
+    # The applied schedule is the inverter's state: restored from a backup, the 60 s check
+    # "repaired" the inverter to that program without a send.
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    schedule = entry.runtime_data.schedule
+    ctx = ScheduleContext(hass, entry, entry.runtime_data)
+    program = ToUProgram(tuple(ToUSlot(m, 20, 8000, SlotCharge.NONE) for m in range(0, 1440, 240)))
+    sent = AppliedSchedule(ctx.initial_draft(), program, dt_util.utcnow(), "manual")
+    await schedule.async_set_applied(sent)
+    other = replace(sent, source="auto")
+    await schedule.async_restore({"draft": None, "applied": other.to_dict()})
+    assert schedule.applied == sent
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_send_past_the_full_hour_marks_the_hour_it_wrote(
+    hass: HomeAssistant,
+    sunsynk_device: str,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # No websocket here: its tokens do not survive the frozen clock. The checks are off: the
+    # hourly one would apply 13:00's globals right after the send.
+    async def idle(self: ControlService, now: datetime) -> None:
+        return None
+
+    monkeypatch.setattr(ControlService, "_run_tick", idle)
+    freezer.move_to("2026-11-19 12:59:58+01:00")
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    gate = asyncio.Event()
+    _fake_inverter_services(hass, gate=gate)
+    control: ControlService = entry.runtime_data.control
+    assert await control.async_enable(restore=True) == []  # only the safety conditions
+    await _night_charge_draft(hass, entry)
+    send = hass.async_create_task(control.async_send())
+    await _until_writing(control)
+    freezer.move_to("2026-11-19 13:00:02+01:00")
+    gate.set()
+    assert (await send)["ok"] is True
+    # The globals written were 12:00's: the 13:00 ones are still due.
+    assert control._applied_hour == datetime.fromisoformat("2026-11-19 12:00:00+01:00")
