@@ -53,7 +53,23 @@ export function uiLocale(): string {
     return "pl-PL";
 }
 
+/** Catalogue of the UI language: Polish is the only one in v1; `hass.language` picks with EN. */
+const active: Messages = pl;
+
 /** Polish is the only language in v1; selection by `hass.language` comes with EN. */
-export const t: Translate = createTranslator(pl, (key) =>
+export const t: Translate = createTranslator(active, (key) =>
     console.warn(`[voltems] missing translation key: ${key}`),
 );
+
+/** A text exists for `key` in the UI language (e.g. a code sent by the backend). */
+export function has(key: string): boolean {
+    return lookup(active, key) !== undefined;
+}
+
+/**
+ * `key` translated, or the generic `fallback` key when there is no text for it: a code the
+ * panel does not know yet reads as words, never as the raw code.
+ */
+export function tOr(key: string, fallback: string, params?: Params): string {
+    return t(has(key) ? key : fallback, params);
+}

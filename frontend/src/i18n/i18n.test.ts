@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { createTranslator, interpolate, lookup, type Messages } from "./i18n";
+import { createTranslator, has, interpolate, lookup, type Messages, tOr } from "./i18n";
 import pl from "./pl.json";
 
 const messages: Messages = {
@@ -48,6 +48,16 @@ describe("createTranslator", () => {
     });
 });
 
+describe("has / tOr", () => {
+    it("tells known keys and falls back to a generic text for unknown codes", () => {
+        expect(has("overlay.close")).toBe(true);
+        expect(has("overlay")).toBe(false);
+        expect(has("control.blocked.no_such_code")).toBe(false);
+        expect(tOr("overlay.close", "schedule.error")).toBe("Zamknij");
+        expect(tOr("control.blocked.no_such_code", "overlay.close")).toBe("Zamknij");
+    });
+});
+
 /** Every literal `t("...")` key used in src must exist in pl.json. */
 describe("pl.json coverage", () => {
     const srcDir = fileURLToPath(new URL("..", import.meta.url));
@@ -59,12 +69,14 @@ describe("pl.json coverage", () => {
             return entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts") ? [path] : [];
         });
 
-    const usedKeys = sources(srcDir).flatMap((file) =>
-        [...readFileSync(file, "utf-8").matchAll(/\bt\(\s*["'`]([\w.]+)["'`]/g)].map((m) => ({
-            file,
-            key: m[1] ?? "",
-        })),
-    );
+    // t("key"), and the generic fallback of tOr(`code.${x}`, "fallback").
+    const usedKeys = sources(srcDir).flatMap((file) => {
+        const text = readFileSync(file, "utf-8");
+        return [
+            ...text.matchAll(/\bt\(\s*["'`]([\w.]+)["'`]/g),
+            ...text.matchAll(/\btOr\([^,]+,\s*["']([\w.]+)["']/g),
+        ].map((m) => ({ file, key: m[1] ?? "" }));
+    });
 
     it("finds keys in the sources", () => {
         expect(usedKeys.length).toBeGreaterThan(0);
