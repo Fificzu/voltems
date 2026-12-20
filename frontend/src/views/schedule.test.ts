@@ -177,6 +177,42 @@ describe("mode switch (review 20.12, 1.8)", () => {
     });
 });
 
+describe("action errors (review 20.12, 5.7)", () => {
+    it("a failed save stays next to the editor's button, with a retry", async () => {
+        const { el, calls, mock } = await mount();
+        const handle = mock.handle.bind(mock);
+        let fail = true;
+        mock.handle = (msg: { type: string; [key: string]: unknown }) => {
+            if (msg.type === "voltems/schedule/save" && fail) throw new Error("offline");
+            return handle(msg);
+        };
+        const list = root(el).querySelector("voltems-schedule-list") as HTMLElement;
+        list.dispatchEvent(
+            new CustomEvent("hour-open", { detail: { hour: 5 }, bubbles: true, composed: true }),
+        );
+        await el.updateComplete;
+        await (el as unknown as { applyEdit: () => Promise<boolean> }).applyEdit();
+        await el.updateComplete;
+        const sheet = () => root(el).querySelector("voltems-overlay[open]");
+        expect(el.editing).toBeDefined();
+        const error = sheet()?.querySelector(".action-error");
+        expect(error?.textContent).toContain("Nie udało się");
+        // Another action succeeding does not hide it (the old shared flag did).
+        (el as unknown as { refreshPreview: (force: boolean) => void }).refreshPreview(true);
+        await vi.waitFor(() =>
+            expect(calls.filter((c) => c.type === "voltems/auto/preview")).toHaveLength(2),
+        );
+        await el.updateComplete;
+        expect(sheet()?.querySelector(".action-error")).not.toBeNull();
+        expect(root(el).querySelector(":scope > .note.error")).toBeNull(); // nothing at the top
+        fail = false;
+        sheet()?.querySelector<HTMLButtonElement>(".action-error .btn")?.click();
+        await vi.waitFor(() => expect(el.editing).toBeUndefined());
+        await el.updateComplete;
+        expect(root(el).querySelector(".action-error")).toBeNull();
+    });
+});
+
 describe("draft confirm (17.11)", () => {
     const confirm = (el: VoltemsViewSchedule) =>
         root(el).querySelector(".draft .confirm") as HTMLButtonElement;

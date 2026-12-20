@@ -5,6 +5,7 @@ import "../components/voltems-icon";
 import { defineOnce } from "../define";
 import "../components/voltems-save-status";
 import { t } from "../i18n/i18n";
+import { ActionErrors } from "../lib/action-errors";
 import { navigate } from "../lib/navigation";
 import { SaveStatusController } from "../lib/save-status";
 import { THEME_EVENT } from "../lib/theme";
@@ -70,7 +71,6 @@ export class VoltemsViewSettings extends LitElement {
         preview: { state: true },
         message: { state: true },
         busy: { state: true },
-        failed: { state: true },
     };
 
     declare hass: HomeAssistant | undefined;
@@ -99,7 +99,6 @@ export class VoltemsViewSettings extends LitElement {
     declare preview: { changes: Record<string, string> } | { error: string } | undefined;
     declare message: string;
     declare busy: boolean;
-    declare failed: boolean;
 
     private loaded = false;
 
@@ -121,7 +120,6 @@ export class VoltemsViewSettings extends LitElement {
         this.preview = undefined;
         this.message = "";
         this.busy = false;
-        this.failed = false;
     }
 
     override connectedCallback(): void {
@@ -143,36 +141,39 @@ export class VoltemsViewSettings extends LitElement {
         void this.load();
     }
 
-    /** Each form's last save, next to its Save button (the top note is for other actions). */
+    /** Each form's last save, next to its Save button. */
     private readonly status = new SaveStatusController(this);
+    /** Other actions (loading, notification test, backups): the error next to them, with a retry. */
+    private readonly actions = new ActionErrors<"load" | "notify" | "backups">(this);
 
+    /** A command's answer, or undefined when it failed (the caller shows where). */
     private async call<T>(message: Message): Promise<T | undefined> {
         const hass = this.hass;
         if (!hass) return undefined;
         try {
-            const result = await hass.connection.sendMessagePromise<T>(message);
-            this.failed = false;
-            return result;
+            return await hass.connection.sendMessagePromise<T>(message);
         } catch (err) {
             console.error("[voltems] settings command failed", message.type, err);
-            this.failed = true;
             return undefined;
         }
     }
 
-    private async load(): Promise<void> {
-        const [settings, schedule, auto, notify, backups] = await Promise.all([
-            this.call<SettingsView>({ type: "voltems/settings/get" }),
-            this.call<ScheduleView>({ type: "voltems/schedule/get" }),
-            this.call<AutoResponse>({ type: "voltems/auto/get" }),
-            this.call<NotifyView>({ type: "voltems/notify/get" }),
-            this.call<{ backups: BackupSummary[] }>({ type: "voltems/backup/list" }),
-        ]);
-        if (settings) this.settings = settings;
-        if (schedule) this.schedule = schedule;
-        if (auto) this.auto = auto;
-        if (notify) this.notify = notify;
-        if (backups) this.backups = backups.backups;
+    private load(): Promise<boolean> {
+        return this.actions.run("load", async () => {
+            const [settings, schedule, auto, notify, backups] = await Promise.all([
+                this.call<SettingsView>({ type: "voltems/settings/get" }),
+                this.call<ScheduleView>({ type: "voltems/schedule/get" }),
+                this.call<AutoResponse>({ type: "voltems/auto/get" }),
+                this.call<NotifyView>({ type: "voltems/notify/get" }),
+                this.call<{ backups: BackupSummary[] }>({ type: "voltems/backup/list" }),
+            ]);
+            if (settings) this.settings = settings;
+            if (schedule) this.schedule = schedule;
+            if (auto) this.auto = auto;
+            if (notify) this.notify = notify;
+            if (backups) this.backups = backups.backups;
+            return [settings, schedule, auto, notify, backups].every((r) => r !== undefined);
+        });
     }
 
     private async withBusy(action: () => Promise<void>): Promise<void> {
@@ -267,38 +268,54 @@ export class VoltemsViewSettings extends LitElement {
         });
     }
 
+    /** An action with its error next to it (`area`), run while the forms are busy. */
+    private act(area: "notify" | "backups", action: () => Promise<boolean>): void {
+        void this.actions.run(area, async () => {
+            let done = false;
+            await this.withBusy(async () => {
+                done = await action();
+            });
+            return done;
+        });
+    }
+
     private summaryNow(): void {
-        void this.withBusy(async () => {
+        this.act("notify", async () => {
             const result = await this.call<{ sent: boolean }>({ type: "voltems/notify/summary" });
             if (result)
                 this.message = t(
                     result.sent ? "settings.notify.summary_sent" : "settings.notify.summary_empty",
                 );
+            return result !== undefined;
         });
     }
 
     private testNotify(): void {
-        void this.withBusy(async () => {
-            if (await this.call({ type: "voltems/notify/test" }))
-                this.message = t("settings.notify.test_sent");
+        this.act("notify", async () => {
+            const sent = await this.call({ type: "voltems/notify/test" });
+            if (sent !== undefined) this.message = t("settings.notify.test_sent");
+            return sent !== undefined;
         });
     }
 
     private restore(event: CustomEvent<{ id: string }>): void {
-        void this.withBusy(async () => {
-            if (await this.call({ type: "voltems/backup/restore", backup_id: event.detail.id })) {
-                this.message = t("settings.backups.applied");
-            }
+        this.act("backups", async () => {
+            const done = await this.call({
+                type: "voltems/backup/restore",
+                backup_id: event.detail.id,
+            });
+            if (done !== undefined) this.message = t("settings.backups.applied");
+            return done !== undefined;
         });
     }
 
     private exportFile(event: CustomEvent<{ includeSecrets: boolean }>): void {
-        void this.withBusy(async () => {
+        this.act("backups", async () => {
             const payload = await this.call<object>({
                 type: "voltems/config/export",
                 include_secrets: event.detail.includeSecrets,
             });
-            if (!payload) return;
+            if (!payload) return false;
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
@@ -306,6 +323,7 @@ export class VoltemsViewSettings extends LitElement {
             link.download = `voltems-${new Date().toISOString().slice(0, 10)}.json`;
             link.click();
             URL.revokeObjectURL(url);
+            return true;
         });
     }
 
@@ -333,7 +351,7 @@ export class VoltemsViewSettings extends LitElement {
         if (!p?.configured) {
             return html`<voltems-card><p class="center">${t(p ? "status.not_configured.body" : "status.connecting")}</p></voltems-card>`;
         }
-        return html`${this.failed ? html`<p class="note error" role="alert">${t("schedule.error")}</p>` : nothing}
+        return html`${this.actions.render("load", { message: t("common.load_failed") })}
             ${this.message ? html`<p class="note ok" role="status">${this.message}</p>` : nothing}
             ${this.renderList()}`;
     }
@@ -526,6 +544,7 @@ export class VoltemsViewSettings extends LitElement {
                         @test=${this.testNotify}
                         @summary=${this.summaryNow}
                     ></voltems-settings-notify>
+                    ${this.actions.render("notify", { busy: this.busy })}
                 </voltems-card>`;
             case "backups":
                 return html`<voltems-card .heading=${t("settings.backups.title")}>
@@ -539,6 +558,7 @@ export class VoltemsViewSettings extends LitElement {
                         @import-preview=${(e: CustomEvent<{ payload: unknown }>) => void this.importCommand(e.detail.payload, false)}
                         @import-apply=${(e: CustomEvent<{ payload: unknown }>) => void this.importCommand(e.detail.payload, true)}
                     ></voltems-settings-backups>
+                    ${this.actions.render("backups", { busy: this.busy })}
                 </voltems-card>`;
             case "appearance":
                 return html`<voltems-card .heading=${t("settings.appearance.title")}>
@@ -701,6 +721,19 @@ export class VoltemsViewSettings extends LitElement {
         }
         .note.ok {
             border-left: 4px solid var(--vem-ok);
+        }
+        .note.action-error {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--vem-space-2);
+            margin: var(--vem-space-3) 0 0;
+        }
+        .btn.small {
+            min-height: 32px;
+            padding: 0 var(--vem-space-3);
+            font-size: 13px;
         }
     `;
 }

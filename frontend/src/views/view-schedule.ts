@@ -11,6 +11,7 @@ import "./control-send";
 import "./control-advanced";
 import { defineOnce } from "../define";
 import { t, uiLocale } from "../i18n/i18n";
+import { ActionErrors } from "../lib/action-errors";
 import { formatMoney } from "../lib/format";
 import { navigate } from "../lib/navigation";
 import { hourOf } from "../lib/prices";
@@ -47,6 +48,8 @@ import "./schedule-physical";
 
 type Tab = "plan" | "actual" | "inverter";
 type Mode = "manual" | "auto";
+/** Actions whose failure is shown next to them, each with its own retry. */
+type Action = "load" | "auto" | "preview" | "edit" | "draft" | "load_preview" | "mode" | "applied";
 type Message = { type: string; [key: string]: unknown };
 const NOMINAL_VOLTAGE = 51.2;
 
@@ -100,7 +103,6 @@ export class VoltemsViewSchedule extends LitElement {
         spreadFrom: { state: true },
         instructionOpen: { state: true },
         busy: { state: true },
-        failed: { state: true },
         autoView: { state: true },
         draftInView: { state: true },
         previewOn: { state: true },
@@ -123,7 +125,6 @@ export class VoltemsViewSchedule extends LitElement {
     declare spreadFrom: number | undefined;
     declare instructionOpen: boolean;
     declare busy: boolean;
-    declare failed: boolean;
     declare autoView: AutoResponse | undefined;
     /** Write preview loaded by the send footer, shown under "Zaawansowane" (D-118). */
     declare writePreview: ControlPreview | undefined;
@@ -165,7 +166,6 @@ export class VoltemsViewSchedule extends LitElement {
         this.spreadFrom = undefined;
         this.instructionOpen = false;
         this.busy = false;
-        this.failed = false;
         this.autoView = undefined;
         this.writePreview = undefined;
         this.draftInView = true;
@@ -206,6 +206,8 @@ export class VoltemsViewSchedule extends LitElement {
         if (changed.has("payload") && this.pendingMode === this.mode) this.pendingMode = undefined;
     }
 
+    private readonly errors = new ActionErrors<Action>(this);
+
     protected override updated(): void {
         this.observeDraft();
         this.refreshPreview();
@@ -215,9 +217,7 @@ export class VoltemsViewSchedule extends LitElement {
         const autoKey = `${this.mode}|${p.auto?.revision ?? 0}`;
         if (this.mode === "auto" && autoKey !== this.fetchedAuto) {
             this.fetchedAuto = autoKey;
-            void this.call<AutoResponse>({ type: "voltems/auto/get" }).then((auto) => {
-                if (auto) this.autoView = auto;
-            });
+            void this.loadAuto();
         }
         const revision = p.tou?.revision ?? 0;
         if (revision === this.fetchedRevision) return;
@@ -225,27 +225,36 @@ export class VoltemsViewSchedule extends LitElement {
         void this.load();
     }
 
+    /** A command's answer, or undefined when it failed (the caller's action shows the error). */
     private async call<T>(message: Message): Promise<T | undefined> {
         const hass = this.hass;
         if (!hass) return undefined;
         try {
-            const result = await hass.connection.sendMessagePromise<T>(message);
-            this.failed = false;
-            return result;
+            return await hass.connection.sendMessagePromise<T>(message);
         } catch (err) {
             console.error("[voltems] schedule command failed", message.type, err);
-            this.failed = true;
             return undefined;
         }
     }
 
-    private async load(): Promise<void> {
-        const [view, tou] = await Promise.all([
-            this.call<ScheduleView>({ type: "voltems/schedule/get" }),
-            this.call<TouResponse>({ type: "voltems/tou/get" }),
-        ]);
-        if (view) this.view = view;
-        if (tou) this.tou = tou;
+    private load(): Promise<boolean> {
+        return this.errors.run("load", async () => {
+            const [view, tou] = await Promise.all([
+                this.call<ScheduleView>({ type: "voltems/schedule/get" }),
+                this.call<TouResponse>({ type: "voltems/tou/get" }),
+            ]);
+            if (view) this.view = view;
+            if (tou) this.tou = tou;
+            return view !== undefined && tou !== undefined;
+        });
+    }
+
+    private loadAuto(): Promise<boolean> {
+        return this.errors.run("auto", async () => {
+            const auto = await this.call<AutoResponse>({ type: "voltems/auto/get" });
+            if (auto) this.autoView = auto;
+            return auto !== undefined;
+        });
     }
 
     /** Fetch the AUTO preview for a new draft or a new hour (Manual + Plan, preview on). */
@@ -256,8 +265,10 @@ export class VoltemsViewSchedule extends LitElement {
         const key = `${v.draft.map((h) => `${h.mode}${h.tou_soc}`).join(",")}|${new Date().getHours()}`;
         if (!force && key === this.previewKey) return;
         this.previewKey = key;
-        void this.call<AutoPreview>({ type: "voltems/auto/preview" }).then((preview) => {
+        void this.errors.run("preview", async () => {
+            const preview = await this.call<AutoPreview>({ type: "voltems/auto/preview" });
             if (preview) this.preview = preview;
+            return preview !== undefined;
         });
     }
 
@@ -273,23 +284,37 @@ export class VoltemsViewSchedule extends LitElement {
     }
 
     /** "Load into the draft": AUTO's hours replace the draft (one undo kept). */
-    private async loadPreview(): Promise<void> {
-        const view = this.view;
-        const hours = this.preview?.schedule;
-        if (!view || !hours) return;
-        const before = view.draft.map((h) => ({ ...h }));
-        const saved = await this.command({ type: "voltems/schedule/save", hours }, true);
-        if (saved) {
-            this.undoDraft = before;
-            this.previewOpen = false;
-        }
+    private loadPreview(): Promise<boolean> {
+        return this.errors.run("load_preview", async () => {
+            const view = this.view;
+            const hours = this.preview?.schedule;
+            if (!view || !hours) return true;
+            const before = view.draft.map((h) => ({ ...h }));
+            const saved = await this.command({ type: "voltems/schedule/save", hours }, true);
+            if (saved) {
+                this.undoDraft = before;
+                this.previewOpen = false;
+            }
+            return saved !== undefined;
+        });
     }
 
-    private async undoLoad(): Promise<void> {
-        const hours = this.undoDraft;
-        if (!hours) return;
-        const saved = await this.command({ type: "voltems/schedule/save", hours });
-        if (saved) this.undoDraft = undefined;
+    private undoLoad(): Promise<boolean> {
+        return this.errors.run("draft", async () => {
+            const hours = this.undoDraft;
+            if (!hours) return true;
+            const saved = await this.command({ type: "voltems/schedule/save", hours }, true);
+            if (saved) this.undoDraft = undefined;
+            return saved !== undefined;
+        });
+    }
+
+    /** "Wczytaj z falownika" / "Odrzuć szkic": the draft from the inverter or the applied one. */
+    private reset(source: "inverter" | "applied"): Promise<boolean> {
+        return this.errors.run("draft", async () => {
+            const view = await this.command({ type: "voltems/schedule/reset", source });
+            return view !== undefined;
+        });
     }
 
     private async command(message: Message, keepUndo = false): Promise<ScheduleView | undefined> {
@@ -322,17 +347,20 @@ export class VoltemsViewSchedule extends LitElement {
         this.anchor = hour;
     }
 
-    private async applyEdit(): Promise<void> {
-        const view = this.view;
-        const editing = this.editing;
-        if (!view || !editing) return;
-        const hours = applyToHours(view.draft, editing.hours, editing.value);
-        const saved = await this.command({ type: "voltems/schedule/save", hours });
-        if (saved) {
-            this.editing = undefined;
-            this.selection = new Set();
-            this.anchor = undefined;
-        }
+    private applyEdit(): Promise<boolean> {
+        return this.errors.run("edit", async () => {
+            const view = this.view;
+            const editing = this.editing;
+            if (!view || !editing) return true;
+            const hours = applyToHours(view.draft, editing.hours, editing.value);
+            const saved = await this.command({ type: "voltems/schedule/save", hours });
+            if (saved) {
+                this.editing = undefined;
+                this.selection = new Set();
+                this.anchor = undefined;
+            }
+            return saved !== undefined;
+        });
     }
 
     /** With control on the inverter follows the new mode at once, so that is asked first. */
@@ -342,26 +370,31 @@ export class VoltemsViewSchedule extends LitElement {
         else void this.setMode(mode);
     }
 
-    private async setMode(mode: Mode): Promise<void> {
-        this.modeConfirm = undefined;
-        this.pendingMode = mode;
-        this.busy = true;
-        try {
-            const auto = await this.call<AutoResponse>({ type: "voltems/auto/mode", mode });
-            if (auto === undefined) this.pendingMode = undefined; // failed: the real mode again
-        } finally {
-            this.busy = false;
-        }
+    private setMode(mode: Mode): Promise<boolean> {
+        return this.errors.run("mode", async () => {
+            this.modeConfirm = undefined;
+            this.pendingMode = mode;
+            this.busy = true;
+            try {
+                const auto = await this.call<AutoResponse>({ type: "voltems/auto/mode", mode });
+                if (auto === undefined) this.pendingMode = undefined; // failed: the real mode again
+                return auto !== undefined;
+            } finally {
+                this.busy = false;
+            }
+        });
     }
 
-    private async markApplied(): Promise<void> {
-        const source = this.mode === "auto" ? "auto" : "draft";
-        const view = await this.command({ type: "voltems/schedule/mark_applied", source });
-        if (view) {
+    private markApplied(): Promise<boolean> {
+        return this.errors.run("applied", async () => {
+            const source = this.mode === "auto" ? "auto" : "draft";
+            const view = await this.command({ type: "voltems/schedule/mark_applied", source });
+            if (!view) return false;
             this.instructionOpen = false;
             const tou = await this.call<TouResponse>({ type: "voltems/tou/get" });
             if (tou) this.tou = tou;
-        }
+            return true;
+        });
     }
 
     /** Profiles and installation settings live in Settings (D-083). */
@@ -428,7 +461,7 @@ export class VoltemsViewSchedule extends LitElement {
                     type="button"
                     class="btn small"
                     ?disabled=${this.busy || !view.physical}
-                    @click=${() => this.command({ type: "voltems/schedule/reset", source: "inverter" })}
+                    @click=${() => void this.reset("inverter")}
                 >
                     ${t("schedule.actions.reset_inverter")}
                 </button>
@@ -445,13 +478,14 @@ export class VoltemsViewSchedule extends LitElement {
                               type="button"
                               class="btn small"
                               ?disabled=${this.busy}
-                              @click=${() => this.command({ type: "voltems/schedule/reset", source: "applied" })}
+                              @click=${() => void this.reset("applied")}
                           >
                               ${t("schedule.actions.reset_applied")}
                           </button>`
                         : nothing
                 }
             </div>
+            ${this.errors.render("draft", { busy: this.busy })}
         </voltems-card>`;
     }
 
@@ -525,6 +559,7 @@ export class VoltemsViewSchedule extends LitElement {
                         this.previewOpen = true;
                     }}
                 ></voltems-schedule-estimate>
+                ${this.errors.render("preview")}
             </div>
             <div class="plan-main">
                 <voltems-card heading=${t("schedule.list.title")}>
@@ -684,7 +719,8 @@ export class VoltemsViewSchedule extends LitElement {
                               >
                                   ${t("schedule.editor.apply")}
                               </button>
-                          </div>`
+                          </div>
+                          ${this.errors.render("edit", { busy: this.busy })}`
                     : nothing
             }
         </voltems-overlay>`;
@@ -756,10 +792,17 @@ export class VoltemsViewSchedule extends LitElement {
                     }}
                 ></voltems-segmented>
             </div>
-            ${this.failed ? html`<p class="note error" role="alert">${t("schedule.error")}</p>` : nothing}
+            ${this.errors.render("mode", { busy: this.busy })}
+            ${view ? this.errors.render("load", { message: t("common.load_failed") }) : nothing}
             ${
                 !view
-                    ? html`<voltems-card><p class="center">${t("schedule.loading")}</p></voltems-card>`
+                    ? html`<voltems-card>
+                          ${
+                              this.errors.has("load")
+                                  ? this.errors.render("load", { message: t("common.load_failed") })
+                                  : html`<p class="center">${t("schedule.loading")}</p>`
+                          }
+                      </voltems-card>`
                     : this.tab === "actual" && this.mode === "auto"
                       ? html`<div class="stack">
                             <voltems-schedule-review
@@ -774,7 +817,7 @@ export class VoltemsViewSchedule extends LitElement {
                         </div>`
                       : this.tab !== "inverter"
                         ? this.mode === "auto"
-                            ? html`<voltems-schedule-auto
+                            ? html`${this.errors.render("auto", { message: t("common.load_failed") })}<voltems-schedule-auto
                                 .auto=${this.autoView}
                                 .timeZone=${this.hass?.config?.time_zone}
                                 .controlOn=${this.controlOn}
@@ -817,6 +860,7 @@ export class VoltemsViewSchedule extends LitElement {
                     .busy=${this.busy}
                     @auto-load=${() => void this.loadPreview()}
                 ></voltems-schedule-auto-preview>
+                ${this.errors.render("load_preview", { busy: this.busy })}
             </voltems-overlay>
             <voltems-overlay
                 heading=${t("schedule.instruction.title")}
@@ -830,8 +874,9 @@ export class VoltemsViewSchedule extends LitElement {
                     .locale=${this.locale}
                     .busy=${this.busy}
                     .controlOn=${this.controlOn}
-                    @mark-applied=${this.markApplied}
+                    @mark-applied=${() => void this.markApplied()}
                 ></voltems-schedule-instruction>
+                ${this.errors.render("applied", { busy: this.busy })}
                 ${
                     this.instructionOpen
                         ? html`<voltems-control-advanced

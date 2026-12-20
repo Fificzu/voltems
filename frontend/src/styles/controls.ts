@@ -164,4 +164,13 @@ export const controls = css`
     .note.error {
         border-left: 4px solid var(--vem-error);
     }
+    /* A failed action next to its button, with "Spróbuj ponownie" (lib/action-errors). */
+    .note.action-error {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--vem-space-2);
+        color: var(--vem-text);
+    }
 `;

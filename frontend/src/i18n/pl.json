@@ -6,7 +6,9 @@
         "demo": "Symulator"
     },
     "common": {
-        "retry": "Spróbuj ponownie"
+        "retry": "Spróbuj ponownie",
+        "action_failed": "Nie udało się: VoltEMS nie odpowiedział albo odrzucił polecenie.",
+        "load_failed": "Nie udało się wczytać danych."
     },
     "format": {
         "money": "{value} zł",

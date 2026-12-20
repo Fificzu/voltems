@@ -676,6 +676,33 @@ describe("settings", () => {
         });
     });
 
+    it("a failed notification test shows next to it, with a retry (review 20.12, 5.7)", async () => {
+        const calls: { type: string; [k: string]: unknown }[] = [];
+        const hass = hassWith(new ScheduleMock(), calls);
+        const real = hass.connection.sendMessagePromise.bind(hass.connection);
+        let fail = true;
+        hass.connection.sendMessagePromise = (async (msg: { type: string }) => {
+            if (msg.type === "voltems/notify/test" && fail) throw new Error("offline");
+            return real(msg);
+        }) as typeof hass.connection.sendMessagePromise;
+        const el = document.createElement("voltems-view-settings") as VoltemsViewSettings;
+        el.hass = hass;
+        el.payload = payload("manual");
+        el.section = "notify";
+        document.body.appendChild(el);
+        await vi.waitFor(() => expect(el.notify).toBeDefined());
+        (el as unknown as { testNotify: () => void }).testNotify();
+        await vi.waitFor(() =>
+            expect(el.shadowRoot?.querySelector("voltems-card .action-error")).not.toBeNull(),
+        );
+        expect(el.shadowRoot?.querySelector(":scope > .note.error")).toBeNull();
+        fail = false;
+        el.shadowRoot?.querySelector<HTMLButtonElement>(".action-error .btn")?.click();
+        await vi.waitFor(() => expect(el.shadowRoot?.querySelector(".action-error")).toBeNull());
+        expect(calls.filter((c) => c.type === "voltems/notify/test")).toHaveLength(1); // the retry
+        expect(el.shadowRoot?.textContent).toContain("Wysłano");
+    });
+
     it("lists sections with summaries and saves the battery with field errors", async () => {
         const calls: { type: string; [k: string]: unknown }[] = [];
         const el = document.createElement("voltems-view-settings") as VoltemsViewSettings;
