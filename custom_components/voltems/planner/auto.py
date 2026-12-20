@@ -22,7 +22,6 @@ from .deposit import effective_buy
 from .dp import (
     CHEAP_DAY_SHORTFALL_PLN_KWH,
     RESERVE_SHORTFALL_PLN_KWH,
-    DpResult,
     Step,
     optimize,
 )
@@ -487,27 +486,22 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
         sale_days = [h.start.astimezone(tz).date().toordinal() for h in usable]
         if any(h.zone is None for h in usable):
             notes.append("zone_unknown")
-    best: DpResult | None = None
-    for allowed in strategy.passes:
-        result = optimize(
-            e0,
-            inputs,
-            battery,
-            allowed=allowed,
-            v_term=v_term,
-            min_sell_price=settings.min_sell_price,
-            track_origin=strategy.track_origin,
-            g0=grid_kwh,
-            floors=floors,
-            charge_ok=charge_ok,
-            sale_days=sale_days,
-            phase0=sale_phase,
-            action_hours=action_inputs,
-            shortfall_rate=RESERVE_SHORTFALL_PLN_KWH if storm else CHEAP_DAY_SHORTFALL_PLN_KWH,
-        )
-        if best is None or result.objective < best.objective - 1e-9:
-            best = result
-    assert best is not None
+    best = optimize(
+        e0,
+        inputs,
+        battery,
+        allowed=strategy.allowed,
+        v_term=v_term,
+        min_sell_price=settings.min_sell_price,
+        track_origin=strategy.track_origin,
+        g0=grid_kwh,
+        floors=floors,
+        charge_ok=charge_ok,
+        sale_days=sale_days,
+        phase0=sale_phase,
+        action_hours=action_inputs,
+        shortfall_rate=RESERVE_SHORTFALL_PLN_KWH if storm else CHEAP_DAY_SHORTFALL_PLN_KWH,
+    )
     planned: list[PlannedHour] = []
     for t, (hour, step, hin) in enumerate(zip(usable, best.steps, inputs, strict=True)):
         reason, reason_params = _hour_reason(t, best.steps, usable, inputs, settings, reserve_soc)

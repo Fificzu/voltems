@@ -34,8 +34,9 @@ class StrategyParams:
     # At most 1: energy left at the end is never worth more than refilling or using it (D-153).
     # Caution comes from the extra reserve, not from valuing the end higher.
     v_term_coef: float
-    # Each entry is one DP pass with its allowed actions; the cheaper result wins.
-    passes: tuple[frozenset[Action], ...]
+    # The actions the DP may choose (one pass with all of them since D-085; the list of passes
+    # it replaced always had one entry, 20.12 review).
+    allowed: frozenset[Action]
     # Grid energy is never sold: the DP tracks its share in the battery (D-085).
     track_origin: bool = False
     # One battery sale window per local day, grid charging only in the cheapest zone (D-088).
@@ -48,11 +49,11 @@ _SELL: Final = _BASE | {Action.BATTERY_SELL}
 _ALL: Final = _CHARGE | _SELL
 
 PARAMS: Final[dict[Strategy, StrategyParams]] = {
-    Strategy.SAFETY: StrategyParams("p10", 20, 1.0, (_CHARGE,)),
-    Strategy.BALANCED: StrategyParams("p50", 5, 1.0, (_CHARGE,)),
+    Strategy.SAFETY: StrategyParams("p10", 20, 1.0, _CHARGE),
+    Strategy.BALANCED: StrategyParams("p50", 5, 1.0, _CHARGE),
     # One pass with every action; the DP keeps grid energy out of sales (D-085). Before that,
     # two passes (sell or charge, never both) missed "sell in the evening, charge at night".
-    Strategy.MAX_PROFIT: StrategyParams("p50", 0, 0.9, (_ALL,), track_origin=True),
+    Strategy.MAX_PROFIT: StrategyParams("p50", 0, 0.9, _ALL, track_origin=True),
 }
 
 
@@ -65,6 +66,6 @@ def params(strategy: Strategy, *, arbitrage: ArbitrageMode) -> StrategyParams:
         base.pv_quantile,
         base.extra_reserve_pp,
         base.v_term_coef,
-        (_ALL,),
+        _ALL,
         single_window=arbitrage is ArbitrageMode.SINGLE,
     )

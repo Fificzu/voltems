@@ -33,6 +33,17 @@ type Array = npt.NDArray[np.float64]
 
 STEP_KWH: Final = 0.1
 G_STEP_KWH: Final = 0.5
+# Grid-origin nodes per battery beyond 40 kWh: the origin grid grows with the square of the
+# capacity (100 kWh: 1.3 s and about 80 MB per plan on a Mac, 5-10x slower on a Raspberry Pi,
+# 20.12 review). Up to 40 kWh the step stays 0.5 kWh.
+MAX_G_NODES: Final = 80
+
+
+def origin_step(capacity_kwh: float) -> float:
+    """Step of the grid-origin grid (kWh) for a battery of ``capacity_kwh``."""
+    return max(G_STEP_KWH, capacity_kwh / MAX_G_NODES)
+
+
 LEVELS: Final = (0.25, 0.5, 0.75, 1.0)
 # PLN per kWh and hour below a raised floor: the DP charges in time instead, and if it cannot
 # (charging power, cheap hours) it gets as close as possible. The storm reserve (D-146) is
@@ -348,8 +359,9 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
     ne = round(battery.max_kwh / STEP_KWH) + 1
     e_axis = np.minimum(np.arange(ne) * STEP_KWH, battery.max_kwh)[:, None]
     track = track_origin and Action.BATTERY_SELL in allowed and Action.GRID_CHARGE in allowed
-    ng = int(battery.max_kwh // G_STEP_KWH) + 1 if track else 1
-    g_axis = (np.arange(ng) * G_STEP_KWH)[None, :]
+    g_step = origin_step(battery.max_kwh)
+    ng = int(battery.max_kwh // g_step) + 1 if track else 1
+    g_axis = (np.arange(ng) * g_step)[None, :]
     g_state = np.minimum(g_axis, e_axis)  # g <= e
     options = _options(allowed)
 
@@ -364,7 +376,9 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
                 e_axis, g_state, action, level, hin, battery, floor_kwh=floor, track_origin=track
             )
             value = (
-                res.objective + INTERVENTION_PENALTY[action] + _interp(future, res.e_end, res.g_end)
+                res.objective
+                + INTERVENTION_PENALTY[action]
+                + _interp(future, res.e_end, res.g_end, g_step)
             )
             best = np.minimum(best, value + _shortfall(floor, battery, res.e_end, shortfall_rate))
         tables.append(best)
@@ -389,7 +403,7 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
                 (
                     res.objective
                     + INTERVENTION_PENALTY[action]
-                    + _interp(tables[t + 1], res.e_end, res.g_end)
+                    + _interp(tables[t + 1], res.e_end, res.g_end, g_step)
                     + _shortfall(floor, battery, res.e_end, shortfall_rate)
                 )[0, 0]
             )

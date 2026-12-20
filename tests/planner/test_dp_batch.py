@@ -15,6 +15,7 @@ from custom_components.voltems.planner.dp import (
     Batch,
     DpResult,
     _interp,
+    origin_step,
     simulate_batch,
 )
 from custom_components.voltems.planner.simulate import (
@@ -242,3 +243,9 @@ def test_origin_interpolation_at_the_row_cap() -> None:
     table = 3.0 * g_state
     got = float(_interp(table, np.array([[6.2]]), np.array([[6.2]]))[0, 0])
     assert got == pytest.approx(3.0 * 6.2)  # before: 0.6 x 6.0 + 0.4 x 6.2 -> 18.24
+
+
+def test_origin_grid_stays_at_half_a_kwh_up_to_40_kwh() -> None:
+    # 20.12 review: the origin grid grows with the square of the capacity (100 kWh: 1.3 s).
+    assert origin_step(10) == origin_step(31) == origin_step(40) == G_STEP_KWH
+    assert origin_step(100) == pytest.approx(1.25)
