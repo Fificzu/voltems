@@ -4,6 +4,7 @@
  */
 import { uiLocale } from "../i18n/i18n";
 import type { StatsBucket, StatsPeriod, StatsTotals } from "../types/payload";
+import { dateFormat } from "./format";
 import { hourOf } from "./prices";
 
 export type StatsUnit = "pln" | "kwh";
@@ -57,7 +58,7 @@ export function dateOf(iso: string): Date {
 
 /** Dates in the UI language, never in HA's (D-143). */
 function fmt(date: Date, options: Intl.DateTimeFormatOptions): string {
-    return new Intl.DateTimeFormat(uiLocale(), { timeZone: "UTC", ...options }).format(date);
+    return dateFormat({ timeZone: "UTC", ...options }).format(date);
 }
 
 /** Short axis label of a bucket: hour "07", weekday "pn", day "6", month "lis". */

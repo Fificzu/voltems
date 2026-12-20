@@ -7,6 +7,7 @@ import type {
     ScheduleView,
     Slot,
 } from "../types/schedule";
+import { dateFormat, numberFormat } from "./format";
 import { hourOf } from "./prices";
 
 export const MODES: readonly Mode[] = ["normal", "charge", "sell"];
@@ -122,12 +123,10 @@ export function toggleHours(
 
 /** Hours left for charging over ``hours``: the current one counts only what is left of it. */
 export function spreadHours(hours: readonly number[], now: Date, timeZone?: string): number {
-    const parts = new Intl.DateTimeFormat("en-GB", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-        timeZone,
-    }).formatToParts(now);
+    const parts = dateFormat(
+        { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone },
+        "en-GB",
+    ).formatToParts(now);
     const hour = Number(parts.find((p) => p.type === "hour")?.value);
     const minute = Number(parts.find((p) => p.type === "minute")?.value);
     if (!hours.includes(hour)) return hours.length;
@@ -136,7 +135,7 @@ export function spreadHours(hours: readonly number[], now: Date, timeZone?: stri
 
 /** "8,1" for 8.13 h, "9" for whole hours. */
 export function formatHours(hours: number, locale?: string): string {
-    return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(hours);
+    return numberFormat(locale, 0, 1).format(hours);
 }
 
 /** Hours (sorted) of a selection set. */

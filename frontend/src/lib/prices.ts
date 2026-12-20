@@ -3,7 +3,7 @@
  * Prices are computed by the backend only (05-data-sources.md); nothing is recalculated here.
  */
 import type { PriceRow } from "../types/payload";
-import { MISSING, numberFormat } from "./format";
+import { dateFormat, MISSING, numberFormat } from "./format";
 
 const HOUR_MS = 3_600_000;
 
@@ -12,11 +12,10 @@ const isNumber = (v: number | null | undefined): v is number =>
 
 /** Local hour (0-23) of an ISO timestamp in `timeZone` (HA's zone; browser zone if unset). */
 export function hourOf(iso: string, timeZone?: string): number {
-    const parts = new Intl.DateTimeFormat("en-GB", {
-        hour: "2-digit",
-        hourCycle: "h23",
-        timeZone,
-    }).formatToParts(new Date(iso));
+    const parts = dateFormat(
+        { hour: "2-digit", hourCycle: "h23", timeZone },
+        "en-GB",
+    ).formatToParts(new Date(iso));
     return Number(parts.find((p) => p.type === "hour")?.value ?? "0");
 }
 

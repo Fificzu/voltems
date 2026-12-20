@@ -12,9 +12,9 @@ import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-card";
 import "../components/voltems-stat-tile";
 import { defineOnce } from "../define";
-import { t, uiLocale } from "../i18n/i18n";
+import { t } from "../i18n/i18n";
 import { dayBalance } from "../lib/forecast";
-import { formatEnergy, formatPercent, MISSING } from "../lib/format";
+import { dateFormat, formatEnergy, formatPercent, MISSING } from "../lib/format";
 import type { ConsumptionStatus, ForecastResponse } from "../types/payload";
 
 export type ForecastDay = "today" | "tomorrow";
@@ -153,9 +153,9 @@ export class VoltemsForecastSummary extends LitElement {
  */
 export function dayTime(iso: string, now: Date, timeZone?: string): string {
     const date = new Date(iso);
-    const dayOf = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone }).format(d);
+    const dayOf = (d: Date) => dateFormat({ timeZone }, "en-CA").format(d);
     const shift = (days: number) => dayOf(new Date(now.getTime() + days * 86_400_000));
-    const hm = new Intl.DateTimeFormat(uiLocale(), {
+    const hm = dateFormat({
         hour: "2-digit",
         minute: "2-digit",
         hourCycle: "h23",
@@ -165,7 +165,7 @@ export function dayTime(iso: string, now: Date, timeZone?: string): string {
     if (day === dayOf(now)) return hm;
     if (day === shift(1)) return t("forecast.source.tomorrow_at", { time: hm });
     if (day === shift(-1)) return t("forecast.source.yesterday_at", { time: hm });
-    const dm = new Intl.DateTimeFormat(uiLocale(), {
+    const dm = dateFormat({
         day: "2-digit",
         month: "2-digit",
         timeZone,

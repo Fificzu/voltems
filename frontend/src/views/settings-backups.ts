@@ -1,7 +1,8 @@
 import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-overlay";
 import { defineOnce } from "../define";
-import { t, tOr, uiLocale } from "../i18n/i18n";
+import { t, tOr } from "../i18n/i18n";
+import { dateFormat } from "../lib/format";
 import { controls } from "../styles/controls";
 import type { BackupSummary } from "../types/admin";
 
@@ -61,7 +62,7 @@ export class VoltemsSettingsBackups extends LitElement {
     }
 
     private time(iso: string): string {
-        return new Intl.DateTimeFormat(uiLocale(), {
+        return dateFormat({
             timeZone: this.timeZone,
             day: "2-digit",
             month: "2-digit",

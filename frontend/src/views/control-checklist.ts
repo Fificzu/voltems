@@ -1,6 +1,7 @@
 import { css, html, LitElement, nothing } from "lit";
 import { defineOnce } from "../define";
-import { t, uiLocale } from "../i18n/i18n";
+import { t } from "../i18n/i18n";
+import { dateFormat } from "../lib/format";
 import type { HomeAssistant } from "../types/hass";
 import type { ChecklistItem, ControlChecklist } from "../types/schedule";
 
@@ -18,7 +19,7 @@ export function checklistDetail(item: ChecklistItem, timeZone: string | undefine
                 : t("control.checklist.detail.quiet_left", { min: Number(p.remaining_min ?? 0) });
         case "recent_snapshot": {
             if (!p.created) return t("control.checklist.detail.snapshot_none");
-            const time = new Intl.DateTimeFormat(uiLocale(), {
+            const time = dateFormat({
                 day: "numeric",
                 month: "numeric",
                 hour: "2-digit",

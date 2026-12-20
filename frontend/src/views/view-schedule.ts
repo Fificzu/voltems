@@ -11,9 +11,9 @@ import "./control-card";
 import "./control-send";
 import "./control-advanced";
 import { defineOnce } from "../define";
-import { t, uiLocale } from "../i18n/i18n";
+import { t } from "../i18n/i18n";
 import { ActionErrors } from "../lib/action-errors";
-import { formatMoney } from "../lib/format";
+import { dateFormat, formatMoney } from "../lib/format";
 import { navigate } from "../lib/navigation";
 import { hourOf } from "../lib/prices";
 import {
@@ -434,7 +434,7 @@ export class VoltemsViewSchedule extends LitElement {
             ? t("schedule.summary.applied_none")
             : applied.matches_draft
               ? t("schedule.summary.applied_at", {
-                    time: new Intl.DateTimeFormat(uiLocale(), {
+                    time: dateFormat({
                         timeZone: this.hass?.config?.time_zone,
                         day: "2-digit",
                         month: "2-digit",

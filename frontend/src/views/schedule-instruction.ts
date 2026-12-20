@@ -2,7 +2,7 @@ import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-tou-table";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
-import { formatMoney, formatPower } from "../lib/format";
+import { formatMoney, formatPower, numberFormat } from "../lib/format";
 import { controls } from "../styles/controls";
 import type { ControlValue, Instruction, ScheduleView } from "../types/schedule";
 
@@ -17,7 +17,7 @@ export function controlText(
     if (name === "work_mode") return t(`schedule.work_mode.${value}`);
     if (typeof value === "number") {
         if (name === "export_limit_power") return formatPower(value, locale);
-        const n = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
+        const n = numberFormat(locale, 0, 1).format(value);
         return name.endsWith("_current") ? `${n} A` : n;
     }
     return String(value);

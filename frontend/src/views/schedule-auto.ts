@@ -2,8 +2,8 @@ import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-card";
 import "../components/voltems-overlay";
 import { defineOnce } from "../define";
-import { has, t, tOr, uiLocale } from "../i18n/i18n";
-import { formatNumber } from "../lib/format";
+import { has, t, tOr } from "../i18n/i18n";
+import { dateFormat, formatNumber } from "../lib/format";
 import { planActionKey } from "../lib/schedule";
 import { controls } from "../styles/controls";
 import type { AutoResponse, PlanAction, PlannedHour } from "../types/admin";
@@ -78,7 +78,7 @@ export class VoltemsScheduleAuto extends LitElement {
     }
 
     private sameDay(a: string, b: string): boolean {
-        const day = new Intl.DateTimeFormat(uiLocale(), {
+        const day = dateFormat({
             timeZone: this.timeZone,
             dateStyle: "short",
         });
@@ -86,7 +86,7 @@ export class VoltemsScheduleAuto extends LitElement {
     }
 
     private time(iso: string, withDay = false): string {
-        return new Intl.DateTimeFormat(uiLocale(), {
+        return dateFormat({
             timeZone: this.timeZone,
             ...(withDay ? { weekday: "short", day: "2-digit", month: "2-digit" } : {}),
             hour: "2-digit",
@@ -95,7 +95,7 @@ export class VoltemsScheduleAuto extends LitElement {
     }
 
     private dayOf(iso: string): string {
-        return new Intl.DateTimeFormat(uiLocale(), {
+        return dateFormat({
             timeZone: this.timeZone,
             weekday: "long",
             day: "numeric",

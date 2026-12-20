@@ -3,7 +3,8 @@ import "../components/voltems-card";
 import "../components/voltems-overlay";
 import "../components/voltems-segmented";
 import { defineOnce } from "../define";
-import { has, t, uiLocale } from "../i18n/i18n";
+import { has, t } from "../i18n/i18n";
+import { dateFormat } from "../lib/format";
 import type { AuditList } from "../types/admin";
 import type { HomeAssistant } from "../types/hass";
 import type { VoltemsPayload } from "../types/payload";
@@ -96,7 +97,7 @@ export class VoltemsViewLog extends LitElement {
     }
 
     private time(iso: string): string {
-        return new Intl.DateTimeFormat(uiLocale(), {
+        return dateFormat({
             timeZone: this.hass?.config?.time_zone,
             day: "2-digit",
             month: "2-digit",

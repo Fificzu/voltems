@@ -2,12 +2,12 @@ import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-card";
 import { defineOnce } from "../define";
 import { t } from "../i18n/i18n";
-import { formatMoney, formatNumber, formatPercent } from "../lib/format";
+import { formatMoney, formatNumber, formatPercent, numberFormat } from "../lib/format";
 import type { DraftEstimate } from "../types/schedule";
 import type { AutoSummary } from "./schedule-auto-preview";
 
 function kwh(value: number, locale?: string): string {
-    return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value)} kWh`;
+    return `${numberFormat(locale, 0, 1).format(value)} kWh`;
 }
 
 /**

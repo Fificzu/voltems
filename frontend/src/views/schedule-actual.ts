@@ -3,8 +3,8 @@ import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-card";
 import "../components/voltems-icon";
 import { defineOnce } from "../define";
-import { t, uiLocale } from "../i18n/i18n";
-import { formatMoney, formatNumber } from "../lib/format";
+import { t } from "../i18n/i18n";
+import { dateFormat, formatMoney, formatNumber } from "../lib/format";
 import { planActionKey } from "../lib/schedule";
 import { controls } from "../styles/controls";
 import type { AutoHistory, HistoryHour, PlanAction } from "../types/admin";
@@ -80,7 +80,7 @@ export class VoltemsScheduleActual extends LitElement {
     }
 
     private hour(iso: string): string {
-        return new Intl.DateTimeFormat(uiLocale(), {
+        return dateFormat({
             hour: "2-digit",
             minute: "2-digit",
             timeZone: this.timeZone,

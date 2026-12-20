@@ -1,8 +1,8 @@
 import { css, html, LitElement, nothing } from "lit";
 import "../components/voltems-card";
 import { defineOnce } from "../define";
-import { t, tOr, uiLocale } from "../i18n/i18n";
-import { formatNumber } from "../lib/format";
+import { t, tOr } from "../i18n/i18n";
+import { dateFormat, formatNumber } from "../lib/format";
 import type { AutoReview, ReviewDay } from "../types/admin";
 import type { HomeAssistant } from "../types/hass";
 
@@ -65,7 +65,7 @@ export class VoltemsScheduleReview extends LitElement {
     private dayLabel(iso: string): string {
         const [y, m, d] = iso.split("-").map(Number);
         const date = new Date(y ?? 2026, (m ?? 1) - 1, d ?? 1);
-        return new Intl.DateTimeFormat(uiLocale(), {
+        return dateFormat({
             weekday: "short",
             day: "2-digit",
             month: "2-digit",

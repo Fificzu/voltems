@@ -57,6 +57,25 @@ export function numberFormat(
     return format;
 }
 
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * A cached Intl.DateTimeFormat, one per locale and options (an hour list asked for ~80 new ones
+ * per render). `locale` defaults to the UI's.
+ */
+export function dateFormat(
+    options: Intl.DateTimeFormatOptions,
+    locale: string = uiLocale(),
+): Intl.DateTimeFormat {
+    const key = `${locale}|${JSON.stringify(options)}`;
+    let format = dateFormats.get(key);
+    if (!format) {
+        format = new Intl.DateTimeFormat(locale, options);
+        dateFormats.set(key, format);
+    }
+    return format;
+}
+
 /** Up to `maxDigits` decimals, no trailing zeros ("32", "30,7"), in the panel's number locale. */
 export function formatUpTo(value: number, maxDigits = 1): string {
     return numberFormat(panelNumberLocale, 0, maxDigits).format(value);
