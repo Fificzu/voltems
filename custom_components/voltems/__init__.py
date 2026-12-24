@@ -51,6 +51,8 @@ from .executor.control import ControlService
 from .executor.monitor import ToUMonitor
 from .executor.snapshot import STORAGE_KEY as SNAPSHOTS_KEY
 from .executor.snapshot import SnapshotStore
+from .full_charge_service import STORAGE_KEY as FULL_CHARGE_KEY
+from .full_charge_service import FullChargeService
 from .ha_adapter import map_device
 from .panel import async_register_panel, async_unregister_panel
 from .plan_history import STORAGE_KEY as PLAN_HISTORY_KEY
@@ -177,9 +179,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoltemsConfigEntry) -> b
             stats=stats,
             snapshots=snapshots,
             control=control,
+            full_charge=await _async_full_charge(hass, entry),
         )
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         auto.async_start()
+        entry.async_on_unload(entry.runtime_data.full_charge.async_start())
         entry.async_on_unload(control.async_start())
         if restore_control:
             # Control was on before the restart (D-027): back on only if still allowed.
@@ -200,6 +204,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: VoltemsConfigEntry) -> b
             translation_key=ISSUE_NOT_CONFIGURED,
         )
     return True
+
+
+async def _async_full_charge(hass: HomeAssistant, entry: VoltemsConfigEntry) -> FullChargeService:
+    """Return the full charge history (D-168), saved when the entry unloads."""
+    service = FullChargeService(hass, entry)
+    await service.async_load()
+    entry.async_on_unload(service.async_flush)
+    return service
 
 
 def _check_time_zone(hass: HomeAssistant) -> None:
@@ -295,13 +307,14 @@ async def _async_start_forecast(
     return forecast
 
 
-# Stores of the control state, removed with the entry (D-160).
+# Stores of the control state and of this battery, removed with the entry (D-160).
 REMOVED_WITH_ENTRY: Final = (
     CONTROL_KEY,
     SCHEDULE_KEY,
     PLAN_KEY,
     PLAN_HISTORY_KEY,
     SNAPSHOTS_KEY,
+    FULL_CHARGE_KEY,
 )
 
 

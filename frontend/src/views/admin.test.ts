@@ -26,6 +26,7 @@ import type { VoltemsScheduleReview } from "./schedule-review";
 import { snapshotSlots, type VoltemsScheduleSnapshots } from "./schedule-snapshots";
 import type { VoltemsSettingsAuto } from "./settings-auto";
 import type { VoltemsSettingsBattery } from "./settings-battery";
+import type { VoltemsSettingsFullCharge } from "./settings-full-charge";
 import type { VoltemsSettingsHeating } from "./settings-heating";
 import { candidateLabel, sortCandidates, type VoltemsSettingsTariff } from "./settings-tariff";
 import type { VoltemsViewLog } from "./view-log";
@@ -952,6 +953,59 @@ describe("settings", () => {
         const text = el.shadowRoot?.textContent ?? "";
         expect(text).toContain("Rezerwa na dni tanie");
         expect(text).toContain("Od północy");
+    });
+
+    it("full charge: how often, how long and where it stands (D-168)", async () => {
+        const el = document.createElement("voltems-settings-auto") as VoltemsSettingsAuto;
+        el.settings = {
+            strategy: "max_profit",
+            arbitrage: "off",
+            hysteresis_pln: 0.2,
+            reserve_enabled: false,
+            reserve_soc: 50,
+            reserve_ready_hour: 0,
+            storm_entity: null,
+            storm_reserve_soc: 50,
+            full_enabled: true,
+            full_days: 10,
+            full_hours: 3,
+        };
+        el.hass = {
+            config: { time_zone: "Europe/Warsaw" },
+            connection: { sendMessagePromise: vi.fn(async () => ({ candidates: [] })) },
+        } as unknown as HomeAssistant;
+        el.fullCharge = {
+            last_full: "2026-12-20T07:40:00+00:00",
+            due: "2026-12-30T07:40:00+00:00",
+            overdue: false,
+            progress_h: 0,
+        };
+        el.fullPlanned = ["2026-12-30T01:00:00+00:00", "2026-12-30T04:00:00+00:00"];
+        document.body.appendChild(el);
+        await el.updateComplete;
+        const section = el.shadowRoot?.querySelector<VoltemsSettingsFullCharge>(
+            "voltems-settings-full-charge",
+        );
+        await section?.updateComplete;
+        const text = () => section?.shadowRoot?.textContent ?? "";
+        expect(text()).toContain("Ostatnie: 20.12, 08:40. Następne do: 30.12, 08:40.");
+        expect(text()).toContain("W planie: 30.12, 02:00–30.12, 05:00.");
+        const [days] = section?.shadowRoot?.querySelectorAll<HTMLInputElement>(".num input") ?? [];
+        const type = async (value: string) => {
+            if (!days) return;
+            days.value = value;
+            days.dispatchEvent(new Event("change"));
+            await el.updateComplete;
+            await section?.updateComplete;
+        };
+        await type("200");
+        expect(el.draft?.full_days).toBe(10);
+        expect(days?.value).toBe("10");
+        await type("14");
+        expect(el.draft?.full_days).toBe(14);
+        // The deadline shown would be the saved settings', not the edited ones.
+        expect(text()).not.toContain("Następne do");
+        el.remove();
     });
 
     it("storm reserve: picks an on/off entity, then its SOC (D-146)", async () => {

@@ -26,6 +26,7 @@ from .plan_compare import HISTORY_DAYS, history_payload
 from .plan_review import review_payload
 from .planner.auto_settings import STORM_DOMAINS, AutoSettings
 from .planner.compiler import validate_hours
+from .planner.full_charge import MAX_DAYS, MAX_HOURS
 from .planner.model import (
     HOURS_PER_DAY,
     DaySchedule,
@@ -294,6 +295,9 @@ async def ws_auto_mode(
         vol.Optional("storm_entity"): vol.Any(None, str),
         vol.Optional("storm_reserve_soc"): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
         vol.Optional("sell_threshold"): bool,
+        vol.Optional("full_enabled"): bool,
+        vol.Optional("full_days"): vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_DAYS)),
+        vol.Optional("full_hours"): vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_HOURS)),
     }
 )
 @websocket_api.require_admin
@@ -319,6 +323,9 @@ async def ws_auto_settings(
         storm_entity=msg.get("storm_entity", current.storm_entity) or None,
         storm_reserve_soc=msg.get("storm_reserve_soc", current.storm_reserve_soc),
         sell_threshold=msg.get("sell_threshold", current.sell_threshold),
+        full_enabled=msg.get("full_enabled", current.full_enabled),
+        full_days=msg.get("full_days", current.full_days),
+        full_hours=msg.get("full_hours", current.full_hours),
     )
     if updated.storm_entity is not None and (
         updated.storm_entity.split(".", 1)[0] not in STORM_DOMAINS

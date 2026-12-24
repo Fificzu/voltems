@@ -38,6 +38,7 @@ CATEGORIES: Final = (
     "control_change",
     "stale_data",
     "write_limit",
+    "battery_care",
     "daily_summary",
 )
 THROTTLE: Final = {"plan_change": timedelta(hours=1), "stale_data": timedelta(hours=1)}
@@ -50,7 +51,7 @@ _REASON_CODE: Final = re.compile(r"[^a-z0-9]+")
 # unchanged without anyone watching, so it is notified; a send from the panel shows its result.
 AUTOMATIC_TXN_KINDS: Final = frozenset({"runtime", "tou_repair", "auto_tou"})
 PLAN_CHANGE_REASONS: Final = frozenset(
-    {"better", "soc_drift", "grid_sale", "reserve_short", "storm_reserve"}
+    {"better", "soc_drift", "grid_sale", "reserve_short", "storm_reserve", "full_charge"}
 )
 STALE_GRACE: Final = ISSUE_GRACE  # restarts make data unavailable for minutes
 DEFAULT_SUMMARY_HOUR: Final = 8
@@ -139,6 +140,8 @@ def classify(event: AuditEvent) -> str | None:
         return "stale_data"
     if event.type is EventType.WRITE and event.key == "write_limit":
         return "write_limit"
+    if event.key == "full_charge_overdue":
+        return "battery_care"  # D-168
     return None
 
 

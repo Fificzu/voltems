@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from .auto_service import AutoService
     from .executor.control import ControlService
     from .executor.snapshot import SnapshotStore
+    from .full_charge_service import FullChargeService
     from .stats.service import StatsService
 from .const import DOMAIN, ISSUE_SIGN_PREFIX, SIGNAL_UPDATE
 from .data.forecast_service import ForecastService
@@ -258,6 +259,7 @@ class VoltemsRuntimeData:
     stats: StatsService
     snapshots: SnapshotStore
     control: ControlService
+    full_charge: FullChargeService
 
 
 type VoltemsConfigEntry = ConfigEntry[VoltemsRuntimeData]

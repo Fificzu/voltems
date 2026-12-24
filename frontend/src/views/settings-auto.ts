@@ -3,11 +3,19 @@ import "../components/voltems-overlay";
 import { defineOnce } from "../define";
 import "../components/voltems-entity-picker";
 import "../components/voltems-save-status";
+import "./settings-full-charge";
 import type { SaveStatus } from "../components/voltems-save-status";
 import { t } from "../i18n/i18n";
 import { controls } from "../styles/controls";
-import type { ArbitrageMode, AutoSettings, StormCandidate, Strategy } from "../types/admin";
+import type {
+    ArbitrageMode,
+    AutoSettings,
+    FullChargeStatus,
+    StormCandidate,
+    Strategy,
+} from "../types/admin";
 import type { HomeAssistant } from "../types/hass";
+import type { FullChargePatch } from "./settings-full-charge";
 
 const STRATEGIES: Strategy[] = ["safety", "balanced", "max_profit"];
 const ARBITRAGE: ArbitrageMode[] = ["off", "single", "full"];
@@ -18,6 +26,8 @@ export class VoltemsSettingsAuto extends LitElement {
         settings: { attribute: false },
         reserveAvailable: { type: Boolean },
         stormActive: { type: Boolean },
+        fullCharge: { attribute: false },
+        fullPlanned: { attribute: false },
         hass: { attribute: false },
         busy: { type: Boolean },
         status: {},
@@ -32,6 +42,9 @@ export class VoltemsSettingsAuto extends LitElement {
     declare settings: AutoSettings | undefined;
     declare reserveAvailable: boolean;
     declare stormActive: boolean;
+    declare fullCharge: FullChargeStatus | null | undefined;
+    /** Hold of the periodic full charge in the adopted plan. */
+    declare fullPlanned: [string, string] | null | undefined;
     declare hass: HomeAssistant | undefined;
     declare busy: boolean;
     /** Result of the last save, shown left of the buttons. */
@@ -81,6 +94,8 @@ export class VoltemsSettingsAuto extends LitElement {
         this.settings = undefined;
         this.reserveAvailable = false;
         this.stormActive = false;
+        this.fullCharge = undefined;
+        this.fullPlanned = undefined;
         this.hass = undefined;
         this.busy = false;
         this.status = "";
@@ -290,6 +305,14 @@ export class VoltemsSettingsAuto extends LitElement {
                 </span>
             </label>
             ${this.reserveAvailable ? this.renderReserve(d) : nothing}
+            <voltems-settings-full-charge
+                .draft=${d}
+                .saved=${this.settings}
+                .status=${this.fullCharge}
+                .planned=${this.fullPlanned}
+                .timeZone=${this.hass?.config?.time_zone}
+                @patch=${(e: CustomEvent<FullChargePatch>) => this.patch(e.detail)}
+            ></voltems-settings-full-charge>
             ${this.renderStorm(d)}
             <div class="actions end">
                 <voltems-save-status .status=${this.status}></voltems-save-status>

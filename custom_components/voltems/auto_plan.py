@@ -11,11 +11,13 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, tzinfo
+from itertools import takewhile
 import time
 from typing import Any, Final
 
 from .data.prices import PriceHour
 from .planner.auto import (
+    FULL_SHORT_PP,
     RESERVE_AT_PP,
     TERMINAL_WINDOWS,
     Plan,
@@ -30,6 +32,7 @@ from .planner.auto import (
 )
 from .planner.auto_settings import AutoSettings, planner_settings
 from .planner.deposit import effective_buy
+from .planner.full_charge import HOUR, FullDemand
 from .planner.inputs import (
     build_horizon,
     cheap_days,
@@ -43,6 +46,7 @@ from .planner.settings import PROFILES_UNREADABLE, flat_schedule
 from .schedule_view import ScheduleInputs, collect_hours
 
 STORM_MARK: Final = "|storm"  # suffix of the settings signature while the storm reserve is on
+FULL_MARK: Final = "|full"  # suffix while a periodic full charge is being planned (D-168)
 SOC_DRIFT_PP: Final = 5.0
 # A drift this large replaces the plan whatever the money says (D-140); a smaller one only when
 # the adopted schedule, replayed from the SOC now, is worse by more than the hysteresis.
@@ -112,9 +116,31 @@ class Prepared:
     next_buys: list[float | None]  # BUY of the days after the horizon, hour by hour
     reserve: list[int] | None
     storm: bool
+    full: FullDemand | None = None  # periodic full charge due within the horizon (D-168)
 
 
-def prepare(inputs: ScheduleInputs, auto: AutoSettings, *, storm: bool) -> Prepared:
+def full_due(
+    inputs: ScheduleInputs,
+    auto: AutoSettings,
+    horizon: Sequence[PlanHourInput],
+    full: FullDemand | None,
+) -> FullDemand | None:
+    """Return the full charge this plan must hold: only when due before the known hours end.
+
+    Later, the next plans (with more hours) still find a cheap window in time, and a sunny day
+    may do it for free. An inverter whose SOC settings stop below 100 % cannot hold it.
+    """
+    if full is None or not auto.full_enabled or inputs.limits.soc_max < 100:
+        return None
+    known = list(takewhile(lambda h: h.buy is not None and h.load is not None, horizon))
+    if not known or full.due > known[-1].start + HOUR:
+        return None
+    return replace(full, stick_pln=auto.hysteresis_pln)
+
+
+def prepare(
+    inputs: ScheduleInputs, auto: AutoSettings, *, storm: bool, full: FullDemand | None = None
+) -> Prepared:
     """Horizon, next day's BUY, limits and reserve for planning at ``inputs.now``."""
     installation, _missing = inputs.installation_settings.resolve(inputs.physical)
     settings = planner_settings(
@@ -130,15 +156,18 @@ def prepare(inputs: ScheduleInputs, auto: AutoSettings, *, storm: bool) -> Prepa
     horizon = build_horizon(inputs.now, end, hours, sell_estimates(history, inputs.tz), inputs.tz)
     next_day = end.astimezone(inputs.tz).date()
     # The days after the horizon value the energy left at its end (D-153).
+    full = full_due(inputs, auto, horizon, full)
+    marks = (STORM_MARK if storm else "") + (FULL_MARK if full is not None else "")
     next_days = [next_day + timedelta(days=i) for i in range(TERMINAL_WINDOWS)]
     return Prepared(
         auto=auto,
         settings=settings,
-        signature=settings_signature(inputs, auto) + (STORM_MARK if storm else ""),
+        signature=settings_signature(inputs, auto) + marks,
         horizon=horizon,
         next_buys=[b for day in next_days for b in effective_buys(inputs, inputs.price_day(day))],
         reserve=reserve(inputs, auto, horizon, storm=storm),
         storm=storm,
+        full=full,
     )
 
 
@@ -181,16 +210,23 @@ class Computed:
 
 
 def fit_notes(
-    plan: Plan, soc_path: Sequence[float], soc_end: float, reserve_short_pp: float
+    plan: Plan,
+    soc_path: Sequence[float],
+    soc_end: float,
+    reserve_short_pp: float,
+    full_short_pp: float = 0.0,
 ) -> tuple[str, ...]:
     """List what the fitted schedule does differently from the planner's path (D-152).
 
-    ``fit_reserve_short``: the six programs miss the reserve the plan reaches. ``fit_deviates``:
+    ``fit_reserve_short``: the six programs miss the reserve the plan reaches.
+    ``fit_full_short``: they do not hold the periodic full charge (D-168). ``fit_deviates``:
     over the next 24 h the inverter's SOC parts from the plan by more than FIT_DEVIATION_PP.
     """
     notes: list[str] = []
     if reserve_short_pp > RESERVE_AT_PP:
         notes.append("fit_reserve_short")
+    if full_short_pp > FULL_SHORT_PP:
+        notes.append("fit_full_short")
     ends = (*soc_path[1:], soc_end)
     day = plan.hours[:HOURS_PER_DAY]
     if any(abs(end - h.soc_end) > FIT_DEVIATION_PP for h, end in zip(day, ends, strict=False)):
@@ -220,6 +256,7 @@ def compute(
         tz=inputs.tz,
         sale_phase=phase,
         storm=prepared.storm,
+        full=prepared.full,
     )
     if isinstance(result, PlanError):
         return result.code, ""
@@ -247,7 +284,7 @@ def compute(
     # earlier, so the drift check expects what the schedule does (D-150).
     run = schedule_cost(fitted.schedule, result, settings, inputs.tz, v_term)
     baseline = schedule_cost(flat_schedule(inputs.profiles), result, settings, inputs.tz, v_term)
-    notes = fit_notes(result, run.soc_path, run.soc_end, run.reserve_short_pp)
+    notes = fit_notes(result, run.soc_path, run.soc_end, run.reserve_short_pp, run.full_short_pp)
     if notes:
         result = replace(result, notes=(*result.notes, *notes))
     return Computed(
@@ -290,6 +327,12 @@ def plan_snapshot(computed: Computed, *, reason: str, gain: float | None) -> dic
             else None
         ),
         "soc_end": _rounded(computed.soc_end, 1),
+        # Hold of the periodic full charge in this plan (D-168).
+        "full_window": (
+            [moment.isoformat() for moment in plan.full_window]
+            if plan.full_window is not None
+            else None
+        ),
         "hours": [
             _with_fitted(h.to_dict(), start, end)
             for h, start, end in zip(
@@ -363,17 +406,13 @@ def adopt_reason(  # noqa: PLR0913 - explicit inputs of a pure function
     """Why a new plan replaces the adopted one (None: keep it) and the gain when compared.
 
     In order: the first plan, changed settings, a large SOC drift, a sale of grid energy, a
-    missed reserve the new schedule keeps (D-152), a gain of at least the hysteresis, a longer
-    horizon (the adopted plan would run out, D-149).
+    missed reserve (D-152) or full charge (D-168) the new schedule keeps, a gain of at least the
+    hysteresis, a longer horizon (the adopted plan would run out, D-149).
     """
     if adopted is None:
         return "first", None
     if adopted.settings_key != signature:
-        # Only the storm reserve switched: not the user's settings (D-146).
-        same = (adopted.settings_key or "").removesuffix(STORM_MARK) == signature.removesuffix(
-            STORM_MARK
-        )
-        return ("storm_reserve" if same else "settings"), None
+        return _switched(adopted.settings_key or "", signature), None
     expected = _expected_now(adopted, plan)
     drift = abs(soc - expected) if soc is not None and expected is not None else 0.0
     if drift > SOC_DRIFT_FORCE_PP:
@@ -390,9 +429,15 @@ def adopt_reason(  # noqa: PLR0913 - explicit inputs of a pure function
         old.reserve_short_pp - RESERVE_AT_PP
     ):
         return "reserve_short", None
+    # Likewise a full charge the adopted schedule would cut short (D-168).
+    if old.full_short_pp > new.full_short_pp + FULL_SHORT_PP:
+        return "full_charge", None
     gain = old.cost - new.cost
-    # Money alone never trades a kept reserve for a missed one (D-152).
-    worse_reserve = new.reserve_short_pp > old.reserve_short_pp + RESERVE_AT_PP
+    # Money alone never trades a kept reserve for a missed one (D-152), nor a full charge.
+    worse_reserve = (
+        new.reserve_short_pp > old.reserve_short_pp + RESERVE_AT_PP
+        or new.full_short_pp > old.full_short_pp + FULL_SHORT_PP
+    )
     if gain >= hysteresis_pln and not worse_reserve:
         # A drift is why the plans differ: keep naming it (D-073, D-140).
         return ("soc_drift" if drift > SOC_DRIFT_PP else "better"), gain
@@ -401,6 +446,19 @@ def adopt_reason(  # noqa: PLR0913 - explicit inputs of a pure function
         # hysteresis kept a plan made days ago, with no hours (history, expected SOC) left.
         return "horizon", gain
     return None, gain
+
+
+def _switched(old: str, new: str) -> str:
+    """Why the signature changed: the storm reserve (D-146), a full charge (D-168) or settings."""
+
+    def split(signature: str) -> tuple[str, bool]:
+        base = signature.removesuffix(FULL_MARK)
+        return base.removesuffix(STORM_MARK), base.endswith(STORM_MARK)
+
+    (old_base, old_storm), (new_base, new_storm) = split(old), split(new)
+    if old_base != new_base:
+        return "settings"
+    return "storm_reserve" if old_storm != new_storm else "full_charge"
 
 
 def _expected_now(adopted: Adopted, plan: Plan) -> float | None:

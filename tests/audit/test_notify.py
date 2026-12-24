@@ -66,6 +66,12 @@ def test_classify() -> None:
     assert classify(txn("txn_rejected", "tou")) is None
     assert classify(txn("txn_committed", "tou")) is None
     assert classify(event(EventType.WRITE, "write_limit", limit="200")) == "write_limit"
+    overdue = event(EventType.PLAN, "full_charge_overdue", Severity.WARNING, days=10)
+    assert classify(overdue) == "battery_care"  # D-168
+    assert classify(event(EventType.PLAN, "full_charge_done", hours=3)) is None
+    assert classify(event(EventType.PLAN, "auto_plan_adopted", reason="full_charge")) == (
+        "plan_change"
+    )
     assert classify(event(EventType.WRITE, "inverter_write", outcome="sink_error")) is None
     assert classify(event(EventType.ERROR, "control_repair_paused")) == "errors"
     assert classify(event(EventType.CONTROL_CHANGE, "control_disabled_safe")) == "control_change"

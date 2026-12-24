@@ -204,6 +204,7 @@ class AutoService:
             runtime.coordinator.async_add_listener(self._on_data),
             runtime.prices.async_add_listener(self._trigger),
             runtime.forecast.async_add_listener(self._trigger),
+            runtime.full_charge.async_add_listener(self._trigger),
             async_track_time_interval(
                 self.hass, self._tick, REPLAN_EVERY, name="voltems_auto", cancel_on_shutdown=True
             ),
@@ -344,7 +345,12 @@ class AutoService:
         except (KeyError, TypeError, ValueError) as err:
             return "invalid_settings", str(err)
         inputs = replace(ctx.inputs, now=now)
-        prepared = prepare(inputs, auto, storm=self.storm_active())
+        prepared = prepare(
+            inputs,
+            auto,
+            storm=self.storm_active(),
+            full=self.runtime.full_charge.demand(now, self._full_window_start()),
+        )
         started = time.perf_counter()
         grid_kwh, phase = await self._async_history(
             now, inputs.tz, inputs.soc, prepared.settings.capacity_kwh
@@ -599,7 +605,13 @@ class AutoService:
             "plan": self.snapshot,
             "reserve_available": self._reserve_available(),
             "storm_active": self.storm_active(),
+            "full_charge": self.runtime.full_charge.view(dt_util.utcnow()),
         }
+
+    def _full_window_start(self) -> datetime | None:
+        """Start of the periodic full charge in the adopted plan (D-168)."""
+        window = (self.snapshot or {}).get("full_window")
+        return datetime.fromisoformat(window[0]) if window else None
 
     def _reserve_available(self) -> bool:
         """Tell whether the tariff has several zones, so cheap days exist (setting shown)."""

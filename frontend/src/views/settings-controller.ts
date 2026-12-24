@@ -144,6 +144,8 @@ export class SettingsController implements ReactiveController {
                     ...this.auto,
                     settings: result.settings,
                     storm_active: result.storm_active,
+                    full_charge: result.full_charge ?? null,
+                    plan: result.plan,
                 };
             }
             this.status.set("auto", result ? "saved" : "error");

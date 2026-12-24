@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any, Final, Protocol
 
 from .auto import ActionLimits, PlannerSettings
+from .full_charge import DEFAULT_DAYS, DEFAULT_HOURS, MAX_DAYS, MAX_HOURS
 from .model import HourSetting, Installation
 from .power import NOMINAL_VOLTAGE, charge_kw, discharge_kw
 from .settings import Profiles
@@ -65,6 +66,11 @@ class AutoSettings:
     # AUTO sells only at or above the Sell profile's threshold too (D-165). Off: the DP weighs
     # each sale itself (D-162).
     sell_threshold: bool = False
+    # Periodic full charge for cell balancing (D-168): at least every ``full_days`` days the
+    # battery is charged to 100 % and held there for ``full_hours``.
+    full_enabled: bool = False
+    full_days: int = DEFAULT_DAYS
+    full_hours: int = DEFAULT_HOURS
 
     def to_dict(self) -> dict[str, Any]:
         """Serialise."""
@@ -78,6 +84,9 @@ class AutoSettings:
             "storm_entity": self.storm_entity,
             "storm_reserve_soc": self.storm_reserve_soc,
             "sell_threshold": self.sell_threshold,
+            "full_enabled": self.full_enabled,
+            "full_days": self.full_days,
+            "full_hours": self.full_hours,
         }
 
     @classmethod
@@ -112,6 +121,15 @@ class AutoSettings:
         if not isinstance(sell_threshold, bool):
             msg = "sell_threshold must be a boolean"
             raise TypeError(msg)
+        full_enabled = raw.get("full_enabled", False)
+        if not isinstance(full_enabled, bool):
+            msg = "full_enabled must be a boolean"
+            raise TypeError(msg)
+        full_days = int(raw.get("full_days", DEFAULT_DAYS))
+        full_hours = int(raw.get("full_hours", DEFAULT_HOURS))
+        if not 1 <= full_days <= MAX_DAYS or not 1 <= full_hours <= MAX_HOURS:
+            msg = f"invalid full charge: {full_hours} h every {full_days} days"
+            raise ValueError(msg)
         return cls(
             Strategy(raw.get("strategy", Strategy.MAX_PROFIT.value)),
             _arbitrage_mode(raw.get("arbitrage", ArbitrageMode.OFF.value)),
@@ -122,6 +140,9 @@ class AutoSettings:
             storm_entity or None,
             storm_soc,
             sell_threshold,
+            full_enabled,
+            full_days,
+            full_hours,
         )
 
 

@@ -231,6 +231,7 @@ describe("pl.json dynamic keys", () => {
             "control_change",
             "stale_data",
             "write_limit",
+            "battery_care",
             "daily_summary",
         ].map((c) => `settings.notify.category.${c}`),
         ...[
@@ -240,6 +241,8 @@ describe("pl.json dynamic keys", () => {
             "grid_sale",
             "reserve_short",
             "better",
+            "storm_reserve",
+            "full_charge",
             "horizon",
         ].map((r) => `schedule.auto.reason_adopt.${r}`),
         ...[
@@ -250,6 +253,7 @@ describe("pl.json dynamic keys", () => {
             "grid_sale",
             "reserve_short",
             "storm_reserve",
+            "full_charge",
             "horizon",
         ].map((r) => `schedule.review.reason.${r}`),
         ...[
@@ -260,6 +264,10 @@ describe("pl.json dynamic keys", () => {
             "reserve_incomplete",
             "fit_reserve_short",
             "fit_deviates",
+            "storm_reserve",
+            "full_charge",
+            "full_charge_incomplete",
+            "fit_full_short",
         ].map((n) => `schedule.auto.note.${n}`),
         ...["self_use", "hold", "grid_charge", "battery_sell", "pv_export"].map(
             (a) => `plan.action.${a}`,
@@ -273,6 +281,8 @@ describe("pl.json dynamic keys", () => {
             "hold_wear",
             "reserve_hold",
             "reserve_charge",
+            "full_charge",
+            "full_hold",
             "self_use_export",
             "export_blocked",
             "self_use",

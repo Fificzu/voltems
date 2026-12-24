@@ -54,6 +54,7 @@ działa lokalnie, w Twoim Home Assistant.
   (Bezpieczeństwo, Zrównoważona, Maksymalny zysk), z uzasadnieniem każdej godziny. Przy
   włączonym sterowaniu sam wysyła plan do falownika. Opcjonalna rezerwa na burzę lub blackout:
   gdy wybrany alarm (np. ostrzeżenie IMGW) jest włączony, bateria trzyma zadany poziom.
+  Opcjonalne ładowanie do 100 % co kilka dni wyrównuje ogniwa w najtańszych godzinach.
 - **Sterowanie:** wysyłka harmonogramu (Manual) albo planu AUTO, podgląd dokładnych zapisów
   przed wysyłką, odczyt kontrolny i naprawa rozbieżności.
 - **Statystyki:** sprzedaż, zakup i bilans w zł i kWh za dzień, tydzień, miesiąc i rok,

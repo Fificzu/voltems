@@ -21,10 +21,14 @@ from .compiler import compile_tou, hour_ranges
 from .deposit import effective_buy
 from .dp import (
     CHEAP_DAY_SHORTFALL_PLN_KWH,
+    COARSE,
     RESERVE_SHORTFALL_PLN_KWH,
+    DpResult,
+    Grid,
     Step,
     optimize,
 )
+from .full_charge import FULL_SOC, FullDemand, FullWindow, late_cost, pick, shortlist, windows
 from .model import HOURS_PER_DAY, DaySchedule, HourSetting, Installation, Limits, PvExport
 from .settings import Profiles
 from .simulate import (
@@ -55,6 +59,11 @@ GRID_SALE_PENALTY_PLN_KWH: Final = 5.0  # slot merging: avoid merges that sell g
 # Slot merging: per kWh below the reserve the plan reached, per hour (D-152). The replay values
 # energy, not the reserve, so without it merging could drop the charge that fills it (12.12).
 RESERVE_SHORT_PENALTY_PLN_KWH: Final = 5.0
+# Periodic full charge (D-168): a plan or schedule this far below 100 % does not hold it.
+FULL_SHORT_PP: Final = 1.0
+# Every window is priced by a whole DP pass on the coarse grid; only this many, the best ones,
+# on the plan's own grid.
+FULL_EXACT_WINDOWS: Final = 4
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,6 +172,8 @@ class PlannedHour:
     # Grid charging allowed this hour (single-window arbitrage: the cheapest zone only, D-088).
     # Slot fitting must not carry a charging slot into an hour where it is not (D-155).
     charge_ok: bool = True
+    # Periodic full charge (D-168): the hour must end full (``reserve_soc`` is 100 then).
+    full_need: bool = False
 
     @property
     def buy_eff(self) -> float:
@@ -206,6 +217,8 @@ class Plan:
     terminal_value: float
     notes: tuple[str, ...] = ()
     v_term: float = 0.0  # PLN per stored kWh left at the end (D-153)
+    # Start and end of the periodic full charge's hold (D-168); None = not in this plan.
+    full_window: tuple[datetime, datetime] | None = None
 
     @property
     def objective(self) -> float:
@@ -369,9 +382,22 @@ def _hour_reason(  # noqa: PLR0913, PLR0917 - the plan around the hour is needed
     inputs: Sequence[HourInputs],
     s: PlannerSettings,
     reserve_soc: Sequence[int],
+    window: FullWindow | None = None,
 ) -> tuple[str, dict[str, Any]]:
-    """Reason of hour ``t``: the cheap-day reserve first (D-086), then the action's own reason."""
+    """Reason of hour ``t``.
+
+    The full charge first (D-168), then the cheap-day reserve (D-086), then the action's own.
+    """
     step = steps[t]
+    if window is not None and window.needs(t) and 100 * step.e_start >= FULL_SOC * s.capacity_kwh:
+        return "full_hold", {}
+    if (
+        window is not None
+        and step.action is Action.GRID_CHARGE
+        and t < window.first
+        and not any(steps[i].result.discharge > SELL_NOTHING_KWH for i in range(t, window.first))
+    ):
+        return "full_charge", {}
     soc_end = 100 * step.result.e_end / s.capacity_kwh
     upcoming = _reserve_served(t, steps, reserve_soc)
     at_reserve = reserve_soc[t] and soc_end <= reserve_soc[t] + RESERVE_AT_PP
@@ -421,6 +447,82 @@ def cheapest_zone_hours(hours: Sequence[PlanHourInput]) -> list[bool]:
     return [hour.zone == cheapest for hour in hours]
 
 
+@dataclass(frozen=True, slots=True)
+class _Problem:
+    """What the DP solves for this plan, before any periodic full charge."""
+
+    e0: float
+    inputs: list[HourInputs]
+    action_inputs: dict[Action, list[HourInputs]]
+    battery: Battery
+    allowed: frozenset[Action]
+    v_term: float
+    min_sell_price: float
+    floors: list[float]
+    shortfall_rate: float
+    track_origin: bool
+    grid_kwh: float
+    charge_ok: list[bool] | None
+    sale_days: list[int] | None
+    phase0: int
+
+    def charge_allowed(self, window: FullWindow | None) -> list[bool] | None:
+        """Hours with grid charging: a held full battery may be topped up in any zone (D-168)."""
+        if self.charge_ok is None or window is None:
+            return self.charge_ok
+        return [ok or window.holds(t) for t, ok in enumerate(self.charge_ok)]
+
+    def solve(self, window: FullWindow | None = None, grid: Grid = Grid()) -> DpResult:  # noqa: B008 - frozen
+        """Optimal plan holding the battery full in ``window``."""
+        n = len(self.inputs)
+        full = [window.needs(t) for t in range(n)] if window is not None else None
+        floors = self.floors
+        if full is not None:
+            floors = [self.battery.max_kwh if full[t] else f for t, f in enumerate(floors)]
+        return optimize(
+            self.e0,
+            self.inputs,
+            self.battery,
+            allowed=self.allowed,
+            v_term=self.v_term,
+            min_sell_price=self.min_sell_price,
+            track_origin=self.track_origin,
+            g0=self.grid_kwh,
+            floors=floors,
+            charge_ok=self.charge_allowed(window),
+            sale_days=self.sale_days,
+            phase0=self.phase0,
+            action_hours=self.action_inputs,
+            shortfall_rate=self.shortfall_rate,
+            full=full,
+            grid=grid,
+        )
+
+
+def _solve_full(
+    problem: _Problem, hours: Sequence[PlanHourInput], want: FullDemand, *, full_now: bool
+) -> tuple[DpResult, FullWindow] | None:
+    """Best plan with the periodic full charge (D-168); None when no window fits the horizon.
+
+    Every window is a whole plan: what it costs to fill the battery by then, to keep the house
+    off it and to have it full afterwards. A window PV fills anyway costs next to nothing.
+    """
+    starts = [h.start for h in hours]
+    found = windows(starts, [h.fraction for h in hours], want, full_now=full_now)
+    if not found:
+        return None
+
+    def score(window: FullWindow, result: DpResult) -> float:
+        return result.objective + result.shortfall + late_cost(window, starts, want)
+
+    found = shortlist(
+        found, lambda w: score(w, problem.solve(w, COARSE)), starts, want, FULL_EXACT_WINDOWS
+    )
+    solved = [(w, problem.solve(w)) for w in found]
+    window, _, best = pick([(w, score(w, r), r) for w, r in solved], starts, want)
+    return best, window
+
+
 def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
     now: datetime,
     soc_now: float | None,
@@ -433,6 +535,7 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
     tz: tzinfo = UTC,
     sale_phase: int = 0,
     storm: bool = False,
+    full: FullDemand | None = None,
 ) -> Plan | PlanError:
     """Plan the horizon; fail-closed on missing SOC, prices or consumption.
 
@@ -443,7 +546,8 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
     Single-window arbitrage (D-088) splits the days in ``tz`` and starts from ``sale_phase``
     (today's window not yet / still / already used). ``storm``: ``reserve`` holds the storm
     reserve (D-146): urgent, charged at once and in any zone, also in single-window arbitrage
-    (20.12 review: it waited for the cheap zone, 11 h under the reserve).
+    (20.12 review: it waited for the cheap zone, 11 h under the reserve). ``full``: hold the
+    battery full for some hours of this horizon, whichever cost least (D-168).
     """
     if soc_now is None or not 0 <= soc_now <= 100:
         return PlanError("soc_unknown")
@@ -486,25 +590,35 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
         sale_days = [h.start.astimezone(tz).date().toordinal() for h in usable]
         if any(h.zone is None for h in usable):
             notes.append("zone_unknown")
-    best = optimize(
-        e0,
-        inputs,
-        battery,
+    problem = _Problem(
+        e0=e0,
+        inputs=inputs,
+        action_inputs=action_inputs,
+        battery=battery,
         allowed=strategy.allowed,
         v_term=v_term,
         min_sell_price=settings.min_sell_price,
-        track_origin=strategy.track_origin,
-        g0=grid_kwh,
         floors=floors,
+        shortfall_rate=RESERVE_SHORTFALL_PLN_KWH if storm else CHEAP_DAY_SHORTFALL_PLN_KWH,
+        track_origin=strategy.track_origin,
+        grid_kwh=grid_kwh,
         charge_ok=charge_ok,
         sale_days=sale_days,
         phase0=sale_phase,
-        action_hours=action_inputs,
-        shortfall_rate=RESERVE_SHORTFALL_PLN_KWH if storm else CHEAP_DAY_SHORTFALL_PLN_KWH,
     )
+    held = (
+        _solve_full(problem, usable, full, full_now=soc_now >= FULL_SOC)
+        if full is not None
+        else None
+    )
+    best, window = held if held is not None else (problem.solve(), None)
+    charge_ok = problem.charge_allowed(window)
     planned: list[PlannedHour] = []
     for t, (hour, step, hin) in enumerate(zip(usable, best.steps, inputs, strict=True)):
-        reason, reason_params = _hour_reason(t, best.steps, usable, inputs, settings, reserve_soc)
+        reason, reason_params = _hour_reason(
+            t, best.steps, usable, inputs, settings, reserve_soc, window
+        )
+        full_need = window is not None and window.needs(t)
         planned.append(
             PlannedHour(
                 start=hour.start,
@@ -522,16 +636,22 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
                 cost=step.result.cost,
                 reason=reason,
                 reason_params=reason_params,
-                reserve_soc=reserve_soc[t],
+                reserve_soc=100 if full_need else reserve_soc[t],
                 grid_kwh=step.g_start,
                 fraction=hour.fraction,
                 buy_distribution=hour.buy_distribution,
                 deposit_value=hour.deposit_value,
                 charge_ok=charge_ok[t] if charge_ok is not None else True,
+                full_need=full_need,
             )
         )
     if any(r and h.soc_end < r - RESERVE_AT_PP for r, h in zip(reserve_soc, planned, strict=True)):
         notes.append("reserve_incomplete")
+    if full is not None:
+        short = window is None or any(
+            h.full_need and h.soc_end < 100 - FULL_SHORT_PP for h in planned
+        )
+        notes.append("full_charge_incomplete" if short else "full_charge")
     return Plan(
         created=now,
         strategy=settings.strategy,
@@ -541,6 +661,11 @@ def make_plan(  # noqa: PLR0913 - explicit inputs of a pure function
         terminal_value=best.terminal_value,
         notes=tuple(notes),
         v_term=v_term,
+        full_window=(
+            (usable[window.first].start, usable[window.end - 1].start + timedelta(hours=1))
+            if window is not None
+            else None
+        ),
     )
 
 
@@ -563,17 +688,26 @@ def hour_setting(hour: PlannedHour, profiles: Profiles, settings: PlannerSetting
     to normal work at once, charging the battery with the PV the plan exports (D-136). With the
     plan's level as the limit, a house using less than forecast left the sale short and the
     absolute stops carried the gap to the end (25.11: 81 % instead of 75 % at 15:00).
+
+    An hour of the periodic full charge (D-168) keeps the grid topping the battery up at the
+    profile's full current: the last percents take longer than the model thinks. With a PV
+    surplus planned the PV does it.
     """
     floor = max(settings.floor_soc, hour.reserve_soc)
-    if hour.action is Action.GRID_CHARGE:
+    top_up = (
+        hour.full_need
+        and (hour.action is Action.GRID_CHARGE or hour.soc_start >= FULL_SOC)
+        and hour.pv <= hour.load
+        and settings.max_grid_charge_kw > 0
+    )
+    if hour.action is Action.GRID_CHARGE or top_up:
         # The level is a share of the profile's current: float error must not round it up
         # past the profile (3 A at 45.2 V gave 4 A).
-        amps = math.ceil(
-            hour.level * settings.max_grid_charge_kw * 1000 / settings.voltage_v - 1e-6
-        )
+        level = 1.0 if top_up else hour.level
+        amps = math.ceil(level * settings.max_grid_charge_kw * 1000 / settings.voltage_v - 1e-6)
         return replace(
             profiles.charge,
-            tou_soc=_clamp_soc(math.ceil(hour.soc_end - 1e-6), settings),
+            tou_soc=100 if top_up else _clamp_soc(math.ceil(hour.soc_end - 1e-6), settings),
             grid_charge=True,
             grid_charge_current_a=float(amps),
         )
@@ -638,6 +772,9 @@ class ScheduleRun:
     reserve_short_kwh: float = 0.0
     # Largest gap (SOC points) at an hour's end below what the reserve asked of the plan.
     reserve_short_pp: float = 0.0
+    # Largest gap (SOC points) below the plan while it holds the battery full (D-168), within
+    # the first day: the template cannot hold a window further away yet.
+    full_short_pp: float = 0.0
 
 
 def grid_sale_tolerance(settings: PlannerSettings) -> float:
@@ -675,6 +812,8 @@ def schedule_cost(
     penalty = 0.0
     short_kwh = 0.0
     short_pp = 0.0
+    full_pp = 0.0
+    first_day = first.start + timedelta(hours=HOURS_PER_DAY) if first is not None else None
     socs: list[float] = []
     for planned in plan.hours:
         socs.append(_pct(e, settings))
@@ -706,12 +845,17 @@ def schedule_cost(
         total += result.cost
         penalty += result.penalty
         e = result.e_end
+        if planned.full_need and first_day is not None and planned.start >= first_day:
+            continue
         if planned.reserve_soc:
             wanted = min(float(planned.reserve_soc), planned.soc_end)
             gap = wanted - _pct(e, settings)
             if gap > 0:
                 short_kwh += settings.capacity_kwh * gap / 100
-                short_pp = max(short_pp, gap)
+                if planned.full_need:
+                    full_pp = max(full_pp, gap)
+                else:
+                    short_pp = max(short_pp, gap)
     return ScheduleRun(
         total - v_term * e,
         grid_sold,
@@ -720,6 +864,7 @@ def schedule_cost(
         soc_end=_pct(e, settings),
         reserve_short_kwh=short_kwh,
         reserve_short_pp=short_pp,
+        full_short_pp=full_pp,
     )
 
 

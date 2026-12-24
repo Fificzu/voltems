@@ -56,6 +56,7 @@ MODULES: Final = (
     "planner/deposit",
     "planner/dp",
     "planner/estimate",
+    "planner/full_charge",
     "planner/inputs",
     "planner/instruction",
     "planner/model",

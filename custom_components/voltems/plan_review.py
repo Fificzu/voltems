@@ -91,7 +91,8 @@ def review_day(  # noqa: PLR0913 - explicit inputs of a pure function
         "plan_changes": sum(
             n
             for r, n in reasons.items()
-            if r in {"better", "soc_drift", "grid_sale", "reserve_short", "storm_reserve"}
+            if r
+            in {"better", "soc_drift", "grid_sale", "reserve_short", "storm_reserve", "full_charge"}
         ),
         "failures": failures,
         "duration_ms": {

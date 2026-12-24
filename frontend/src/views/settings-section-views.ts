@@ -141,6 +141,8 @@ const auto: SectionView = (c) => html`<voltems-card .heading=${t("settings.auto.
         .settings=${c.data.auto?.settings}
         .reserveAvailable=${c.data.auto?.reserve_available ?? false}
         .stormActive=${c.data.auto?.storm_active ?? false}
+        .fullCharge=${c.data.auto?.full_charge}
+        .fullPlanned=${c.data.auto?.mode === "auto" ? c.data.auto.plan?.full_window : undefined}
         .hass=${c.hass}
         .busy=${c.data.busy}
         @save=${(e: CustomEvent<AutoSettings>) => c.data.saveAuto(e.detail)}

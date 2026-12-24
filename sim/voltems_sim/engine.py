@@ -27,6 +27,8 @@ from custom_components.voltems.data.rce import hourly, local_day_bounds, parse_r
 from custom_components.voltems.data.solcast import Estimate
 from custom_components.voltems.data.tariffs import Catalog, load_catalog, resolve
 from custom_components.voltems.planner.auto_settings import AutoSettings
+from custom_components.voltems.planner.full_charge import FullDemand
+from custom_components.voltems.planner.inputs import horizon_end
 from custom_components.voltems.planner.model import DaySchedule, ToUProgram
 from custom_components.voltems.planner.settings import InstallationSettings, Profiles
 from custom_components.voltems.schedule_view import ScheduleInputs
@@ -321,7 +323,17 @@ class Engine:
     def plan(self) -> Computed | tuple[str, str]:
         """Plan AUTO now, from the live SOC."""
         inputs = self.inputs()
-        return compute(inputs, prepare(inputs, self.auto, storm=False))
+        return compute(inputs, prepare(inputs, self.auto, storm=False, full=self.full_demand()))
+
+    def full_demand(self) -> FullDemand | None:
+        """Periodic full charge (D-168): always due by the end of tomorrow, so it shows.
+
+        The simulated week has no months of history; waiting ten days for the first one would
+        make the setting look dead.
+        """
+        if not self.auto.full_enabled:
+            return None
+        return FullDemand(due=horizon_end(self.now, self.tz), hours=self.auto.full_hours)
 
     def battery_settings(self) -> BatterySettings:
         """Battery of the bar, with the details saved in the panel."""

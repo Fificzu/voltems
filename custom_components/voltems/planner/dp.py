@@ -39,6 +39,18 @@ G_STEP_KWH: Final = 0.5
 MAX_G_NODES: Final = 80
 
 
+@dataclass(frozen=True, slots=True)
+class Grid:
+    """Resolution of the state grid; the forward pass follows the exact state on any of them."""
+
+    e_step: float = STEP_KWH
+    g_step: float | None = None  # None = ``origin_step`` of the battery
+
+
+# Compares many variants of one plan quickly (D-168); never the grid of a plan that is used.
+COARSE: Final = Grid(e_step=0.5, g_step=3.0)
+
+
 def origin_step(capacity_kwh: float) -> float:
     """Step of the grid-origin grid (kWh) for a battery of ``capacity_kwh``."""
     return max(G_STEP_KWH, capacity_kwh / MAX_G_NODES)
@@ -86,10 +98,11 @@ class DpResult:
     cost: float  # operating cost of the horizon (PLN), without the terminal value
     terminal_value: float  # value of the energy left at the end (PLN)
     penalty: float = 0.0  # sale margin on battery energy sold (D-130): planning only, not money
+    shortfall: float = 0.0  # price of the energy missing below raised floors: planning only
 
     @property
     def objective(self) -> float:
-        """What the DP minimised."""
+        """What the DP minimised, apart from missed floors (``shortfall``)."""
         return self.cost + self.penalty - self.terminal_value
 
 
@@ -221,7 +234,9 @@ def simulate_batch(  # noqa: PLR0913, PLR0917 - one pure function with every kno
     )
 
 
-def _interp(table: Array, e: Array, g: Array, g_step: float = G_STEP_KWH) -> Array:
+def _interp(
+    table: Array, e: Array, g: Array, g_step: float = G_STEP_KWH, e_step: float = STEP_KWH
+) -> Array:
     """Bilinear interpolation of ``table[e_index, g_index]``.
 
     A row's grid-origin nodes stop at its own energy (``g <= e``): in the row of 6.2 kWh the
@@ -229,7 +244,7 @@ def _interp(table: Array, e: Array, g: Array, g_step: float = G_STEP_KWH) -> Arr
     positions (17.12 review: 6.2 was weighed as 0.4 of the way to 6.5, mixing in the 6.0 node).
     """
     ne, ng = table.shape
-    xe = np.clip(e / STEP_KWH, 0, ne - 1)
+    xe = np.clip(e / e_step, 0, ne - 1)
     i = np.minimum(np.floor(xe).astype(np.intp), ne - 1)
     j = np.minimum(i + 1, ne - 1)
     fe = xe - i
@@ -241,7 +256,7 @@ def _interp(table: Array, e: Array, g: Array, g_step: float = G_STEP_KWH) -> Arr
     m = np.minimum(k + 1, ng - 1)
 
     def weight(row: npt.NDArray[np.intp]) -> Array:
-        cap = row * STEP_KWH  # the row's energy: no node holds more grid energy than that
+        cap = row * e_step  # the row's energy: no node holds more grid energy than that
         lower = np.minimum(k * g_step, cap)
         upper = np.minimum(m * g_step, cap)
         span = upper - lower
@@ -283,6 +298,20 @@ def next_phase(phase: int, action: Action, *, new_day: bool) -> int | None:
     return BEFORE_WINDOW if new_day else after
 
 
+def _energy_axis(battery: Battery, e_step: float) -> Array:
+    """Energy nodes (n, 1) from empty to full: multiples of ``e_step`` up to the capacity."""
+    n = round(battery.max_kwh / e_step) + 1
+    axis: Array = np.minimum(np.arange(n) * e_step, battery.max_kwh)[:, None]
+    return axis
+
+
+def _rates(hours: int, rate: float, full: Sequence[bool] | None) -> list[float]:
+    """Shortfall price per hour: an hour that must end full is urgent (D-168)."""
+    if full is None:
+        return [rate] * hours
+    return [RESERVE_SHORTFALL_PLN_KWH if f else rate for f in full]
+
+
 def _hour_options(
     options: Sequence[tuple[Action, float]], sell_ok: bool, charge_ok: bool
 ) -> list[tuple[Action, float]]:
@@ -312,6 +341,9 @@ def _shortfall(floor: float, battery: Battery, e_end: Array, rate: float) -> Arr
     return 0.0
 
 
+_FINE: Final = Grid()
+
+
 def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
     e0: float,
     hours: Sequence[HourInputs],
@@ -328,6 +360,8 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
     phase0: int = BEFORE_WINDOW,
     action_hours: ActionHours | None = None,
     shortfall_rate: float = RESERVE_SHORTFALL_PLN_KWH,
+    full: Sequence[bool] | None = None,
+    grid: Grid = _FINE,
 ) -> DpResult:
     """Cheapest plan for ``hours`` starting with ``e0`` kWh, ``g0`` of them from the grid.
 
@@ -338,9 +372,16 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
     from ``phase0`` (D-088). ``action_hours`` replaces ``hours`` for some actions (grid charging
     and sales with their own profiles' power limits, D-156); prices, PV and load are the same.
     ``shortfall_rate`` prices every kWh below a raised floor at an hour's end (PLN/kWh).
+    ``full`` marks hours that must end with a full battery (their floor is the capacity, D-168):
+    missing it is urgent, and the battery does not sell (selling first would not refill it).
     """
     hour_floors = list(floors) if floors is not None else [0.0] * len(hours)
     charge = list(charge_ok) if charge_ok is not None else [True] * len(hours)
+    rates = _rates(len(hours), shortfall_rate, full)
+    sell_ok = [
+        _sell_ok(h, min_sell_price) and not (full is not None and full[t])
+        for t, h in enumerate(hours)
+    ]
     if sale_days is not None and Action.BATTERY_SELL in allowed:
         return _optimize_window(
             e0,
@@ -348,18 +389,20 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
             battery,
             options=_options(allowed),
             v_term=v_term,
-            min_sell_price=min_sell_price,
+            sell_ok=sell_ok,
             floors=hour_floors,
             charge_ok=charge,
             days=list(sale_days),
             phase0=phase0,
             action_hours=action_hours,
-            shortfall_rate=shortfall_rate,
+            rates=rates,
+            e_step=grid.e_step,
         )
-    ne = round(battery.max_kwh / STEP_KWH) + 1
-    e_axis = np.minimum(np.arange(ne) * STEP_KWH, battery.max_kwh)[:, None]
+    e_step = grid.e_step
+    e_axis = _energy_axis(battery, e_step)
+    ne = len(e_axis)
     track = track_origin and Action.BATTERY_SELL in allowed and Action.GRID_CHARGE in allowed
-    g_step = origin_step(battery.max_kwh)
+    g_step = grid.g_step if grid.g_step is not None else origin_step(battery.max_kwh)
     ng = int(battery.max_kwh // g_step) + 1 if track else 1
     g_axis = (np.arange(ng) * g_step)[None, :]
     g_state = np.minimum(g_axis, e_axis)  # g <= e
@@ -368,9 +411,9 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
     future: Array = np.broadcast_to(-v_term * e_axis, (ne, ng)).copy()
     tables: list[Array] = [future]
     for t in reversed(range(len(hours))):
-        inputs, floor = hours[t], hour_floors[t]
+        floor = hour_floors[t]
         best = np.full((ne, ng), np.inf)
-        for action, level in _hour_options(options, _sell_ok(inputs, min_sell_price), charge[t]):
+        for action, level in _hour_options(options, sell_ok[t], charge[t]):
             hin = _hour_inputs(hours, action_hours, t, action)
             res = simulate_batch(
                 e_axis, g_state, action, level, hin, battery, floor_kwh=floor, track_origin=track
@@ -378,9 +421,9 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
             value = (
                 res.objective
                 + INTERVENTION_PENALTY[action]
-                + _interp(future, res.e_end, res.g_end, g_step)
+                + _interp(future, res.e_end, res.g_end, g_step, e_step)
             )
-            best = np.minimum(best, value + _shortfall(floor, battery, res.e_end, shortfall_rate))
+            best = np.minimum(best, value + _shortfall(floor, battery, res.e_end, rates[t]))
         tables.append(best)
         future = best
     tables.reverse()  # tables[t] = cost-to-go before hour t
@@ -390,11 +433,12 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
     g = min(max(g0, 0.0), e) if track else 0.0
     cost = 0.0
     penalty = 0.0
-    for t, (inputs, floor) in enumerate(zip(hours, hour_floors, strict=True)):
+    shortfall = 0.0
+    for t, floor in enumerate(hour_floors):
         candidates: list[tuple[float, Action, float, Batch]] = []
         e_arr: Array = np.array([[e]])
         g_arr: Array = np.array([[g]])
-        for action, level in _hour_options(options, _sell_ok(inputs, min_sell_price), charge[t]):
+        for action, level in _hour_options(options, sell_ok[t], charge[t]):
             hin = _hour_inputs(hours, action_hours, t, action)
             res = simulate_batch(
                 e_arr, g_arr, action, level, hin, battery, floor_kwh=floor, track_origin=track
@@ -403,8 +447,8 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
                 (
                     res.objective
                     + INTERVENTION_PENALTY[action]
-                    + _interp(tables[t + 1], res.e_end, res.g_end, g_step)
-                    + _shortfall(floor, battery, res.e_end, shortfall_rate)
+                    + _interp(tables[t + 1], res.e_end, res.g_end, g_step, e_step)
+                    + _shortfall(floor, battery, res.e_end, rates[t])
                 )[0, 0]
             )
             candidates.append((score, action, level, res))
@@ -413,8 +457,9 @@ def optimize(  # noqa: PLR0913 - explicit inputs of a pure function
         steps.append(Step(action, level, e, result, g))
         cost += result.cost
         penalty += result.penalty
+        shortfall += float(np.sum(_shortfall(floor, battery, res.e_end, rates[t])))
         e, g = result.e_end, float(res.g_end[0, 0]) if track else 0.0
-    return DpResult(tuple(steps), cost, v_term * e, penalty)
+    return DpResult(tuple(steps), cost, v_term * e, penalty, shortfall)
 
 
 def _pick[T](
@@ -449,21 +494,22 @@ def _optimize_window(  # noqa: PLR0913 - explicit inputs of a pure function
     *,
     options: Sequence[tuple[Action, float]],
     v_term: float,
-    min_sell_price: float,
+    sell_ok: Sequence[bool],
     floors: Sequence[float],
     charge_ok: Sequence[bool],
     days: Sequence[int],
     phase0: int,
+    rates: Sequence[float],
     action_hours: ActionHours | None = None,
-    shortfall_rate: float = RESERVE_SHORTFALL_PLN_KWH,
+    e_step: float = STEP_KWH,
 ) -> DpResult:
     """``optimize`` with one battery sale window per local day (single-window arbitrage, D-088).
 
     The second state dimension is the phase of the window; grid energy is not tracked (it may
     be sold). Physics does not depend on the phase, so each action is simulated once per hour.
     """
-    ne = round(battery.max_kwh / STEP_KWH) + 1
-    e_axis = np.minimum(np.arange(ne) * STEP_KWH, battery.max_kwh)[:, None]
+    e_axis = _energy_axis(battery, e_step)
+    ne = len(e_axis)
     zero: Array = np.zeros((1, 1))
     n = len(hours)
 
@@ -473,21 +519,23 @@ def _optimize_window(  # noqa: PLR0913 - explicit inputs of a pure function
     future: Array = np.broadcast_to(-v_term * e_axis, (ne, PHASES)).copy()
     tables: list[Array] = [future]
     for t in reversed(range(n)):
-        inputs, floor = hours[t], floors[t]
+        floor = floors[t]
         best = np.full((ne, PHASES), np.inf)
-        for action, level in _hour_options(options, _sell_ok(inputs, min_sell_price), charge_ok[t]):
+        for action, level in _hour_options(options, sell_ok[t], charge_ok[t]):
             hin = _hour_inputs(hours, action_hours, t, action)
             res = simulate_batch(e_axis, zero, action, level, hin, battery, floor_kwh=floor)
             base = (
                 res.objective
                 + INTERVENTION_PENALTY[action]
-                + _shortfall(floor, battery, res.e_end, shortfall_rate)
+                + _shortfall(floor, battery, res.e_end, rates[t])
             )
             for phase in range(PHASES):
                 after = next_phase(phase, action, new_day=new_day(t))
                 if after is None:
                     continue
-                value = base + _interp(future[:, after : after + 1], res.e_end, res.g_end)
+                value = base + _interp(
+                    future[:, after : after + 1], res.e_end, res.g_end, e_step=e_step
+                )
                 best[:, phase] = np.minimum(best[:, phase], value[:, 0])
         tables.append(best)
         future = best
@@ -498,9 +546,10 @@ def _optimize_window(  # noqa: PLR0913 - explicit inputs of a pure function
     phase = phase0
     cost = 0.0
     penalty = 0.0
-    for t, (inputs, floor) in enumerate(zip(hours, floors, strict=True)):
+    shortfall = 0.0
+    for t, floor in enumerate(floors):
         candidates: list[tuple[float, Action, float, tuple[Batch, int]]] = []
-        for action, level in _hour_options(options, _sell_ok(inputs, min_sell_price), charge_ok[t]):
+        for action, level in _hour_options(options, sell_ok[t], charge_ok[t]):
             after = next_phase(phase, action, new_day=new_day(t))
             if after is None:
                 continue
@@ -513,8 +562,8 @@ def _optimize_window(  # noqa: PLR0913 - explicit inputs of a pure function
                 (
                     res.objective
                     + INTERVENTION_PENALTY[action]
-                    + _interp(table, res.e_end, res.g_end)
-                    + _shortfall(floor, battery, res.e_end, shortfall_rate)
+                    + _interp(table, res.e_end, res.g_end, e_step=e_step)
+                    + _shortfall(floor, battery, res.e_end, rates[t])
                 )[0, 0]
             )
             candidates.append((score, action, level, (res, after)))
@@ -523,5 +572,6 @@ def _optimize_window(  # noqa: PLR0913 - explicit inputs of a pure function
         steps.append(Step(action, level, e, result))
         cost += result.cost
         penalty += result.penalty
+        shortfall += float(np.sum(_shortfall(floor, battery, res.e_end, rates[t])))
         e = result.e_end
-    return DpResult(tuple(steps), cost, v_term * e, penalty)
+    return DpResult(tuple(steps), cost, v_term * e, penalty, shortfall)

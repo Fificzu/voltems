@@ -20,6 +20,20 @@ export interface AutoSettings {
     storm_reserve_soc: number;
     /** AUTO keeps the Sell profile's price threshold too (D-165); absent before 20.12. */
     sell_threshold?: boolean;
+    /** Periodic full charge (D-168); absent before 1.1.0. */
+    full_enabled?: boolean;
+    full_days?: number;
+    full_hours?: number;
+}
+
+/** Where the periodic full charge stands with the saved settings (D-168). */
+export interface FullChargeStatus {
+    /** End of the last full charge that was long enough; null = none in the history. */
+    last_full: string | null;
+    due: string | null;
+    overdue: boolean;
+    /** Hours the battery has been full now (0 = not full). */
+    progress_h: number;
 }
 
 /** An on/off entity offered for the storm reserve (`voltems/auto/storm_candidates`). */
@@ -71,6 +85,8 @@ export interface AutoPlan {
     /** baseline_cost - fitted_cost: what AUTO gains over Normal work all day. */
     vs_baseline_pln?: number | null;
     soc_end?: number | null;
+    /** Start and end of the periodic full charge's hold in this plan (D-168). */
+    full_window?: [string, string] | null;
     hours: PlannedHour[];
 }
 
@@ -133,6 +149,8 @@ export interface AutoResponse {
     reserve_available: boolean;
     /** The storm entity is on now (D-146). */
     storm_active: boolean;
+    /** Periodic full charge (D-168); null until its history is read. */
+    full_charge?: FullChargeStatus | null;
 }
 
 export interface NotifySettings {

@@ -182,6 +182,17 @@ def test_settings_change_replans(dispatcher: Dispatcher) -> None:
     assert all(h["action"] != "battery_sell" for h in view["plan"]["hours"])  # never sells
 
 
+def test_full_charge_shows_in_the_plan(dispatcher: Dispatcher) -> None:
+    dispatcher.handle({"type": "voltems/auto/mode", "mode": "auto"})
+    assert dispatcher.handle({"type": "voltems/auto/get"})["plan"]["full_window"] is None
+    message = {"type": "voltems/auto/settings", "full_enabled": True, "full_hours": 4}
+    view = dispatcher.handle(message)
+    assert view["settings"]["full_hours"] == 4
+    begin, end = (datetime.fromisoformat(t) for t in view["plan"]["full_window"])
+    assert end - begin == timedelta(hours=4)
+    assert "full_charge" in view["plan"]["notes"]
+
+
 def test_marked_schedule_is_shown_as_applied(dispatcher: Dispatcher) -> None:
     view = dispatcher.handle({"type": "voltems/schedule/mark_applied"})
     assert view["applied"]["matches_draft"] is True

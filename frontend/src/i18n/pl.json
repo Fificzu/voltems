@@ -702,6 +702,7 @@
                 "reserve_short": "stary plan nie utrzymałby rezerwy",
                 "better": "lepszy o {gain} zł",
                 "storm_reserve": "rezerwa burzowa włączona albo wyłączona",
+                "full_charge": "ładowanie wyrównawcze do 100 %",
                 "horizon": "plan sięga dalej (nowy dzień albo nowe ceny)"
             },
             "note": {
@@ -712,6 +713,9 @@
                 "reserve_incomplete": "Rezerwa na dzień tani nie zdąży się naładować w całości (za mało tanich godzin albo mocy ładowania).",
                 "zone_unknown": "Dla części godzin nie znam strefy taryfy. Arbitraż w trybie Jedno okno nie ładuje wtedy z sieci.",
                 "storm_reserve": "Alarm burzowy: każda godzina trzyma rezerwę na wypadek braku prądu.",
+                "full_charge": "Ładowanie wyrównawcze: plan doprowadza baterię do 100 % i trzyma ją pełną przez ustawiony czas.",
+                "full_charge_incomplete": "Ładowanie wyrównawcze: w tym planie bateria nie zdąży się naładować do 100 % i postać pełna przez ustawiony czas. AUTO spróbuje w kolejnych godzinach.",
+                "fit_full_short": "Po połączeniu w 6 programów falownik nie utrzyma 100 % przez cały czas ładowania wyrównawczego.",
                 "fit_reserve_short": "Po połączeniu w 6 programów falownik nie utrzyma rezerwy. Sprawdź godziny oznaczone w planie.",
                 "fit_deviates": "Po połączeniu w 6 programów falownik odbiega od planu o ponad 5 pp. Oznaczone godziny pokazują SOC falownika."
             },
@@ -745,6 +749,7 @@
                 "grid_sale": "sieć",
                 "reserve_short": "rezerwa",
                 "storm_reserve": "burza",
+                "full_charge": "100 %",
                 "horizon": "horyzont",
                 "other": "inne"
             }
@@ -884,6 +889,8 @@
             "unknown": "Zdarzenie bez opisu w tej wersji panelu.",
             "control_disabled_safe_failed": "Sterowanie VoltEMS wyłączone, ale profil bezpieczny nie został wgrany ({status})",
             "control_off_mapping_changed": "Mapowanie falownika zmienione: sterowanie nie zostało wznowione",
+            "full_charge_done": "Ładowanie wyrównawcze wykonane: bateria pełna przez {hours} h",
+            "full_charge_overdue": "Termin ładowania wyrównawczego minął (co {days} dni)",
             "sale_hour_not_planned": "Sprzedaż o {hour}:00 wstrzymana: aktualny plan AUTO jej nie przewiduje (cena {price} zł/kWh, SOC {soc} %)"
         },
         "severity": {
@@ -937,6 +944,25 @@
             "storm_soc": "Rezerwa w czasie alarmu",
             "storm_now_on": "alarm trwa: rezerwa działa",
             "storm_now_off": "teraz alarmu nie ma",
+            "full": "Ładowanie do 100 % co kilka dni",
+            "full_hint": "Wyrównuje ogniwa baterii i kalibruje odczyt SOC. AUTO wybiera najtańszy moment przed terminem, najchętniej z PV. Jeśli bateria sama była pełna wystarczająco długo, liczy czas od nowa. W trybie Manual tylko przypomina.",
+            "full_days": "Co najmniej co",
+            "full_days_unit": {
+                "one": "dzień",
+                "few": "dni",
+                "many": "dni",
+                "other": "dnia"
+            },
+            "full_hours": "Trzymaj 100 % przez",
+            "full_hours_hint": "W tym czasie bateria nie zasila domu i nie sprzedaje. Liczy się SOC od 99 %, bez przerwy.",
+            "full_hours_unit": "h",
+            "full_status": {
+                "last": "Ostatnie: {last}. Następne do: {due}.",
+                "overdue": "Ostatnie: {last}. Termin minął {due}.",
+                "unknown": "Brak w historii pełnego ładowania tej długości. AUTO zaplanuje je jak najszybciej.",
+                "progress": "Bateria jest teraz pełna od {hours} h.",
+                "planned": "W planie: {from}–{to}."
+            },
             "sell_threshold": "Sprzedawaj nie taniej niż próg z profilu Sprzedaż",
             "sell_threshold_hint": "Wyłączone: AUTO samo liczy, kiedy sprzedaż się opłaca, także poniżej progu (np. rano przed słonecznym dniem, żeby zrobić miejsce na PV). Włączone: AUTO nie sprzeda baterii poniżej ceny ustawionej w profilu Sprzedaż (Ustawienia → Profile trybów)."
         },
@@ -953,6 +979,7 @@
                 "control_change": "Zmiana trybu Manual/AUTO",
                 "stale_data": "Brak lub nieaktualne dane",
                 "write_limit": "Przekroczony limit zapisów",
+                "battery_care": "Termin ładowania baterii do 100 %",
                 "daily_summary": "Podsumowanie dnia"
             },
             "summary_hour": "Godzina podsumowania",
@@ -1254,6 +1281,8 @@
             "self_use": "Normalna praca: dom zasilany z PV i baterii (prąd z sieci kosztuje {buy} zł/kWh).",
             "reserve_hold": "Trzymam rezerwę {soc} % (tani dzień, dom zasilany z sieci).",
             "reserve_charge": "Ładuję do rezerwy na dzień tani: {soc} %.",
+            "full_charge": "Ładuję z sieci do 100 %: zbliża się termin ładowania wyrównawczego.",
+            "full_hold": "Trzymam baterię na 100 %, żeby wyrównać ogniwa. Dom zasilany z PV i sieci.",
             "unknown": "Decyzja planera (bez opisu w tej wersji panelu)."
         },
         "detail": {

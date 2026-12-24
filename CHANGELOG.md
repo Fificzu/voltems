@@ -5,6 +5,16 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+### Dodano
+
+- **Ładowanie do 100 % co kilka dni (opcja):** w ustawieniach AUTO wybierasz, co ile dni bateria ma
+  być naładowana do pełna i przez ile godzin ma zostać pełna, żeby ogniwa się wyrównały. VoltEMS
+  pamięta ostatnie pełne ładowanie (także sprzed włączenia opcji, ze statystyk Home Assistant),
+  a AUTO wybiera najtańsze godziny przed terminem, najchętniej z PV. Jeśli bateria sama była pełna
+  wystarczająco długo, czas liczy się od nowa. W trybie Manual harmonogram się nie zmienia,
+  dostajesz tylko przypomnienie po terminie. Domyślnie wyłączone.
+- **Nowe powiadomienie:** termin ładowania baterii do 100 %, z osobnym przełącznikiem.
+
 ## [1.0.13] - 2026-12-20
 
 ### Zmieniono

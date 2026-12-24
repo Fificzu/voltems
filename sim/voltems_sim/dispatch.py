@@ -128,6 +128,7 @@ class Dispatcher:
             "plan": None if error else plan_snapshot(result, reason="first", gain=None),  # type: ignore[arg-type]
             "reserve_available": engine.inputs().zone_count > 1,
             "storm_active": False,
+            "full_charge": None,  # no battery history here
         }
 
     # ── entry point ────────────────────────────────────────────────────
@@ -481,6 +482,9 @@ class Dispatcher:
                 storm_entity=None,
                 storm_reserve_soc=int(msg.get("storm_reserve_soc", current.storm_reserve_soc)),
                 sell_threshold=bool(msg.get("sell_threshold", current.sell_threshold)),
+                full_enabled=bool(msg.get("full_enabled", current.full_enabled)),
+                full_days=int(msg.get("full_days", current.full_days)),
+                full_hours=int(msg.get("full_hours", current.full_hours)),
             )
             AutoSettings.from_dict(updated.to_dict())  # the integration's range checks
         except (TypeError, ValueError) as err:
