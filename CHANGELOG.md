@@ -5,6 +5,8 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+## [1.1.0] - 2026-12-25
+
 ### Dodano
 
 - **Ładowanie do 100 % co kilka dni (opcja):** w ustawieniach AUTO wybierasz, co ile dni bateria ma
