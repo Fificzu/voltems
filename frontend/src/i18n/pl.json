@@ -1449,7 +1449,8 @@
             "error_load": "Nie udało się przygotować podglądu wysyłki.",
             "hint": {
                 "tou_sell_active": "W co najmniej jednym programie falownika jest włączona sprzedaż (Sell, nowszy firmware Deye). Taki program sprzedaje baterię poza planem VoltEMS, więc VoltEMS go nie zapisuje. Wyłącz Sell we wszystkich programach (aplikacja Deye/Solarman albo encja integracji) i wyślij jeszcze raz.",
-                "time_window_stale": "Dodatek falownika w ciągu 30 s nie podał nowego zakresu godzin startu, więc VoltEMS nie zapisał tej godziny i wycofał zmiany. Najczęstsza przyczyna: dodatek Sunsynk po swoim restarcie nie dostał od HA statusu \"online\". Uruchom ponownie dodatek Sunsynk i wyślij jeszcze raz. Na stałe: w integracji MQTT włącz Retain dla wiadomości birth i will."
+                "time_window_stale": "Dodatek falownika w ciągu 30 s nie podał nowego zakresu godzin startu, więc VoltEMS nie zapisał tej godziny i wycofał zmiany. Najczęstsza przyczyna: dodatek Sunsynk po swoim restarcie nie dostał od HA statusu \"online\". Uruchom ponownie dodatek Sunsynk i wyślij jeszcze raz. Na stałe: w integracji MQTT włącz Retain dla wiadomości birth i will.",
+                "write_reverted": "Falownik przyjął zapis, ale po chwili wrócił do starej wartości, także po ponowieniu. VoltEMS wycofał zmiany. Wyślij jeszcze raz. Jeśli to się powtarza, sprawdź połączenie z falownikiem (RS485) i czy nie zmienia go inna aplikacja."
             },
             "first_send": "To będzie pierwsza wysyłka od włączenia sterowania. Po niej VoltEMS zacznie sam zmieniać nastawy o pełnych godzinach i naprawiać program."
         },
@@ -1490,6 +1491,7 @@
             "write_order": "nie da się ustalić bezpiecznej kolejności zapisów",
             "readback_timeout": "falownik nie potwierdził zapisu w czasie",
             "time_window_stale": "dodatek falownika nie podał nowego zakresu godzin",
+            "write_reverted": "falownik nie utrzymał zapisanej wartości",
             "unknown": "nieznana przyczyna, szczegóły w dzienniku"
         },
         "enable_locked": "zablokowane w tej wersji",

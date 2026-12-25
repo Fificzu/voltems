@@ -15,6 +15,13 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
   dostajesz tylko przypomnienie po terminie. Domyślnie wyłączone.
 - **Nowe powiadomienie:** termin ładowania baterii do 100 %, z osobnym przełącznikiem.
 
+### Naprawiono
+
+- **Falownik nie utrzymał godziny startu programu:** gdy zapisana godzina po chwili wraca do starej
+  wartości, VoltEMS od razu zapisuje ją jeszcze raz, zamiast wycofać całą wysyłkę i czekać z kolejną
+  próbą pół godziny. Jeśli wartość wróci drugi raz, wycofuje zmiany i podaje właściwą przyczynę
+  zamiast rady o restarcie dodatku Sunsynk.
+
 ## [1.0.13] - 2026-12-20
 
 ### Zmieniono

@@ -237,6 +237,74 @@ async def test_windows_republished_late_still_commit() -> None:
     assert rig.inverter.program() == EDITED
 
 
+# 25.12.2026 02:22: prog2 4:00 -> 1:00 showed at once and was back at 4:00 after 9 s (D-169).
+NIGHT = program(
+    ("0:00", 25, N), ("4:00", 25, N), ("6:00", 98, G), ("12:00", 98, N), ("16:00", 98, N),
+    ("23:00", 98, N),
+)  # fmt: skip
+REPLANNED = program(
+    ("0:00", 25, N), ("1:00", 93, G), ("2:00", 25, N), ("4:00", 90, N), ("6:00", 98, G),
+    ("7:00", 98, N),
+)  # fmt: skip
+PROG2 = "select.deye_prog2_time"
+
+
+async def test_reverted_start_time_is_written_once_more() -> None:
+    rig = Rig(NIGHT, timeout=5)
+    rig.inverter.revert[PROG2] = 1
+    async with asyncio.timeout(2):  # noticed at once, not after the window timeout
+        result = await rig.write(REPLANNED)
+    assert result.status is TxnStatus.COMMITTED
+    assert rig.inverter.program() == REPLANNED
+    assert [w.field for w in result.retried] == ["prog2_time"]
+    assert [w.field for w in result.written].count("prog2_time") == 1
+    assert [c.value for c in rig.inverter.calls if c.entity_id == PROG2] == ["1:00", "1:00"]
+    assert all(e.outcome == "sent" for e in rig.events)
+
+
+async def test_start_time_reverted_twice_rolls_back() -> None:
+    rig = Rig(NIGHT)
+    rig.inverter.revert[PROG2] = 2
+    result = await rig.write(REPLANNED)
+    assert result.status is TxnStatus.ROLLED_BACK
+    assert result.reason == "write_reverted"
+    assert [w.field for w in result.written] == ["prog2_time"]
+    assert [w.field for w in result.retried] == ["prog2_time"]
+    assert rig.inverter.program() == NIGHT
+    assert [c.entity_id for c in rig.inverter.calls] == [PROG2, PROG2]
+
+
+async def test_revert_after_other_writes_restores_them_all() -> None:
+    """prog3 (6:00 -> 2:00) reverts twice: the kept prog2 is undone too."""
+    rig = Rig(NIGHT)
+    rig.inverter.revert["select.deye_prog3_time"] = 2
+    result = await rig.write(REPLANNED)
+    assert (result.status, result.reason) == (TxnStatus.ROLLED_BACK, "write_reverted")
+    assert [w.field for w in result.written] == ["prog2_time", "prog3_time"]
+    assert rig.inverter.program() == NIGHT
+
+
+async def test_no_second_write_without_room_for_the_rollback() -> None:
+    rig = Rig(NIGHT)
+    rig.inverter.revert[PROG2] = 1
+    planned = len(plan_field_writes(NIGHT, REPLANNED, rig.inverter.entities))
+    rig.guard._daily_limit = 2 * planned  # the plan and its rollback, nothing more
+    result = await rig.write(REPLANNED)
+    assert (result.status, result.reason) == (TxnStatus.ROLLED_BACK, "write_reverted")
+    assert result.retried == ()
+    assert len(rig.inverter.calls) == 1
+    assert rig.inverter.program() == NIGHT
+
+
+async def test_refused_second_write_reports_the_refusal() -> None:
+    rig = Rig(NIGHT)
+    rig.inverter.revert[PROG2] = 1
+    rig.inverter.fail_after = 1
+    result = await rig.write(REPLANNED)
+    assert (result.status, result.reason) == (TxnStatus.ROLLED_BACK, "sink_error")
+    assert rig.inverter.program() == NIGHT
+
+
 quarters = st.integers(0, 95).map(lambda q: q * 15)
 programs = st.builds(
     lambda times, socs, charges: ToUProgram(

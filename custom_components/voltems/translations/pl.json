@@ -716,6 +716,7 @@
         "notify_reason_tou_sell_active": "w programie falownika jest włączona sprzedaż (Sell)",
         "notify_reason_write_order": "nie da się ułożyć bezpiecznej kolejności zapisów",
         "notify_reason_time_window_stale": "dodatek falownika nie odświeżył okien czasu",
+        "notify_reason_write_reverted": "falownik nie utrzymał zapisanej wartości",
         "notify_reason_field_not_mapped": "pole niezmapowane",
         "notify_reason_field_unreadable": "pole nieczytelne",
         "notify_reason_unreadable": "encja nieczytelna",

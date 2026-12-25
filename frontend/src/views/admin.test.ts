@@ -284,6 +284,16 @@ describe("inverter control (D-098)", () => {
         expect(stale).toContain("(dodatek falownika nie podał nowego zakresu godzin)");
         expect(stale).toContain("Uruchom ponownie dodatek Sunsynk");
         el.result = {
+            status: "rolled_back",
+            tou: "rolled_back",
+            tou_written: 1,
+            tou_reason: "write_reverted",
+        };
+        await el.updateComplete;
+        const reverted = el.shadowRoot?.querySelector(".note.warn")?.textContent ?? "";
+        expect(reverted).toContain("(falownik nie utrzymał zapisanej wartości)");
+        expect(reverted).not.toContain("Uruchom ponownie dodatek Sunsynk");
+        el.result = {
             status: "committed",
             tou: "committed",
             tou_written: 3,

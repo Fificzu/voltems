@@ -16,6 +16,7 @@ import pytest
 from pytest_homeassistant.common import async_fire_time_changed
 from pytest_homeassistant.typing import WebSocketGenerator
 
+from custom_components.voltems.adapter.tou import read_program
 from custom_components.voltems.audit.model import EventType
 from custom_components.voltems.const import OPT_INVERTER
 from custom_components.voltems.coordinator import Status
@@ -29,6 +30,7 @@ from custom_components.voltems.executor.control import (
 )
 from custom_components.voltems.executor.guard import GuardEvent, Rejection, WriteRequest
 from custom_components.voltems.executor.runtime import RuntimeApplier, RuntimeResult, RuntimeStatus
+from custom_components.voltems.executor.tou_writer import TxnStatus, plan_field_writes
 from custom_components.voltems.executor.write_order import window_options
 from custom_components.voltems.planner.model import (
     DaySchedule,
@@ -129,11 +131,13 @@ def _fake_inverter_services(
     fail_from: int | None = None,
     ignore: frozenset[str] = frozenset(),
     gate: asyncio.Event | None = None,
+    revert: list[str] | None = None,
 ) -> list[ServiceCall]:
     """Write services that change the states like the add-on (readback then succeeds).
 
     ``fail_from``: calls from this number on (1-based) raise; ``ignore``: accepted, no change;
-    ``gate``: every call waits for it (a slow inverter).
+    ``gate``: every call waits for it (a slow inverter); ``revert``: start-time entities whose
+    next write shows at once, then falls back, with the windows unchanged (D-169).
     """
     calls: list[ServiceCall] = []
 
@@ -157,6 +161,10 @@ def _fake_inverter_services(
         else:
             state = "on" if service.service == "turn_on" else "off"
         hass.states.async_set(entity_id, state, old.attributes)
+        if revert and entity_id in revert:
+            revert.remove(entity_id)
+            hass.loop.call_later(0.01, hass.states.async_set, entity_id, old.state, old.attributes)
+            return
         if TIME_ENTITY.match(entity_id):
             _republish_windows(hass)
 
@@ -998,6 +1006,38 @@ async def test_auto_with_control_sends_its_schedule_when_it_matters(
     assert len(services) > before
     assert runtime.schedule.applied.hours == runtime.auto.schedule
     assert sent_keys() == ["auto_sent", "auto_sent"]
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_start_time_the_inverter_reverted_is_written_again(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, sunsynk_device: str
+) -> None:
+    # D-169, 25.12 02:22: prog2 fell back while prog3 waited for its window. The revert is an
+    # event of another entity than the one waited for.
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    control = entry.runtime_data.control
+    revert: list[str] = []
+    services = _fake_inverter_services(hass, revert=revert)
+    ws = await hass_ws_client(hass)
+    await _enabled(hass, ws)
+    entities = control._entities()
+    assert entities is not None
+    current = read_program(control.io.read, entities)
+    assert current is not None
+    starts = (0, 60, 120, 240, 360, 420)
+    target = ToUProgram(
+        tuple(replace(s, start_min=m) for s, m in zip(current.slots, starts, strict=True))
+    )
+    first = plan_field_writes(current, target, entities)[0]
+    revert.append(first.entity_id)
+    result = await control._writers(entities)[0].async_write(target)
+    control._audit_tou("tou", result)
+    assert result.status is TxnStatus.COMMITTED
+    assert read_program(control.io.read, entities) == target
+    assert [w.field for w in result.retried] == [first.field]
+    assert [c.data["entity_id"] for c in services].count(first.entity_id) == 2
+    logged = entry.runtime_data.audit.events([EventType.TXN], 1)[0]
+    assert logged.details == {"retried": [first.field]}
 
 
 @pytest.mark.usefixtures("unlocked")

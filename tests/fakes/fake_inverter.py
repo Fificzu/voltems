@@ -14,7 +14,9 @@ any value (``HH:MM:SS``), a slot's grid charge is a ``switch`` and each slot has
 Fault injection: ``reject`` (the write call raises), ``apply_then_reject`` (applied, then the
 call raises; once per entity), ``ignore`` (accepted, never applied),
 ``fail_after`` (every write after the first N raises), ``stale_windows`` (writes land but the
-windows are never republished: the add-on missed HA's "online" status, D-128).
+windows are never republished: the add-on missed HA's "online" status, D-128), ``revert``
+(entity -> how many of its start-time writes show at once but fall back to the old value, with
+the windows unchanged: the inverter did not keep them, D-169).
 """
 
 from __future__ import annotations
@@ -112,6 +114,8 @@ class FakeInverter:
         self.apply_then_reject: set[str] = set()
         self.fail_after: int | None = None
         self.stale_windows = False
+        self.revert: dict[str, int] = {}
+        self.revert_delay = 0.01
         self.calls: list[WriteRequest] = []
         self.applied: list[tuple[str, str]] = []
         self._states: dict[str, EntitySnapshot] = {}
@@ -215,6 +219,10 @@ class FakeInverter:
             self._states[entity_id] = EntitySnapshot(str(value), old.attributes)
             self.applied.append((entity_id, str(value)))
             self._notify()
+            if self.revert.get(entity_id):
+                self.revert[entity_id] -= 1
+                self._later(self.revert_delay, lambda: self.set_state(entity_id, old.state))
+                return
             if not self.stale_windows:
                 self._later(self.window_delay, lambda: self._publish_times(self._times()))
             return

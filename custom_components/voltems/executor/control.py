@@ -84,7 +84,7 @@ from .runtime import (
     plan_runtime_writes,
     with_day_constants,
 )
-from .tou_writer import ToUWriter, TxnStatus, plan_field_writes
+from .tou_writer import ToUWriter, TxnResult, TxnStatus, plan_field_writes
 from .verification import Verification, missing, record
 from .write_order import WriteOrderError
 
@@ -688,9 +688,7 @@ class ControlService:
         assert target.state is not None
         writer, applier = self._writers(entities)
         tou = await writer.async_write(target.program)
-        self._audit_txn(
-            "auto_tou" if automatic else "tou", tou.status.value, tou.reason, len(tou.written)
-        )
+        self._audit_tou("auto_tou" if automatic else "tou", tou)
         result: dict[str, Any] = {
             "status": tou.status.value,
             "tou": tou.status.value,
@@ -1087,7 +1085,7 @@ class ControlService:
             expected = self.runtime.schedule.expected_program
             if expected is not None:
                 tou = await writer.async_write(expected)
-                self._audit_txn("tou_repair", tou.status.value, tou.reason, len(tou.written))
+                self._audit_tou("tou_repair", tou)
                 self._record(self.tou_policy, now, tou.status.value)
         hour = dt_util.as_utc(dt_util.as_local(now).replace(minute=0, second=0, microsecond=0))
         scheduled = hour != self._applied_hour  # a new hour: its globals are due, not a repair
@@ -1279,7 +1277,19 @@ class ControlService:
             )
         )
 
-    def _audit_txn(self, kind: str, status: str, reason: str | None, written: int) -> None:
+    def _audit_tou(self, kind: str, tou: TxnResult) -> None:
+        """Log a ToU transaction, with the fields the inverter reverted (D-169)."""
+        details = {"retried": [w.field for w in tou.retried]} if tou.retried else None
+        self._audit_txn(kind, tou.status.value, tou.reason, len(tou.written), details)
+
+    def _audit_txn(
+        self,
+        kind: str,
+        status: str,
+        reason: str | None,
+        written: int,
+        details: dict[str, Any] | None = None,
+    ) -> None:
         """Log a transaction as ``txn_<status>`` (D-101: keys shared with the notifications)."""
         ok = status in ("committed", "nothing_to_do", "applied")
         self.runtime.audit.async_add(
@@ -1289,6 +1299,7 @@ class ControlService:
                 Severity.INFO if ok else Severity.ERROR,
                 f"txn_{status}",
                 {"kind": kind, "status": status, "written": written, "reason": reason or ""},
+                details or {},
             )
         )
 

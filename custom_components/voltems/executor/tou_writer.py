@@ -8,7 +8,10 @@
    window was republished); when the window never comes the field is not written at all
    (``time_window_stale``, D-128). A ``time`` entity (ha-solarman, ESPHome) takes any time, but
    the same order keeps the starts in cyclic order after every single write (D-158).
-5. Any refusal or timeout rolls back the fields written in this transaction, newest first.
+5. A field written earlier may show its old value again while the next start time waits for
+   its window: the add-on echoes a command before the inverter took it (D-169). It is written
+   once more; when it reverts again the transaction ends with ``write_reverted``.
+6. Any refusal or timeout rolls back the fields written in this transaction, newest first.
 
 In E4a this runs only against the simulator (D-058).
 """
@@ -39,6 +42,8 @@ from .write_order import WriteOrderError, plan_time_writes
 DEFAULT_READBACK_TIMEOUT: Final = 30.0
 # The add-on did not offer the start time in time: its window was not republished (D-128).
 TIME_WINDOW_STALE: Final = "time_window_stale"
+# The inverter did not keep a confirmed value, also after one more write (D-169).
+WRITE_REVERTED: Final = "write_reverted"
 TXN_KIND: Final = "tou"
 # The day's writes leave no room for this transaction and its rollback.
 DAILY_LIMIT: Final = Rejection.DAILY_LIMIT.value
@@ -87,6 +92,7 @@ class TxnResult:
     reason: str | None = None
     written: tuple[FieldWrite, ...] = ()
     rolled_back: tuple[FieldWrite, ...] = ()
+    retried: tuple[FieldWrite, ...] = ()  # reverted by the inverter and written once more
 
 
 def plan_field_writes(
@@ -194,23 +200,62 @@ class ToUWriter:
             return False
         return True
 
-    async def _apply(self, write: FieldWrite, value: int | str | bool, txn: Transaction) -> None:
-        """Write one field and wait for readback; raises on refusal or timeout."""
+    def _reverted(self, done: Sequence[FieldWrite]) -> FieldWrite | None:
+        """Return a confirmed write whose entity shows its previous value again, if any."""
+        latest = {w.entity_id: w for w in done}  # a slot may move twice: its last write counts
+        return next(
+            (w for w in latest.values() if _matches(w.kind, w.before)(self._io.read(w.entity_id))),
+            None,
+        )
+
+    async def _window_option(
+        self, write: FieldWrite, minute: int, done: Sequence[FieldWrite]
+    ) -> str:
+        """Wait until the add-on offers ``minute`` for the slot; returns its spelling.
+
+        The add-on republishes a slot's window after each neighbour write. When a field in
+        ``done`` reverts, the window depending on it never comes, so the wait ends at once.
+        """
+        waits = [
+            self._io.async_wait_for(write.entity_id, lambda s: _time_option(s, minute) is not None),
+            *(
+                self._io.async_wait_for(w.entity_id, _matches(w.kind, w.before))
+                for w in {w.entity_id: w for w in done}.values()
+            ),
+        ]
+        tasks = [asyncio.ensure_future(wait) for wait in waits]
+        try:
+            await asyncio.wait(tasks, timeout=self._timeout, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+        reverted = self._reverted(done)
+        if reverted is not None:
+            raise WriteReverted(reverted)
+        option = _time_option(self._io.read(write.entity_id), minute)
+        if option is None:
+            # The add-on did not republish the window (D-128): writing would only be
+            # refused as "not an option", so stop here with the real cause.
+            raise WindowNotOffered(write, minute)
+        return option
+
+    async def _apply(
+        self,
+        write: FieldWrite,
+        value: int | str | bool,
+        txn: Transaction,
+        done: Sequence[FieldWrite] = (),
+    ) -> None:
+        """Write one field and wait for readback; raises on refusal or timeout.
+
+        ``done``: the fields already written, watched while a start time waits for its window.
+        """
         source: float | str | bool
         if write.kind == "time" and self._entities.time_domain == "time":
             source = self._entities.time_value(int(value))
         elif write.kind == "time":
-            minute = int(value)
-            # The add-on republishes a slot's window after each neighbour write.
-            offered = await self._wait(
-                write.entity_id, lambda s: _time_option(s, minute) is not None
-            )
-            option = _time_option(self._io.read(write.entity_id), minute) if offered else None
-            if option is None:
-                # The add-on did not republish the window (D-128): writing would only be
-                # refused as "not an option", so stop here with the real cause.
-                raise WindowNotOffered(write, minute)
-            source = option
+            source = await self._window_option(write, int(value), done)
         elif write.kind == "number":
             source = float(value)
         elif isinstance(value, bool):
@@ -266,20 +311,54 @@ class ToUWriter:
             return TxnResult(TxnStatus.REJECTED, DAILY_LIMIT)
         return plan
 
+    async def _apply_or_retry(
+        self,
+        write: FieldWrite,
+        done: Sequence[FieldWrite],
+        retried: list[FieldWrite],
+        spare: int,
+        txn: Transaction,
+    ) -> None:
+        """Write one planned field; a field in ``done`` that reverted is first written again.
+
+        Once per field and only while the daily limit has room for it besides ``spare`` (the
+        rest of the plan and a full rollback). Otherwise ``WriteReverted`` ends the transaction.
+        """
+        while True:
+            try:
+                await self._apply(write, write.after, txn, done)
+            except WriteReverted as err:
+                again = err.write
+                if again in retried or not self._guard.has_room(1 + spare):
+                    raise
+                retried.append(again)
+                try:
+                    await self._apply(again, again.after, txn)
+                except GuardRejected as refused:
+                    raise WriteReverted(again, refused.reason.value) from refused
+                except (ReadbackTimeout, WindowNotOffered) as failed:
+                    raise WriteReverted(again) from failed
+            else:
+                return
+
     async def _run(self, target: ToUProgram, txn: Transaction) -> TxnResult:
         plan = self._plan(target)
         if isinstance(plan, TxnResult):
             return plan
         done: list[FieldWrite] = []
-        for write in plan:
+        retried: list[FieldWrite] = []
+        for index, write in enumerate(plan):
+            spare = len(plan) - index + len(plan)
             try:
-                await self._apply(write, write.after, txn)
+                await self._apply_or_retry(write, done, retried, spare, txn)
             except GuardRejected as err:
                 reason = err.reason.value
                 if err.maybe_written:
                     done.append(write)  # the service was called: it may have landed
             except WindowNotOffered:
                 reason = TIME_WINDOW_STALE
+            except WriteReverted as err:
+                reason = err.reason  # the field is already in ``done``
             except ReadbackTimeout:
                 # The value may still land later: roll it back too.
                 done.append(write)
@@ -292,8 +371,8 @@ class ToUWriter:
             failed = await self._rollback(done, txn)
             status = TxnStatus.FAILED if failed else TxnStatus.ROLLED_BACK
             restored = tuple(w for w in done if w not in failed)
-            return TxnResult(status, reason, tuple(done), restored)
-        return TxnResult(TxnStatus.COMMITTED, None, tuple(done))
+            return TxnResult(status, reason, tuple(done), restored, tuple(retried))
+        return TxnResult(TxnStatus.COMMITTED, None, tuple(done), retried=tuple(retried))
 
 
 class ReadbackTimeout(Exception):
@@ -302,6 +381,18 @@ class ReadbackTimeout(Exception):
     def __init__(self, write: FieldWrite) -> None:
         super().__init__(f"{write.entity_id} != {write.after!r}")
         self.write = write
+
+
+class WriteReverted(Exception):
+    """A confirmed field shows its previous value again: the inverter did not keep it (D-169).
+
+    ``reason`` ends the transaction: a refusal of the second write is reported as itself.
+    """
+
+    def __init__(self, write: FieldWrite, reason: str = WRITE_REVERTED) -> None:
+        super().__init__(f"{write.entity_id} back to {write.before!r}")
+        self.write = write
+        self.reason = reason
 
 
 class WindowNotOffered(Exception):

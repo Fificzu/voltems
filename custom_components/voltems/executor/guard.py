@@ -310,7 +310,11 @@ class Guard:
         A transaction asks before its first write: the limit must never cut off the rollback
         of a half-written transaction, which would leave the inverter in a mixed state.
         """
-        return self.sent_today + 2 * writes <= self._daily_limit
+        return self.has_room(2 * writes)
+
+    def has_room(self, writes: int) -> bool:
+        """Whether ``writes`` more writes, rollbacks included, fit in today's limit."""
+        return self.sent_today + writes <= self._daily_limit
 
     def _roll_day(self) -> None:
         today = self._now().date()
