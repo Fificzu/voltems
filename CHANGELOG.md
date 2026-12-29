@@ -5,6 +5,8 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+## [1.1.1] - 2026-12-30
+
 ### Naprawiono
 
 - **Ponowne dodanie VoltEMS po starej wersji nie włącza już sterowania:** jeśli integracja została
