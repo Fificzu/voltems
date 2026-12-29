@@ -64,6 +64,7 @@ from .data.prices import SellSettings
 from .data.solcast_source import DEFAULT_DAILY_BUDGET, MAX_DAILY_BUDGET, SolcastSettings
 from .data.tariff_form import parse_tariff
 from .data.tariffs import METER_CLOCKS, Catalog, TariffSelection, product_choices
+from .entry_stores import async_remove_entry_stores
 from .ha_adapter import (
     candidate_devices,
     detect_preset,
@@ -725,6 +726,11 @@ class VoltemsConfigFlow(_SetupSteps, ConfigFlow, domain=DOMAIN):
         return await self.async_step_preset(user_input)
 
     async def _async_after_mapping(self, mapping: InverterMapping) -> ConfigFlowResult:
+        # Up to 1.0.8 a removal left the control state behind, without an entry id: it would
+        # switch control back on for the new entry, armed (D-170). With an entry already there
+        # (a second wizard) the files are its own, and HA refuses this one below.
+        if not self._async_current_entries(include_ignore=False):
+            await async_remove_entry_stores(self.hass)
         # Battery, tariff and the PV forecast are set in the panel (its setup screen, D-080).
         return self.async_create_entry(
             title=PANEL_TITLE, data={}, options={OPT_INVERTER: mapping.to_dict()}

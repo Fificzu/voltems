@@ -60,7 +60,7 @@ async def _menu(hass: HomeAssistant, entry: MockConfigEntry, step: str) -> Any:
     )
 
 
-async def _to_fields_step(hass: HomeAssistant, device_id: str) -> Any:
+async def to_fields_step(hass: HomeAssistant, device_id: str) -> Any:
     result: Any = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "preset"
@@ -75,7 +75,7 @@ async def _to_fields_step(hass: HomeAssistant, device_id: str) -> Any:
     return result
 
 
-def _suggested_form(result: Any) -> dict[str, dict[str, Any]]:
+def suggested_form(result: Any) -> dict[str, dict[str, Any]]:
     """What the user submits when accepting all suggested values unchanged."""
     form: dict[str, dict[str, Any]] = {}
     for section_key, section_schema in result["data_schema"].schema.items():
@@ -91,11 +91,11 @@ def _suggested_form(result: Any) -> dict[str, dict[str, Any]]:
 async def test_wizard_with_sunsynk_preset_needs_no_corrections(
     hass: HomeAssistant, sunsynk_device: str, bundle_dir: Path
 ) -> None:
-    result: Any = await _to_fields_step(hass, sunsynk_device)
+    result: Any = await to_fields_step(hass, sunsynk_device)
     assert "Wszystkie pola zmapowane poprawnie" in result["description_placeholders"]["summary"]
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], _suggested_form(result)
+        result["flow_id"], suggested_form(result)
     )
     await hass.async_block_till_done()
 
@@ -159,11 +159,11 @@ async def test_verified_preset_wins_over_an_experimental_one(
 async def test_unavailable_required_field_blocks_wizard(
     hass: HomeAssistant, sunsynk_device: str
 ) -> None:
-    result: Any = await _to_fields_step(hass, sunsynk_device)
+    result: Any = await to_fields_step(hass, sunsynk_device)
     hass.states.async_set("sensor.deye_battery_soc", "unavailable", {"unit_of_measurement": "%"})
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], _suggested_form(result)
+        result["flow_id"], suggested_form(result)
     )
 
     assert result["step_id"] == "fields"
@@ -179,9 +179,9 @@ async def test_control_field_of_another_device_is_refused(
 ) -> None:
     # D-107, 20.12 review: the guard writes every mapped writable entity; a field corrected
     # to another device's entity would be written too.
-    result: Any = await _to_fields_step(hass, sunsynk_device)
+    result: Any = await to_fields_step(hass, sunsynk_device)
     hass.states.async_set("number.other_device_limit", "5000", {"min": 0, "max": 9000})
-    form = _suggested_form(result)
+    form = suggested_form(result)
     form["control"]["export_limit_power"] = "number.other_device_limit"
     result = await hass.config_entries.flow.async_configure(result["flow_id"], form)
     assert result["step_id"] == "fields"
@@ -204,7 +204,7 @@ async def test_custom_preset_starts_empty_and_requires_read_fields(
     result: Any = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"preset": "custom"})
     assert result["step_id"] == "fields"
-    assert all(not section for section in _suggested_form(result).values())
+    assert all(not section for section in suggested_form(result).values())
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"read": {}, "read_optional": {}, "tou": {}, "control": {}}
@@ -215,8 +215,8 @@ async def test_custom_preset_starts_empty_and_requires_read_fields(
 async def test_custom_signed_fields_need_polarity(hass: HomeAssistant, sunsynk_device: str) -> None:
     result: Any = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"preset": "custom"})
-    raw = await _to_fields_step(hass, sunsynk_device)  # second flow just to get a full form
-    form = _suggested_form(raw)
+    raw = await to_fields_step(hass, sunsynk_device)  # second flow just to get a full form
+    form = suggested_form(raw)
     form["read"].pop("grid_power_polarity")
 
     result = await hass.config_entries.flow.async_configure(result["flow_id"], form)
@@ -229,7 +229,7 @@ async def test_custom_review_says_read_only_instead_of_listing_value_maps(
 ) -> None:
     result: Any = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"preset": "custom"})
-    form = _suggested_form(await _to_fields_step(hass, sunsynk_device))
+    form = suggested_form(await to_fields_step(hass, sunsynk_device))
     form["read"].pop("grid_power_polarity")  # keeps the form on screen
 
     result = await hass.config_entries.flow.async_configure(result["flow_id"], form)
@@ -243,14 +243,14 @@ async def test_custom_review_says_read_only_instead_of_listing_value_maps(
 async def test_preset_review_has_no_read_only_note(
     hass: HomeAssistant, sunsynk_device: str
 ) -> None:
-    result: Any = await _to_fields_step(hass, sunsynk_device)
+    result: Any = await to_fields_step(hass, sunsynk_device)
     assert "tylko odczyt" not in result["description_placeholders"]["summary"]
 
 
 async def _mapped_entry(hass: HomeAssistant, device_id: str) -> MockConfigEntry:
-    result: Any = await _to_fields_step(hass, device_id)
+    result: Any = await to_fields_step(hass, device_id)
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], _suggested_form(result)
+        result["flow_id"], suggested_form(result)
     )
     await hass.async_block_till_done()
     entry: MockConfigEntry = result["result"]
@@ -386,7 +386,7 @@ async def test_options_same_device_keeps_user_corrections(
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"device": sunsynk_device}
     )
-    assert _suggested_form(result)["read"]["grid_power"] == "sensor.deye_grid_power"
+    assert suggested_form(result)["read"]["grid_power"] == "sensor.deye_grid_power"
 
 
 async def test_options_preselect_the_current_preset_not_the_detected_one(

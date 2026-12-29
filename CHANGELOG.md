@@ -5,6 +5,14 @@ wersje według [SemVer](https://semver.org/lang/pl/). Wersje 0.x były wydaniami
 
 ## [Nieopublikowane]
 
+### Naprawiono
+
+- **Ponowne dodanie VoltEMS po starej wersji nie włącza już sterowania:** jeśli integracja została
+  usunięta w wersji 1.0.8 lub starszej przy włączonym sterowaniu, w Home Assistant zostawał plik
+  z jej stanem i po ponownym dodaniu sterowanie wracało samo, ze starym harmonogramem. Kreator
+  usuwa teraz takie pozostałości, więc nowa instalacja zawsze zaczyna z wyłączonym sterowaniem.
+  Zwykłej aktualizacji to nie dotyczy: sterowanie zostaje takie, jakie było.
+
 ## [1.1.0] - 2026-12-25
 
 ### Dodano

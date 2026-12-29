@@ -285,6 +285,8 @@ class ControlService:
         else:
             self._experimental = preset.experimental
         raw = await self._store.async_load() or {}
+        # No entry id: saved up to 1.0.8 by this entry (an update keeps control on). One left by
+        # a removed entry never gets here, the wizard deletes it (D-170).
         owner = raw.get("entry_id")
         if owner is not None and owner != self.entry.entry_id:
             # Left by a removed entry (D-160): a new entry starts with control off. Only the

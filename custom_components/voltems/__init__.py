@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Final
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -11,7 +11,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
@@ -20,7 +19,6 @@ from .adapter.preset import load_preset
 from .audit.backup import BackupStore
 from .audit.log import AuditLog
 from .audit.notify import Notifier
-from .auto_service import STORAGE_KEY as PLAN_KEY
 from .auto_service import AutoService
 from .config_flow import CONFIG_VERSION
 from .const import (
@@ -46,18 +44,14 @@ from .data.rce_source import RceSource
 from .data.rhythm_store import RhythmStore
 from .data.solcast_source import SolcastSettings, SolcastSource
 from .data.temperature_service import TemperatureService
-from .executor.control import STORAGE_KEY as CONTROL_KEY
+from .entry_stores import async_remove_entry_stores
 from .executor.control import ControlService
 from .executor.monitor import ToUMonitor
-from .executor.snapshot import STORAGE_KEY as SNAPSHOTS_KEY
 from .executor.snapshot import SnapshotStore
-from .full_charge_service import STORAGE_KEY as FULL_CHARGE_KEY
 from .full_charge_service import FullChargeService
 from .ha_adapter import map_device
 from .panel import async_register_panel, async_unregister_panel
-from .plan_history import STORAGE_KEY as PLAN_HISTORY_KEY
 from .planner.model import WorkMode
-from .planner.schedule_store import STORAGE_KEY as SCHEDULE_KEY
 from .planner.schedule_store import ScheduleStore
 from .planner.settings import InstallationSettings
 from .setup_logic import BatterySettings, installation_set
@@ -307,17 +301,6 @@ async def _async_start_forecast(
     return forecast
 
 
-# Stores of the control state and of this battery, removed with the entry (D-160).
-REMOVED_WITH_ENTRY: Final = (
-    CONTROL_KEY,
-    SCHEDULE_KEY,
-    PLAN_KEY,
-    PLAN_HISTORY_KEY,
-    SNAPSHOTS_KEY,
-    FULL_CHARGE_KEY,
-)
-
-
 async def async_unload_entry(hass: HomeAssistant, entry: VoltemsConfigEntry) -> bool:
     """Unload a config entry."""
     data = getattr(entry, "runtime_data", None)
@@ -338,17 +321,15 @@ async def async_unload_entry(hass: HomeAssistant, entry: VoltemsConfigEntry) -> 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Clean up the sidebar entry, repairs and the control state when the integration is removed.
 
-    The control state goes with the entry (D-160): added again, VoltEMS starts with control off
-    and nothing sent or expected, possibly on another inverter mapping. History (log,
-    statistics, settings backups, learned consumption) stays for a new entry.
+    The control state goes with the entry (D-160): added again, VoltEMS starts with control off,
+    possibly on another inverter mapping.
     """
     async_unregister_panel(hass)
     ir.async_delete_issue(hass, DOMAIN, ISSUE_NOT_CONFIGURED)
     ir.async_delete_issue(hass, DOMAIN, ISSUE_TARIFF_MISSING)
     ir.async_delete_issue(hass, DOMAIN, ISSUE_TIME_ZONE)
     # HA unloads the entry first, which flushes the delayed saves: nothing writes them back.
-    for key in REMOVED_WITH_ENTRY:
-        await Store[dict[str, Any]](hass, 1, key).async_remove()
+    await async_remove_entry_stores(hass)
 
 
 async def _with_new_preset_fields(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:

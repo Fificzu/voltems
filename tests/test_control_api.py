@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 from dataclasses import replace
 from datetime import datetime, timedelta
 import re
@@ -11,6 +12,7 @@ from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant.common import async_fire_time_changed
@@ -18,7 +20,12 @@ from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.voltems.adapter.tou import read_program
 from custom_components.voltems.audit.model import EventType
-from custom_components.voltems.const import OPT_INVERTER
+from custom_components.voltems.const import (
+    OPT_BATTERY,
+    OPT_INSTALLATION,
+    OPT_INVERTER,
+    OPT_TARIFF,
+)
 from custom_components.voltems.coordinator import Status
 from custom_components.voltems.executor import control as control_module
 from custom_components.voltems.executor import guard as guard_module
@@ -42,11 +49,13 @@ from custom_components.voltems.planner.model import (
     parse_hmm,
 )
 from custom_components.voltems.planner.schedule_store import AppliedSchedule
+from custom_components.voltems.planner.settings import InstallationSettings
 from custom_components.voltems.schedule_context import ScheduleContext
 from custom_components.voltems.websocket_api import build_payload
 
-from .conftest import async_setup_voltems
+from .conftest import BATTERY_OPTIONS, TARIFF_OPTIONS, async_setup_voltems
 from .planner.test_auto import PROFILES
+from .test_config_flow import suggested_form, to_fields_step
 
 
 async def call(ws: Any, type_: str, **data: Any) -> dict[str, Any]:
@@ -794,6 +803,77 @@ async def test_removing_the_integration_turns_control_off_for_a_new_entry(
     assert new.runtime_data.schedule.applied is None
     await new.runtime_data.control._tick(dt_util.utcnow())
     assert len(services) == written
+
+
+async def _through_wizard(hass: HomeAssistant, device_id: str) -> Any:
+    """Add VoltEMS with the HA wizard, then finish the setup like the panel does."""
+    result = await to_fields_step(hass, device_id)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], suggested_form(result)
+    )
+    await hass.async_block_till_done()
+    entry = result["result"]
+    options = {
+        **entry.options,
+        OPT_BATTERY: BATTERY_OPTIONS,
+        OPT_TARIFF: TARIFF_OPTIONS,
+        OPT_INSTALLATION: InstallationSettings(WorkMode.ZERO_EXPORT_LOAD).to_dict(),
+    }
+    hass.config_entries.async_update_entry(entry, options=options)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_wizard_removes_the_control_state_left_by_1_0_8(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    sunsynk_device: str,
+    hass_storage: dict[str, Any],
+) -> None:
+    # Approval of hacs/default#16217: up to 1.0.8 a removal left the stores, and their control
+    # file has no entry id, so it passed as the new entry's own and control came back on.
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    services = _fake_inverter_services(hass)
+    ws = await hass_ws_client(hass)
+    await _enabled(hass, ws)
+    await _night_charge_draft(hass, entry)
+    await call(ws, "control/send")
+    await entry.runtime_data.schedule.async_flush()
+    await hass.async_block_till_done()
+    left = {
+        key: copy.deepcopy(hass_storage[key]) for key in ("voltems.control", "voltems.schedule")
+    }
+    in_1_0_8 = ("enabled", "confirmed", "armed", "probe", "writes", "verified")
+    control = left["voltems.control"]
+    control["data"] = {key: control["data"][key] for key in in_1_0_8}
+    assert control["data"]["enabled"] is True
+    assert control["data"]["armed"] is True
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    hass_storage.update(left)
+
+    written = len(services)
+    new = await _through_wizard(hass, sunsynk_device)
+    assert new.runtime_data.controls.control_enabled is False
+    assert new.runtime_data.schedule.applied is None
+    await new.runtime_data.control._tick(dt_util.utcnow())
+    assert len(services) == written
+
+
+@pytest.mark.usefixtures("unlocked")
+async def test_wizard_finished_twice_keeps_the_running_entry_state(
+    hass: HomeAssistant, sunsynk_device: str, hass_storage: dict[str, Any]
+) -> None:
+    # Two wizards open at once: the late one is refused and must not wipe the entry's stores.
+    late = await to_fields_step(hass, sunsynk_device)
+    entry = await async_setup_voltems(hass, sunsynk_device)
+    await entry.runtime_data.control._async_save()
+    result = await hass.config_entries.flow.async_configure(late["flow_id"], suggested_form(late))
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "single_instance_allowed"
+    assert hass_storage["voltems.control"]["data"]["entry_id"] == entry.entry_id
 
 
 @pytest.mark.usefixtures("unlocked")
